@@ -44,6 +44,9 @@ const RECIPES = [
 /* 武器決定主角的造型、攻擊方式與兩個招式 */
 const GEAR = {
   gear_sword: { name: '鐵劍', look: 'sword', job: '劍士', atk: 9, reach: 1.25, cd: .5, kb: 260, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '近身連斬' },
+  gear_short: { name: '木柄短劍', look: 'sword', job: '劍士', atk: 7, reach: 1.15, cd: .34, kb: 170, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '很輕，出手比鐵劍快', need: { it_wood: 4, it_ore: 2 }, coin: 80 },
+  gear_knight: { name: '鐵刃騎士劍', look: 'sword', job: '劍士', atk: 12, reach: 1.4, cd: .54, kb: 330, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '砍得遠，擊退力道強', need: { it_ore: 8, it_wood: 3, it_tail: 2 }, coin: 320 },
+  gear_dew: { name: '露水長劍', look: 'sword', job: '劍士', atk: 17, reach: 1.45, cd: .48, kb: 260, slow: 1.4, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '沾著晨露的劍，砍中會讓怪變慢', need: { it_gel: 8, it_herb: 6, it_ore: 6, it_bless: 1 }, coin: 700 },
   gear_bow: { name: '獵弓', look: 'bow', job: '弓箭手', atk: 7, reach: 4.6, cd: .62, kb: 120, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '遠距離射擊', need: { it_wood: 6, it_tail: 3 }, coin: 150 },
   gear_staff: { name: '星辰法杖', look: 'staff', job: '法師', atk: 8, reach: 4.2, cd: .8, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt'], desc: '冰彈會讓怪變慢', need: { it_wood: 4, it_gel: 5 }, coin: 200 },
   gear_mace: { name: '聖光權杖', look: 'mace', job: '服事', atk: 8, reach: 1.25, cd: .56, kb: 240, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '能打也能補血', need: { it_ore: 5, it_tusk: 2 }, coin: 180 },
@@ -61,7 +64,9 @@ const GEAR = {
   hat_wreath: { name: '草藥花冠', hat: 1, desc: '增加的好感多 20%', need: { it_herb: 6, it_mushroom: 2 }, coin: 90 },
   hat_miner: { name: '礦工頭燈帽', hat: 1, def: .06, desc: '照亮晚上和遺跡，敲礦石多拿 1 個', need: { it_ore: 6, it_gel: 2 }, coin: 220 },
   hat_slime: { name: '史萊姆帽', hat: 1, desc: '收服魔物的成功率提高 35%', need: { it_gel: 10 }, coin: 200 },
-  gear_shield: { name: '木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
+  gear_shield: { name: '圓木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
+  gear_jelly: { name: '膠質緩衝圓盾', def: .3, kb: 0, safe: 1.5, desc: '減傷 30%，不會被撞飛，受傷後的無敵時間更長', need: { it_gel: 12, it_ore: 4 }, coin: 380 },
+  gear_tower: { name: '鐵邊塔盾', def: .48, kb: .35, spd: .93, desc: '減傷 48%，幾乎撞不動，但走路慢 7%', need: { it_ore: 10, it_wood: 6, it_tusk: 3 }, coin: 520 },
 };
 const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
 const SKILLS = {
@@ -98,7 +103,7 @@ const MOBS = {
   shade: { name: '暗影狼王', hp: 1500, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1]], boss: 1, exp: 60 },
 };
 const GOODS = [['seed_potato'], ['seed_wheat'], ['seed_cucumber'], ['seed_tomato'], ['seed_berry'], ['it_egg', 15], ['it_red', 45], ['it_blue', 45], ['it_snack', 30]];
-const priceOf = g => g[1] || CROPS[ITEMS[g[0]].seed].seed;
+const priceOf = g => g[1] || Math.ceil(CROPS[ITEMS[g[0]].seed].seed * fest('seed'));
 const QUESTS = [
   { t: '用鋤頭翻土，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },
   { t: '往東走到小鎮，認識 3 位居民', k: 'meet', n: 3, gift: { it_snack: 2 } },
@@ -113,7 +118,18 @@ const QUESTS = [
   { t: '打敗森林最深處的野豬王', k: 'king', n: 1, gift: { coin: 200 } },
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
+/* 日曆：一年四季，每季 30 天。[季, 日]，季 0–3 是春夏秋冬 */
+const BDAY = { liv: [0, 12], mia: [0, 20], leon: [1, 8], erin: [1, 15], emma: [1, 15], popo: [1, 24], ceres: [2, 9], noa: [2, 17], ruby: [2, 25], vera: [3, 3], dune: [3, 21] };
+/* 特殊日子：效果只在當天有用。seed 種子價、love 好感、shop 餐廳收入、drop 掉落、rp 消耗、ship 出荷、forge 打造成功率、red 紅包 */
+const FEST = [
+  { id: 'f1', at: [0, 8], name: '播種日', x: '波波的種子全部半價', seed: .5 }, { id: 'f2', at: [0, 22], name: '花祭', x: '聊天、送禮增加的好感變兩倍', love: 2 }, { id: 'f3', at: [1, 10], name: '夏日祭', x: '餐廳收入多 50%', shop: 1.5 },
+  { id: 'f4', at: [1, 28], name: '試膽夜', x: '魔物掉落的素材變兩倍', drop: 2 }, { id: 'f5', at: [2, 6], name: '月見夜', x: '月亮很圓，做任何事少耗 30% RP', rp: .7 }, { id: 'f6', at: [2, 20], name: '豐收祭', x: '放進出荷箱的東西多賣 50%', ship: 1.5 },
+  { id: 'f7', at: [3, 10], name: '爐火節', x: '打造和強化的成功率多 20%', forge: .2 }, { id: 'f8', at: [3, 24], name: '星夜祭', x: '聊天、送禮增加的好感變兩倍', love: 2 }, { id: 'f9', at: [3, 30], name: '除夕', x: '跟每位居民聊天都會拿到 100 元紅包', red: 100 },
+];
+const onDay = (a, d = S.day) => !!a && (d - 1) % 120 === a[0] * 30 + a[1] - 1, festOf = d => FEST.find(f => onDay(f.at, d)), fest = (k, no = 1) => { const f = festOf(S.day); return f && f[k] || no; };
+const bornOn = d => Object.keys(BDAY).filter(k => onDay(BDAY[k], d) && (VIL[k] ? S.met[k] : S.staff[k])), myDay = d => onDay(S.bday, d), bdText = a => a ? `${SEASON[a[0]]} ${a[1]} 日` : '還沒設定';
+const whoName = k => (VIL[k] || STAFF[k]).name, called = t => String(t).replace(/\{c\}/g, S && S.name ? '，' + esc(S.name) : '').replace(/\{n\}/g, S && S.name ? esc(S.name) : '你');   // {c}：帶逗號的稱呼，{n}：名字
 const newSave = () => ({
   v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 10 }, plots: {}, own: [], w: null, s: null, a: null, hat: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
-  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {}, book: {}, full: 0, home: null, rest: 0,
+  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {}, book: {}, full: 0, home: null, rest: 0, name: '', bday: null, sc: {}, sd: 0, vd: {}, tp: {},
 });

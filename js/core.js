@@ -35,10 +35,10 @@ function exp(k, n) {
 /* 行動耗 RP；RP 不夠時改扣 HP（雙倍）。回傳是否成功執行 */
 let warned = 0;
 function spend(n, k) {
-  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100)); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
+  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
   const lack = (n - S.rp) * 2; S.rp = 0; S.hp -= lack; UI.hud(); UI.flash(); if (S.hp <= 0) { S.hp = 0; WORLD.down('太勞累昏倒了'); return false; } return true;
 }
-const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07, .25, .99);           // 製作成功率
+const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07 + (k === 'forge' ? fest('forge', 0) : 0), .25, .99);           // 製作成功率
 
 function eat(k) {
   const it = ITEMS[k]; if (!it || !(it.hp || it.rp) || !has(k)) return false;
@@ -65,7 +65,7 @@ function rollWx(day) { if (day < 3) return 'sun'; if (day === 3) return 'rain'; 
 function nextDay(faint) {
   const R = { ripe: {}, dead: 0, dry: 0, lost: 0, pay: 0, pets: [], notes: [] };
   // 出荷箱結帳
-  for (const k in S.box) { R.pay += sellOf(k) * S.box[k]; S.ship[k] = (S.ship[k] || 0) + S.box[k]; } S.box = {}; S.coin += R.pay;
+  for (const k in S.box) { R.pay += Math.round(sellOf(k) * S.box[k] * fest('ship')); S.ship[k] = (S.ship[k] || 0) + S.box[k]; } S.box = {}; S.coin += R.pay;
   // 作物成長
   for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x) { const d = CROPS[p.c].days; if (p.g < d) { if (p.w) { p.d = 0; p.g++; if (p.g >= d) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } else { p.d = (p.d || 0) + 1; if (p.d >= 2) { p.x = 1; R.dead++; } else R.dry++; } } } p.w = 0; }
   S.day++; S.min = DAY_START; S.wx = S.wn; S.wn = rollWx(S.day + 1); S.buff = null; S.full = 0; S.rest = restOf(); S.opened = 0; S.talk = {}; S.gift = {};
@@ -80,5 +80,8 @@ function nextDay(faint) {
   });
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
+  // 日曆：節日、生日
+  const f = festOf(S.day), b = bornOn(S.day), tm = bornOn(S.day + 1), nf = festOf(S.day + 1); if (f) R.notes.unshift(`今天是${f.name}：${f.x}`); b.forEach(k => R.notes.unshift(`今天是${whoName(k)}的生日${VIL[k] ? '，記得送禮物' : '，今晚餐廳收入多 20%'}`)); if (tm.length) R.notes.push(`明天是${tm.map(whoName).join('和')}的生日`); if (nf) R.notes.push(`明天是${nf.name}`);
+  if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }

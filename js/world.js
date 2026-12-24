@@ -13,7 +13,7 @@ class World extends Phaser.Scene {
     if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addCanvas('shade_', c); }
     const gk = 'g_' + this.mapId; if (!M.room) { if (!tx.exists(gk)) tx.addCanvas(gk, this.ground(M)); this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); }
     this.cameras.main.setBackgroundColor(M.bg);
-    Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, mate: null, ed: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0 });
+    Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, mate: null, ed: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0, cine: null });
     this.grid(M); if (M.room) this.roomBase();
     const hides = (k, x, y) => /蕨類|灌木/.test(k) && (M.nodes || []).some(n => Math.abs(n[1] - x) < 1.3 && y > n[2] && y - n[2] < 2);   // 別讓草叢擋住可採集的東西
     M.props.forEach(([k, x, y, z]) => { if (hides(k, x, y)) return; const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
@@ -21,7 +21,7 @@ class World extends Phaser.Scene {
     this.mark = this.add.graphics().setDepth(-700); this.warn = this.add.graphics().setDepth(-650); this.bars = this.add.graphics().setDepth(80001); this.wfx = this.add.graphics().setDepth(90002); this.dark = this.add.rectangle(0, 0, 10, 10, 0x141a44, 0).setOrigin(0).setDepth(90000);
     // 主角
     const f = (M.from || {})[this.fromMap] || M.start; this.p = { x: f.x * T, y: f.y * T, face: ['forest', 'ruins', 'shop', 'home'].includes(this.fromMap) ? 0 : 1, flip: false, w: 0, path: null, inv: 1, act: 0, dash: 0, kx: 0, ky: 0 };
-    if (this.mapId === 'farm' && !this.fromMap) this.p.face = 0; if (this.wake && this.mapId === 'home') { const q = this.bedside(); if (q) { this.p.x = q.x; this.p.y = q.y; this.p.face = 0; } } this.wake = 0;
+    if (this.mapId === 'farm' && !this.fromMap) this.p.face = 0; if (this.wake && this.mapId === 'home') { const q = this.bedside(); if (q) { this.p.x = q.x; this.p.y = q.y; this.p.face = 0; } } this.wake = 0; if (this.backAt) { Object.assign(this.p, { x: this.backAt.x, y: this.backAt.y, face: this.backAt.face, flip: this.backAt.flip }); }
     this.psh = this.add.image(0, 0, 'shade_'); this.ps = this.add.sprite(0, 0, 'c_novice', 0).setOrigin(.5, .955); this.hatS = this.add.image(0, 0, 'w_hat_cloth_0').setOrigin(.5, 0).setScale(HV.hero / 2); this.lampS = this.add.image(0, 0, 'fx_glow').setScale(2.4).setBlendMode('ADD'); this.look();
     // 居民、魔物、採集點、作物
     if (this.mapId === 'town') Object.keys(VIL).forEach(v => { if (v !== S.spouse && v !== S.mate) this.npc(v, VIL[v][S.min >= OPEN_AT ? 'eve' : 'day']); });
@@ -32,6 +32,8 @@ class World extends Phaser.Scene {
     if (S.mate && !M.room) this.mateOn(S.mate);
     if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
     this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 20, 18, 30); UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.skills(); this.last = 0; SFX.loop('sizzle', 0);
+    if (this.mapId === 'town' && S.sc.m7) { const D = MOBS.snow, x = 16.6 * T, y = 15.6 * T; this.wolf = [this.add.image(x, y, 'shade_').setDepth(-500).setScale(1.1), this.add.sprite(x, y, 'm_snow', 0).setOrigin(.5, .96).setScale(D.s * 1.15).setDepth(y)]; if (!this.pend && !this.backAt && S.min >= OPEN_AT && S.chime !== S.day) { S.chime = S.day; this.time.delayedCall(700, () => SFX.chime()); } } else this.wolf = null;
+    if (this.pend) return STORY.stage(this); if (this.backAt) { this.backAt = null; const f = this.after; this.after = null; if (f) this.time.delayedCall(320, f); } else { const at = this.mapId; this.time.delayedCall(420, () => { if (!this.leaving && this.mapId === at && !UI.busy()) STORY.enter(at); }); }
     if (S.wed && this.mapId === 'town') this.time.delayedCall(500, () => NPC.wedding());
   }
   /* ---------- 建立 ---------- */
@@ -48,7 +50,7 @@ class World extends Phaser.Scene {
     const s = this.ps, h = this.hatS, H = S.hat && PACK.hats[S.hat], on = S.hat === 'hat_miner'; h.setVisible(!!H); this.lampS.setVisible(on); if (!H) return;
     const row = fr >> 2, v = Math.min(2, row), at = PACK.heads[this.hk.slice(2)][fr], q = H[v], z = HV.hero, f = (row === 3) !== !!fl, X = (at[0] - 99.5 + (row === 3 ? -q[4] : q[4])) * (fl ? -1 : 1);
     h.setTexture('w_' + S.hat + '_' + v).setFlipX(f).setPosition(s.x + X * z, s.y + (at[1] + q[5] - 188 * .955) * z).setDepth(s.depth + .01).setAlpha(s.alpha);
-    if (on) { const d = Math.max(this.M.dark || 0, this.M.indoor ? 0 : clamp((S.min - 17.5 * 60) / 130, 0, 1)); this.lampS.setPosition(s.x + (v === 2 ? f ? 40 : -40 : 0), s.y - (v === 1 ? 110 : 50)).setDepth(this.dark.depth + 1).setAlpha(Math.min(.75, d * 1.3)); }
+    if (on) { const d = Math.max(this.M.dark || 0, this.M.indoor ? 0 : clamp(((this.cine ? this.cine.min : S.min) - 17.5 * 60) / 130, 0, 1)); this.lampS.setPosition(s.x + (v === 2 ? f ? 40 : -40 : 0), s.y - (v === 1 ? 110 : 50)).setDepth(this.dark.depth + 1).setAlpha(Math.min(.75, d * 1.3)); }
   }
   look() { const k = 'c_' + weapon().look; this.ps.setTexture(k, 0).setScale(HV.hero); this.hk = k; UI.skills(); UI.hud(); }
   mkMob(k, x, y) { const D = MOBS[k], o = { k, D, x, y, hx: x, hy: y, hp: D.hp, st: 'idle', t: rnd(0, 2), a: rnd(0, 6), fr: rnd(0, 4), fl: x > this.p.x, kx: 0, ky: 0, slow: 0, cd: rnd(.4, 1.2), n: 0 }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 26); o.spr = this.add.sprite(x, y, 'm_' + k, 0).setOrigin(.5, .96).setScale(D.s); return o; }
@@ -121,7 +123,7 @@ class World extends Phaser.Scene {
   addCell(c) { if (this.paintSet.has(c.id) || !this.todo(c.id)) return; this.paintSet.add(c.id); (this.queue = this.queue || []).push(c); if (!this.cmd || this.cmd.k !== 'cell') { this.cmd = this.queue.shift(); this.cmd.tries = 0; this.p.path = null; } }
   /* ---------- 每幀更新 ---------- */
   update(_, ms) {
-    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
+    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (this.cine) { STORY.up(this, dt); this.fxUp(dt); return; } if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
     if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.full > 0) S.full = Math.max(0, S.full - dt * MIN_PER_SEC / 6); if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam();
@@ -131,7 +133,7 @@ class World extends Phaser.Scene {
   dep(x, y) { return this.M.dep ? this.M.dep(x, y) : y; }
   shd(o) { const d = this.dep(o.x, o.y); return d < -500 ? d - 1 : -500; }
   player(dt) {
-    const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1) * (S.a === 'gear_cloak' ? 1.12 : 1); const rg = (S.a === 'gear_sachet' ? .6 + S.mhp * .004 : 0) + (buffed('regen') ? 1 + S.mhp * .008 : 0); if (rg && S.hp < S.mhp) { S.hp = Math.min(S.mhp, S.hp + dt * rg); if ((this.hpT = (this.hpT || 0) - dt) <= 0) { this.hpT = .5; UI.hud(); } }
+    const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1) * (S.a === 'gear_cloak' ? 1.12 : 1) * (S.s && GEAR[S.s].spd || 1); const rg = (S.a === 'gear_sachet' ? .6 + S.mhp * .004 : 0) + (buffed('regen') ? 1 + S.mhp * .008 : 0); if (rg && S.hp < S.mhp) { S.hp = Math.min(S.mhp, S.hp + dt * rg); if ((this.hpT = (this.hpT || 0) - dt) <= 0) { this.hpT = .5; UI.hud(); } }
     this.charge(dt);
     if (p.dash > 0) { p.dash -= dt; vx = p.dx * 620; vy = p.dy * 620; if (Math.random() < .5) this.part('fx_puff', p.x, p.y - 4, 0, -8, .3, .16); if (p.hit) this.mobs.forEach(m => { if (!p.hit.has(m) && Math.hypot(m.x - p.x, m.y - p.y) < m.D.r + 46) { p.hit.add(m); this.hurtMob(m, power() * 1.8, p.dx, p.dy, 340); } }); if (p.dash <= 0) p.hit = null; }
     else {
@@ -194,7 +196,7 @@ class World extends Phaser.Scene {
     const p = this.p, W = weapon(); if (!spend(COST.attack, 'fight')) return; this.cdA = W.cd; const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1; p.flip = dx > 0; p.face = 2; p.act = p.actT = Math.min(.36, W.cd * .8); p.fr = W.fr;
     if (W.shot) { SFX[W.look === 'bow' ? 'arrow' : 'magic'](); this.time.delayedCall(110, () => this.shoot(W.shot, p.x + (dx > 0 ? 24 : -24), p.y - 44, m.x, m.y - m.D.r * .6, power(), { slow: W.look === 'staff' ? 1.6 : 0 })); return; }
     this.comb = (this.comb + 1) % 3; const big = this.comb === 0; SFX.swing(); this.arc(p.x + dx / d * 36, p.y - 30 + dy / d * 26, Math.atan2(dy, dx), big ? 1.25 : 1, W === FIST ? 0xffffff : W.look === 'mace' ? 0xffe27a : 0xdfeaff);
-    this.time.delayedCall(90, () => { let n = 0; this.mobs.slice().forEach(q => { if (q.st === 'die') return; const a = q.x - p.x, b = q.y - p.y, e = Math.hypot(a, b); if (e < W.reach * T + q.D.r && (q === m || (a * dx + b * dy) / (e * d || 1) > .35)) { this.hurtMob(q, power() * (big ? 1.5 : 1), a / (e || 1), b / (e || 1), W.kb * (big ? 1.5 : 1)); n++; } }); });
+    this.time.delayedCall(90, () => { let n = 0; this.mobs.slice().forEach(q => { if (q.st === 'die') return; const a = q.x - p.x, b = q.y - p.y, e = Math.hypot(a, b); if (e < W.reach * T + q.D.r && (q === m || (a * dx + b * dy) / (e * d || 1) > .35)) { this.hurtMob(q, power() * (big ? 1.5 : 1), a / (e || 1), b / (e || 1), W.kb * (big ? 1.5 : 1), W.slow); n++; } }); });
   }
   arc(x, y, a, s, c) { const g = this.add.graphics().setDepth(70000).setPosition(x, y).setRotation(a).setScale(s); g.fillStyle(c, .85); g.beginPath(); g.arc(-22, 0, 52, -1.05, 1.05); g.arc(-34, 0, 50, .9, -.9, true); g.closePath(); g.fillPath(); this.tweens.add({ targets: g, alpha: 0, scale: s * 1.25, duration: 170, onComplete: () => g.destroy() }); }
   shoot(k, x, y, tx, ty, dmg, o = {}) { const a = Math.atan2(ty - y, tx - x), v = o.v || 520, s = this.add.image(x, y, k).setDepth(70001).setScale(o.s || (k === 'fx_arrow' ? .3 : .34)).setRotation(k === 'fx_arrow' ? a + Math.PI / 4 : a + (o.rot || 0)); if (k !== 'fx_arrow') s.setFlipX(false); this.shots.push({ s, k, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: o.life || 1, dmg, foe: o.foe, slow: o.slow, blast: o.blast, pierce: o.pierce, hit: new Set(), tint: o.tint }); if (o.tint) s.setTint(o.tint); }
@@ -222,7 +224,7 @@ class World extends Phaser.Scene {
   ring(x, y, r, c) { const g = this.add.graphics().setPosition(x, y).setDepth(-600).setScale(.3); g.fillStyle(c, .35).fillEllipse(0, 0, r * 2, r * 1.3).lineStyle(6, c, .9).strokeEllipse(0, 0, r * 2, r * 1.3); this.tweens.add({ targets: g, scale: 1, alpha: 0, duration: 380, onComplete: () => g.destroy() }); }
   heal() { SFX.magic(); const p = this.p; for (let i = 0; i < 8; i++) this.part('fx_puff', p.x + rnd(-30, 30), p.y - rnd(0, 60), 0, -60, .7, .1, 0xb8f5a8); }
   hurt(d, sx, sy) {
-    const p = this.p; if (p.inv > 0 || UI.busy() || this.leaving) return; d = Math.max(1, Math.round(d * (1 - guard()) * (buffed('def') ? .5 : 1) * rnd(.9, 1.1))); S.hp -= d; p.inv = .9; p.hurt = .9; const a = p.x - sx, b = p.y - sy, e = Math.hypot(a, b) || 1; p.kx = a / e * 320; p.ky = b / e * 320; SFX.hurt(); UI.flash(); this.cameras.main.shake(140, .006); this.num(p.x, p.y - 100, d, '#ff9a8a'); UI.hud(); if (S.hp <= 0) { S.hp = 0; this.down('在冒險中倒下了'); }
+    const p = this.p; if (p.inv > 0 || UI.busy() || this.leaving) return; d = Math.max(1, Math.round(d * (1 - guard()) * (buffed('def') ? .5 : 1) * rnd(.9, 1.1))); S.hp -= d; const G = GEAR[S.s] || {}, K = 320 * (G.kb ?? 1); p.inv = p.hurt = .9 * (G.safe || 1); const a = p.x - sx, b = p.y - sy, e = Math.hypot(a, b) || 1; p.kx = a / e * K; p.ky = b / e * K; SFX.hurt(); UI.flash(); this.cameras.main.shake(140, .006); this.num(p.x, p.y - 100, d, '#ff9a8a'); UI.hud(); if (S.hp <= 0) { S.hp = 0; this.down('在冒險中倒下了'); }
   }
   down(msg) { if (this.leaving) return; this.cmd = null; this.p.path = null; this.follow = false; this.sv = null; UI.svBar(); UI.faint(msg); }
   /* ---------- 戰鬥：魔物 ---------- */
@@ -231,7 +233,7 @@ class World extends Phaser.Scene {
     if (m.hp <= 0) this.kill(m); else if (m.D.boss) UI.boss(m.hp / m.D.hp, m.D.name);
   }
   kill(m) {
-    const D = m.D; m.st = 'die'; m.t = .75; m.kx *= .5; SFX.pop(); S.kills[m.k] = (S.kills[m.k] || 0) + 1; exp('fight', D.exp); const c = rint(...D.coin); this.drop('coin', m.x, m.y, c); D.drop.forEach(([k, r]) => { if (Math.random() < r) this.drop(k, m.x, m.y, 1); });
+    const D = m.D; m.st = 'die'; m.t = .75; m.kx *= .5; SFX.pop(); S.kills[m.k] = (S.kills[m.k] || 0) + 1; exp('fight', D.exp); const c = rint(...D.coin); this.drop('coin', m.x, m.y, c); D.drop.forEach(([k, r]) => { if (Math.random() < r) this.drop(k, m.x, m.y, fest('drop')); });
     if (!S.cards[m.k] && Math.random() < (D.boss ? 1 : .1)) { S.cards[m.k] = 1; this.time.delayedCall(500, () => { UI.toast(`得到${D.name}卡片，攻擊永久 +3%`, 1); SFX.win(); }); }
     S.rq.forEach(r => { if (r.type === 'kill' && r.k === m.k) UI.toast(reqReady(r) ? `「${r.t}」完成了，回去找${VIL[r.v].name}` : `「${r.t}」${reqNow(r)}/${r.n}`, reqReady(r)); }); count('kill');
     if (D.boss) { UI.boss(0); S.gone[m.k] = S.day; this.mobs.forEach(q => { if (q !== m && q.add) this.kill(q); }); this.cameras.main.shake(400, .01); SFX.boom(); count(m.k); save(); this.time.delayedCall(1500, () => UI.clear(m.k)); }
@@ -324,8 +326,8 @@ class World extends Phaser.Scene {
     const P = this.p.path; if (P && P.length && !this.follow) { const e = P[P.length - 1]; g.fillStyle(0xffffff, .5).fillEllipse(e.x, e.y, 14, 9); }
   }
   weather(dt) {
-    SFX.amb(this.mapId, S.wx, S.min, !!this.M.indoor, dt);
-    const v = this.cameras.main.worldView, g = this.wfx, m = S.min, k = this.M.indoor ? 0 : m < 17.5 * 60 ? 0 : clamp((m - 17.5 * 60) / 130, 0, 1), wx = this.M.indoor ? 'sun' : S.wx, a = Math.max(k * .5, this.M.dark || 0) + (wx === 'sun' ? 0 : wx === 'rain' ? .14 : .24); this.dark.setPosition(v.x - 20, v.y - 20).setSize(v.width + 40, v.height + 40).setFillStyle(k > .1 ? 0x141a4a : 0x26324a, Math.min(.58, a) * (S.hat === 'hat_miner' ? .6 : 1)); this.glows.forEach(o => o.setAlpha(k * .8)); g.clear(); if (wx === 'sun') return;
+    const tm = this.cine ? this.cine.min : S.min, wz = this.cine ? this.cine.wx : S.wx; SFX.amb(this.mapId, wz, tm, !!this.M.indoor, dt);
+    const v = this.cameras.main.worldView, g = this.wfx, m = tm, k = this.M.indoor ? 0 : m < 17.5 * 60 ? 0 : clamp((m - 17.5 * 60) / 130, 0, 1), wx = this.M.indoor ? 'sun' : wz, a = Math.max(k * .5, this.M.dark || 0) + (wx === 'sun' ? 0 : wx === 'rain' ? .14 : .24); this.dark.setPosition(v.x - 20, v.y - 20).setSize(v.width + 40, v.height + 40).setFillStyle(k > .1 ? 0x141a4a : 0x26324a, Math.min(.58, a) * (S.hat === 'hat_miner' ? .6 : 1)); this.glows.forEach(o => o.setAlpha(k * .8)); g.clear(); if (wx === 'sun') return;
     this.rt = (this.rt || 0) + dt; const n = wx === 'rain' ? 60 : 110, sl = wx === 'rain' ? 9 : 34, R = rng(7); g.lineStyle(2, 0xcfe4ff, wx === 'rain' ? .38 : .46); for (let i = 0; i < n; i++) { const s = .8 + R() * .5, y = (R() + this.rt * 1.5 * s) % 1, x = (R() + 1 - (sl / 100) * this.rt * s * 1.4 % 1) % 1; const X = v.x + x * v.width, Y = v.y + y * v.height; g.lineBetween(X, Y, X - sl * .7, Y + 30); }
   }
   /* ---------- 鏡頭與換圖 ---------- */
@@ -364,7 +366,7 @@ class World extends Phaser.Scene {
     const sv = this.sv, own = g.tk; if (own !== t) { const o = t.g; own.g = o; if (o) o.tk = own; } g.tk = null; sv.tix.splice(sv.tix.indexOf(t), 1); if (t.im) { t.im.destroy(); t.im = null; } g.perf = t.perf; g.sat.push(g.pt / g.pm); g.st = 'eat'; g.t = 4; sv.ok++; sv.sold[g.want] = (sv.sold[g.want] || 0) + 1; if (VIL[g.v] && S.met[g.v]) love(g.v, 5);
     g.food = this.add.image(g.tb.fx, g.tb.fy, g.want).setScale(DEFS[g.want].s / DEFS[g.want].res * .85).setDepth(g.tb.fd); SFX.plate(); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .5); exp('social', 1); COOK.learn(g.want); count('serve'); UI.hot(); UI.svBar();
   }
-  pay(g) { const sv = this.sv, f = g.sat.reduce((a, b) => a + b, 0) / g.sat.length, m = Math.round(ITEMS[g.want].price * (1 + .06 * (starOf() - 1))), tip = Math.round(m * .5 * f * (g.perf ? 1.6 : 1) * (1 + Math.min(60, charm()) / 100)); sv.money += m; sv.tip += tip; sv.rep += g.perf ? 2 : 1; S.coin += m + tip; SFX.register(); this.num(g.tb.fx, g.tb.fy - 40, '+' + (m + tip), '#ffe27a'); this.leave(g); UI.hud(); UI.svBar(); }
+  pay(g) { const sv = this.sv, f = g.sat.reduce((a, b) => a + b, 0) / g.sat.length, m = Math.round(ITEMS[g.want].price * (1 + .06 * (starOf() - 1)) * fest('shop') * (bornOn(S.day).some(k => STAFF[k]) ? 1.2 : 1)), tip = Math.round(m * .5 * f * (g.perf ? 1.6 : 1) * (1 + Math.min(60, charm()) / 100)); sv.money += m; sv.tip += tip; sv.rep += g.perf ? 2 : 1; S.coin += m + tip; SFX.register(); this.num(g.tb.fx, g.tb.fy - 40, '+' + (m + tip), '#ffe27a'); this.leave(g); UI.hud(); UI.svBar(); }
   leave(o, bad) {
     const sv = this.sv, t = o.tk; if (o.ic) { o.ic.destroy(); o.ic = null; } if (o.food) { o.food.destroy(); o.food = null; } if (bad) { sv.miss++; sv.rep -= 2; SFX.sad(); this.num(o.x, o.y - 120, '等太久了…', '#ffb0a0'); UI.svBar(); }
     if (t) { o.tk = null; t.g = null; if (t.st !== 'cook') { if (t.st === 'new' && !t.pre) { const q = RECIPES.find(z => z.id === t.k).need; for (const k in q) give(k, q[k]); } else give(t.k); if (t.st === 'hero') this.hold.splice(this.hold.indexOf(t.k), 1); if (t.im) t.im.destroy(); t.st = 'off'; sv.tix.splice(sv.tix.indexOf(t), 1); } UI.hot(); }
