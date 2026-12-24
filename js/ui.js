@@ -28,9 +28,14 @@ const UI = (() => {
 
   /* ---------- 小地圖 ---------- */
   const COL = { '.': '#7fb35a', d: '#d8b27c', w: '#5aa5cf', s: '#b9b3a6', c: '#9d978c', '#': '#2a2735' };
+  let base = null;
   function mini(W) {
-    const e = $('#mini'); if (e.hidden) return; const M = W.M, k = M.dungeon ? 4 : 3; if (last.mini !== W.mapId) { last.mini = W.mapId; e.width = M.w * k; e.height = M.h * k; } const c = e.getContext('2d'); c.fillStyle = '#2a2735'; c.fillRect(0, 0, e.width, e.height); const fw = Math.ceil(M.w / 2);
-    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { if (W.fog && W.fog[(y >> 1) * fw + (x >> 1)] === '0') continue; if (M.wall(x, y)) { if (M.dungeon) continue; c.fillStyle = '#4d7a3e'; } else c.fillStyle = M.g[y][x] === '.' ? SEAS.grass[W.sea] : (M.col || COL)[M.g[y][x]] || COL[M.g[y][x]]; c.fillRect(x * k, y * k, k, k); }
+    const e = $('#mini'); if (e.hidden) return; const M = W.M, k = M.dungeon ? 4 : 3, fw = Math.ceil(M.w / 2), c = e.getContext('2d'), key = W.mapId + W.sea + (W.fog ? S.fog[W.mapId] || '' : '');
+    if (last.mini !== key || !base) {   /* 地形先畫在另一張，走到新的地方才重畫 */
+      if (e.width !== M.w * k || e.height !== M.h * k) { e.width = M.w * k; e.height = M.h * k; } last.mini = key; base = base || document.createElement('canvas'); base.width = e.width; base.height = e.height; const b = base.getContext('2d'); b.fillStyle = '#2a2735'; b.fillRect(0, 0, e.width, e.height);
+      for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { if (W.fog && W.fog[(y >> 1) * fw + (x >> 1)] === '0') continue; if (M.wall(x, y)) { if (M.dungeon) continue; b.fillStyle = '#4d7a3e'; } else b.fillStyle = M.g[y][x] === '.' ? SEAS.grass[W.sea] : (M.col || COL)[M.g[y][x]] || COL[M.g[y][x]]; b.fillRect(x * k, y * k, k, k); }
+    }
+    c.drawImage(base, 0, 0);
     const dot = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x / T * k, y / T * k, r, 0, 7); c.fill(); }, vis = (x, y) => !W.fog || W.fog[(Math.floor(y / T) >> 1) * fw + (Math.floor(x / T) >> 1)] === '1';
     if (!M.dungeon) { c.fillStyle = '#c4573d'; M.solid.forEach(([x, y, w, h]) => { if (w > 3) c.fillRect(x * k, y * k, w * k, h * k); }); W.npcs.forEach(o => dot(o.x, o.y, 2.6, NPC.mark(o.v) ? '#ffd84a' : '#fff')); } else { W.nodes.forEach(o => vis(o.x, o.y) && dot(o.x, o.y, 1.6, '#f3e08a')); W.mobs.forEach(m => m.st !== 'die' && vis(m.x, m.y) && dot(m.x, m.y, m.D.boss ? 5 : 2.4, '#e5533f')); }
     dot(W.p.x, W.p.y, 4.2, '#fff'); dot(W.p.x, W.p.y, 3, '#3f6ea8');
@@ -323,7 +328,7 @@ const UI = (() => {
 
 /* ---------- 啟動 ---------- */
 function boot() {
-  const st = $('#cv'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const st = $('#cv'); let dpr = Math.min(window.devicePixelRatio || 1, 2);
   GAME = new Phaser.Game({ type: Phaser.AUTO, parent: 'cv', backgroundColor: '#5d8a45', banner: false, disableContextMenu: true, scale: { mode: Phaser.Scale.NONE, width: Math.max(1, st.clientWidth * dpr), height: Math.max(1, st.clientHeight * dpr), zoom: 1 / dpr }, input: { keyboard: false, mouse: false, touch: false, gamepad: false }, audio: { noAudio: true }, render: { antialias: true, powerPreference: 'default' }, scene: World });
   GAME.dpr = dpr;
   // 觸碰（滑鼠也通用）：點、按住、滑動
@@ -331,6 +336,9 @@ function boot() {
   st.addEventListener('pointerdown', e => { if (id !== null || !WORLD || !WORLD.p || e.button > 0) return; e.preventDefault(); id = e.pointerId; try { st.setPointerCapture(id); } catch (x) {} SFX.unlock(); WORLD.down1(...xy(e)); });
   st.addEventListener('pointermove', e => { if (e.pointerId === id && WORLD) WORLD.move1(...xy(e)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => st.addEventListener(n, e => { if (e.pointerId === id) { id = null; if (WORLD && WORLD.up1) WORLD.up1(); } }));
   const fit = () => { const w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; GAME.scale.resize(w * dpr, h * dpr); GAME.canvas.style.width = w + 'px'; GAME.canvas.style.height = h + 'px'; if (WORLD && WORLD.cameras && WORLD.p) { WORLD.resize(); WORLD.cam(1); } };
+  /* 手機畫不動時自動把畫面細緻度調低一點；調了沒比較順（例如省電模式固定 30 格）就調回來 */
+  let n = 0, sum = 0, was = 0, tries = 0; const lap = t => { n = sum = 0; was = t; };
+  GAME.events.on('poststep', () => { const t = performance.now(), d = t - was; was = t; if (tries > 2 || d > 250 || !WORLD || !WORLD.p || !WORLD.p.path || UI.busy()) return; sum += d; if (++n < 90) return; const a = sum / n; lap(t); if (GAME.slow && a > GAME.slow * .9) { dpr = GAME.dpr = GAME.was; tries = 9; return fit(); } if (a < 22 || dpr <= 1.25) { tries = a < 22 && !GAME.slow ? 0 : 9; return; } tries++; GAME.slow = a; GAME.was = dpr; dpr = GAME.dpr = dpr > 1.5 ? 1.5 : 1.25; fit(); });
   new ResizeObserver(fit).observe(st); GAME.events.once('ready', fit); document.addEventListener('visibilitychange', () => { if (document.hidden && !(WORLD && WORLD.sv)) save(); }); setInterval(() => { if (!(WORLD && WORLD.sv)) save(); }, 15000);
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ save: S }));
 }

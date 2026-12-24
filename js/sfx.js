@@ -3,7 +3,7 @@
 const SFX = (() => {
   let ac = null, out = null, nb = null, touch = -1e9; const on = () => S && S.sound && !document.hidden, loops = {}, last = {};
   /* iPhone 的靜音鍵會把網頁音效關掉；設成 playback 就跟影片一樣照常出聲 */
-  const session = () => { try { if (navigator.audioSession) navigator.audioSession.type = S && S.sound ? 'playback' : 'ambient'; } catch (e) {} };
+  const session = () => { try { if (navigator.audioSession) { const t = S && S.sound ? 'playback' : 'ambient'; if (navigator.audioSession.type !== t) navigator.audioSession.type = t; } } catch (e) {} };
   function ctx() {
     if (soft) return soft.wake();
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); out = ac.createGain(); out.gain.value = 4; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 8; const lim = ac.createWaveShaper(); lim.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1, a = Math.abs(x); return a < .5 ? x : Math.sign(x) * (.5 + .45 * Math.tanh((a - .5) / .45)); }); out.connect(c).connect(lim).connect(ac.destination);   /* 太大聲時柔和壓住，不爆音 */ nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; }
@@ -30,8 +30,8 @@ const SFX = (() => {
     return {
       /* 每個播放器都要在手指放開時先播過一次，之後才能自動出聲 */
       wake() {
-        if (!pool && performance.now() - touch < 500) { pool = Array.from({ length: N }, make); pool.forEach(a => start(a, 'none')); for (const k in LOOP) { const l = loops[k] || (loops[k] = { v: 0 }); l.a = make(); l.v = 0; start(l.a, 'none'); } }
-        if (ok && !warm && window.fetch) { warm = 1; const q = Object.keys(SFX_LIST).flatMap(k => Array.from({ length: SFX_LIST[k] }, (_, i) => k + '-' + i)), go = () => { const n = q.shift(); if (n) fetch(url(n)).then(r => r.arrayBuffer()).then(go, go); }; go(); go(); }   /* 先把音檔抓下來，播的時候才不會慢半拍 */
+        if (!pool && performance.now() - touch < 500) { pool = Array.from({ length: N }, make); pool.forEach(a => start(a, 'none')); for (const k in SFX_LEVEL) { const l = loops[k] || (loops[k] = { v: 0 }); l.a = make(); l.v = 0; start(l.a, 'none'); } }
+        if (ok && !warm && window.fetch) { warm = 1; const q = Object.keys(SFX_LIST).flatMap(k => Array.from({ length: SFX_LIST[k] }, (_, i) => k + '-' + i)).concat(['walk_grass-1', 'walk_dirt-1', 'walk_stone-1']), go = () => { const n = q.shift(); if (n) fetch(url(n)).then(r => r.arrayBuffer()).then(go, go); }; go(); go(); }   /* 先把音檔抓下來，播的時候才不會慢半拍 */
         return pool;
       },
       play(k, n) { if (!pool) return; const q = id(k, n), c = SFX_LIST[q]; if (!c) return; const f = q + '-' + Math.floor(Math.random() * c), free = pool.filter(a => a.ended || a.paused), l = free.length ? free : pool; start(l.find(a => a.f === f + ext) || l.reduce((a, b) => b.at < a.at ? b : a), f); },
@@ -60,15 +60,18 @@ const SFX = (() => {
     fire: () => { hiss(.3, .13, 500, 0, { f1: 1300, a: .06 }); hiss(.25, .06, 5200, .12); }, flip: () => { hiss(.2, .12, 5600, 0, { q: .8 }); tone(520, 300, .07, 'square', .02); }, clang: () => { bellT(r(880, 980), .075, .45); hiss(.03, .16, 3600); }, bub: () => tone(r(210, 340), r(520, 800), r(.07, .12), 'sine', .07), brew: () => { [0, .09, .17].forEach(a => tone(r(240, 340), r(600, 900), .1, 'sine', .07, a)); seq([880, 1175, 1568], .06, 'sine', .05, 3, .25); }, burnt: () => { hiss(.5, .13, 2600, 0, { f1: 500 }); tone(220, 130, .35, 'triangle', .07, .1); }, ding: () => bellT(2093, .075, .8), plate: () => { bellT(2700, .025, .12); hiss(.03, .09, 4200, .01, { q: 2 }); bellT(2350, .022, .14, .06); }, chime: () => { bellT(1760, .04, .5); bellT(2217, .035, .5, .1); bellT(1480, .035, .7, .2); }, note: () => { [0, .06, .13].forEach(a => hiss(.045, .06, r(4000, 5200), a, { q: 2 })); tone(880, 1100, .08, 'triangle', .05, .18); }, register: () => { hiss(.05, .1, 2400); bellT(1865, .06, .6, .06); [0, .05, .1].forEach(a => bellT(r(2500, 3300), .02, .12, .12 + a)); }, sad: () => { tone(330, 290, .2, 'triangle', .07); tone(262, 200, .4, 'triangle', .07, .2); }, open: () => { bellT(1319, .06, .7); bellT(1760, .06, .9, .16); seq([523, 659, 784], .09, 'triangle', .05, 2, .3); },
     lift: () => { hiss(.05, .08, 900); tone(240, 380, .08, 'triangle', .07); }, put: () => { tone(150, 75, .11, 'sine', .2); hiss(.05, .13, 600); }, turn: () => { hiss(.09, .08, 800, 0, { f1: 1300 }); },
     /* 環境 */
-    bird: () => { const f = r(2300, 3600), n = 2 + Math.floor(r(0, 3)); for (let i = 0; i < n; i++) tone(f * r(.92, 1.05), f * r(1.08, 1.3), .07, 'sine', .014, i * .1, .015); }, cricket: () => { const f = r(4100, 4600); for (let i = 0; i < 4; i++) tone(f, f, .035, 'sine', .009, i * .055, .01); }, owl: () => { tone(400, 370, .22, 'sine', .035, 0, .05); tone(400, 350, .45, 'sine', .035, .34, .06); }, drip: () => tone(r(900, 1300), r(1700, 2100), .09, 'sine', .025), thunder: () => { hiss(1.9, .3, 260, 0, { f1: 70, q: .5, a: .06 }); hiss(.4, .16, 900, .02, { f1: 200 }); tone(70, 32, 1.5, 'sine', .15, .05, .1); },
+    owl: () => { tone(400, 370, .22, 'sine', .035, 0, .05); tone(400, 350, .45, 'sine', .035, .34, .06); }, drip: () => tone(r(900, 1300), r(1700, 2100), .09, 'sine', .025), thunder: () => { hiss(1.9, .3, 260, 0, { f1: 70, q: .5, a: .06 }); hiss(.4, .16, 900, .02, { f1: 200 }); tone(70, 32, 1.5, 'sine', .15, .05, .1); },
   };
   /* 持續的聲音：雨、煎煮、泡泡 */
   const LOOP = { rain: ['highpass', 1500], wind: ['lowpass', 420], sizzle: ['highpass', 4200] };
   function loop(k, v) { if (soft) return LOOP[k] && soft.loop(k, on() ? v : 0); if (!ac || !LOOP[k]) return; v = on() ? v * .45 : 0; let l = loops[k]; if (!l) { if (!v) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; [f.type, f.frequency.value] = LOOP[k]; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); l = loops[k] = { g, v: 0 }; } if (l.v !== v) { l.v = v; l.g.gain.setTargetAtTime(v, ac.currentTime, .25); } }
-  /* 場景聲：白天鳥叫、晚上蟲鳴、雨聲、雷聲、遺跡滴水 */
+  /* 場景聲：雨聲、風聲、雷聲、遺跡滴水、野外夜裡偶爾的貓頭鷹。鳥叫和蟲鳴太尖太吵，已拿掉 */
   let next = 2, bolt = 8;
-  function amb(map, wx, min, indoor, dt) { const wet = wx === 'rain' || wx === 'storm', ruin = map === 'ruins'; loop('rain', wet && !ruin ? (wx === 'storm' ? .05 : .032) * (indoor ? .3 : 1) : 0); loop('wind', wx === 'storm' && !ruin ? (indoor ? .05 : .13) : ruin ? .05 : 0); next -= dt; bolt -= dt; if (wx === 'storm' && bolt <= 0) { bolt = r(9, 20); api.thunder(); } if (next > 0 || indoor) return; if (ruin) { next = r(1.5, 5); api.drip(); } else if (min > 18.4 * 60 || min < 5 * 60) { next = r(.7, 1.8); if (!/^(farm|town)$/.test(map) && Math.random() < .12) api.owl(); else if (!wet) api.cricket(); } else { next = r(1.6, 5.5); if (!wet && wx !== 'snow') api.bird(); } }
-  const api = { unlock: ctx, loop, amb, soft, F, state: () => soft ? soft.state() : !ac ? 'none' : ac.state, session };
+  function amb(map, wx, min, indoor, dt) { const wet = wx === 'rain' || wx === 'storm', ruin = map === 'ruins'; loop('rain', wet && !ruin ? (wx === 'storm' ? .05 : .032) * (indoor ? .3 : 1) : 0); loop('wind', wx === 'storm' && !ruin ? (indoor ? .05 : .13) : ruin ? .05 : 0); next -= dt; bolt -= dt; if (wx === 'storm' && bolt <= 0) { bolt = r(9, 20); api.thunder(); } if (next > 0 || indoor) return; if (ruin) { next = r(1.5, 5); api.drip(); } else { next = r(9, 18); if ((min > 18.4 * 60 || min < 5 * 60) && !wet && !/^(farm|town)$/.test(map)) api.owl(); } }
+  /* 備用播放的腳步聲：整段連續播，不用每一步都叫手機重播一次（iPhone 會頓）。g：腳下的地面，空字串是站著 */
+  let wk = '', rest = 0;
+  function walk(g, dt) { if (!soft) return; if (!on()) g = ''; if (g === wk) { rest = 0; if (g) soft.loop('walk_' + g, 1); return; } rest += dt; if (rest < (g && !wk ? 0 : .16)) return; if (wk) soft.loop('walk_' + wk, 0); if (g) soft.loop('walk_' + g, 1); wk = g; rest = 0; }
+  const api = { unlock: ctx, loop, amb, walk, soft, F, state: () => soft ? soft.state() : !ac ? 'none' : ac.state, session };
   for (const k in F) api[k] = n => { if (!on() || !ctx()) return; const t = performance.now(); if (ac && ac.state !== 'running' && t - touch > 500) return; if (t - (last[k] || -99) < 40) return; last[k] = t; soft ? soft.play(k, n) : F[k](n); };   // 同一個聲音太密集時只播一次
   return api;
 })();

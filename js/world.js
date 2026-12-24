@@ -91,17 +91,19 @@ class World extends Phaser.Scene {
   }
   bad(x, y) { const i = Math.floor(x / this.cs), j = Math.floor(y / this.cs); return i < 0 || j < 0 || i >= this.gw || j >= this.gh || this.blk[j * this.gw + i] === 1; }
   los(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 14), nx = -(y1 - y0) / (d || 1) * 9, ny = (x1 - x0) / (d || 1) * 9; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (this.bad(x + nx, y + ny) || this.bad(x - nx, y - ny)) return false; } return true; }
-  route(x, y, tx, ty, r = 0) {
+  /* r：走到多近就好；cap：最多看幾格（手指按著走時只需要大概方向，算太久畫面會頓） */
+  route(x, y, tx, ty, r = 0, cap = 1e9) {
     if (Math.hypot(tx - x, ty - y) <= r) return []; if (!r && !this.bad(tx, ty) && this.los(x, y, tx, ty)) return [{ x: tx, y: ty }];
-    const cs = this.cs, W = this.gw, H = this.gh, N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [], R = r / cs; const gx = tx / cs - .5, gy = ty / cs - .5;
-    let si = clamp(Math.floor(x / cs), 0, W - 1), sj = clamp(Math.floor(y / cs), 0, H - 1), s = sj * W + si; const hh = n => Math.max(0, Math.hypot(n % W - gx, Math.floor(n / W) - gy) - R);
-    const push = (n, f) => { let i = heap.length; heap.push([f, n]); while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
-    g[s] = 0; push(s, hh(s)); let best = s, bh = hh(s), end = -1;
-    while (heap.length) {
-      const n = pop()[1]; if (done[n]) continue; done[n] = 1; const q = hh(n); if (q < bh) { bh = q; best = n; } if (q <= .71) { end = n; break; }
-      const i = n % W, j = Math.floor(n / W); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { if (!a && !b) continue; const u = i + a, v = j + b, m = v * W + u; if (u < 0 || v < 0 || u >= W || v >= H || this.blk[m] || done[m]) continue; if (a && b && (this.blk[j * W + u] || this.blk[v * W + i])) continue; const c = g[n] + (a && b ? 1.414 : 1); if (c < g[m]) { g[m] = c; from[m] = n; push(m, c + hh(m)); } }
+    const cs = this.cs, W = this.gw, H = this.gh, N = W * H, blk = this.blk, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), hf = [], hn = [], R = r / cs, gx = tx / cs - .5, gy = ty / cs - .5;
+    const s = clamp(Math.floor(y / cs), 0, H - 1) * W + clamp(Math.floor(x / cs), 0, W - 1), hh = (i, j) => { const a = i - gx, b = j - gy, d = Math.sqrt(a * a + b * b) - R; return d > 0 ? d : 0; };
+    const push = (n, f) => { let i = hf.length; hf.push(f); hn.push(n); while (i) { const p = i - 1 >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hn[i] = hn[p]; i = p; } hf[i] = f; hn[i] = n; };
+    const pop = () => { const t = hn[0], f = hf.pop(), n = hn.pop(), L = hf.length; if (L) { let i = 0; for (;;) { let c = i * 2 + 1; if (c >= L) break; if (c + 1 < L && hf[c + 1] < hf[c]) c++; if (f <= hf[c]) break; hf[i] = hf[c]; hn[i] = hn[c]; i = c; } hf[i] = f; hn[i] = n; } return t; };
+    g[s] = 0; push(s, 0); let best = s, bh = 1e9, end = -1;
+    while (hf.length) {
+      const n = pop(); if (done[n]) continue; done[n] = 1; const i = n % W, j = (n - i) / W, q = hh(i, j); if (q < bh) { bh = q; best = n; } if (q <= .71) { end = n; break; } if (--cap < 0) break;
+      for (let b = -1; b < 2; b++) { const v = j + b; if (v < 0 || v >= H) continue; for (let a = -1; a < 2; a++) { const u = i + a, m = v * W + u; if (u < 0 || u >= W || blk[m] || done[m]) continue; if (a && b && (blk[j * W + u] || blk[v * W + i])) continue; const c = g[n] + (a && b ? 1.414 : 1); if (c < g[m]) { g[m] = c; from[m] = n; push(m, c + hh(u, v)); } } }
     }
-    let n = end < 0 ? best : end; const pts = []; while (n >= 0 && n !== s) { pts.unshift({ x: (n % W + .5) * cs, y: (Math.floor(n / W) + .5) * cs }); n = from[n]; } if (end >= 0 && !r && !this.bad(tx, ty)) pts.push({ x: tx, y: ty });
+    let n = end < 0 ? best : end; const pts = []; while (n >= 0 && n !== s) { pts.push({ x: (n % W + .5) * cs, y: (Math.floor(n / W) + .5) * cs }); n = from[n]; } pts.reverse(); if (end >= 0 && !r && !this.bad(tx, ty)) pts.push({ x: tx, y: ty });
     const out = []; let cx = x, cy = y, i = 0; while (i < pts.length) { let k = i; for (let q = pts.length - 1; q > i; q--) if (this.los(cx, cy, pts[q].x, pts[q].y)) { k = q; break; } out.push(pts[k]); cx = pts[k].x; cy = pts[k].y; i = k + 1; } return out;
   }
   /* ---------- 觸碰 ---------- */
@@ -119,7 +121,7 @@ class World extends Phaser.Scene {
   areaOf(h) { return AREA[h.s].map(([a, b]) => this.fieldCell({ x: h.c.x + a * T, y: h.c.y + b * T })).filter(c => c && this.todo(c.id) === h.n); }
   charge(dt) { const h = this.chg; if (!h) return; h.t += dt; const m = S.tool === 'seed' ? 2 : S.tl[S.tool] || 1, s = Math.min(m, h.t > 1.35 ? 3 : h.t > .85 ? 2 : h.t > .4 ? 1 : 0); if (s > h.s) { h.s = s; SFX.charge(s); this.ping(this.p.x, this.p.y - 30, 0xffe27a, 34 + s * 8); } }
   doAct() { if (this.faceC && !this.cmd) { this.cmd = this.faceC; this.cmd.tries = 0; this.p.path = null; } }
-  walk(x, y) { this.cmd = null; this.queue = null; const M = this.M; x = clamp(x, 6, M.w * T - 6); y = clamp(y, 6, M.h * T - 6); this.p.path = this.route(this.p.x, this.p.y, x, y); }
+  walk(x, y, cap) { this.cmd = null; this.queue = null; const M = this.M; x = clamp(x, 6, M.w * T - 6); y = clamp(y, 6, M.h * T - 6); this.p.path = this.route(this.p.x, this.p.y, x, y, 0, cap); }
   ping(x, y, c, r) { this.pg = { x, y, c, r, t: .4 }; }
   pick(w) {
     if (this.sv) { const sv = this.sv, i = sv.stove.findIndex((s, i) => { if (!s ? !sv.need.some(q => q.i === i) : s.e / s.d < .68 || s.t.pre) return false; const q = this.stAt(i); return Math.abs(q.x - w.x) < 66 && w.y > q.y - 48 && w.y < q.y + 80; }); if (i >= 0) { const a = this.M.acts[i]; return { k: 'act', a, x: a.x * T, y: a.y * T, r: a.r * T }; } }
@@ -148,7 +150,7 @@ class World extends Phaser.Scene {
     const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (this.cine) { STORY.up(this, dt); this.fxUp(dt); return; } if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
     if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.full > 0) S.full = Math.max(0, S.full - dt * MIN_PER_SEC / 6); if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
-    this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam();
+    this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam(0, dt);
     this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); STORY.tick(this); if (this.fog) this.see(); UI.mini(this); }
   }
   /* 前後順序：越下面越前面。餐廳廚房裡的人要排在櫃台後面 */
@@ -159,13 +161,13 @@ class World extends Phaser.Scene {
     this.charge(dt);
     if (p.dash > 0) { p.dash -= dt; vx = p.dx * 620; vy = p.dy * 620; if (Math.random() < .5) this.part('fx_puff', p.x, p.y - 4, 0, -8, .3, .16); if (p.hit) this.mobs.forEach(m => { if (!p.hit.has(m) && Math.hypot(m.x - p.x, m.y - p.y) < m.D.r + 46) { p.hit.add(m); this.hurtMob(m, power() * 1.8, p.dx, p.dy, 340); } }); if (p.dash <= 0) p.hit = null; }
     else {
-      if (this.follow) { this.fT = (this.fT || 0) - dt; if (this.fT <= 0) { this.fT = .12; const w = this.toWorld(this.fw.sx, this.fw.sy); if (Math.hypot(w.x - p.x, w.y - p.y) > 26) this.walk(w.x, w.y); else p.path = null; } }
+      if (this.follow) { this.fT = (this.fT || 0) - dt; if (this.fT <= 0) { const w = this.toWorld(this.fw.sx, this.fw.sy), t = performance.now(); if (Math.hypot(w.x - p.x, w.y - p.y) > 26) this.walk(w.x, w.y, 700); else p.path = null; this.fT = clamp((performance.now() - t) * .04, .12, .3); } }
       if (this.cmd) this.doCmd(dt); if (this.leaving || UI.busy()) return;
       if (p.path && p.path.length && p.act <= 0) { const q = p.path[0], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d < sp * dt + 1) { p.x = q.x; p.y = q.y; p.path.shift(); } else { vx = dx / d * sp; vy = dy / d * sp; } } else if (p.path && !p.path.length) p.path = null;
     }
     if (Math.abs(p.kx) + Math.abs(p.ky) > 8) { vx += p.kx; vy += p.ky; p.kx *= Math.pow(.004, dt); p.ky *= Math.pow(.004, dt); }
     const nx = p.x + vx * dt, ny = p.y + vy * dt; if (!this.bad(nx, p.y) || this.bad(p.x, p.y)) p.x = nx; if (!this.bad(p.x, ny) || this.bad(p.x, p.y)) p.y = ny; p.x = clamp(p.x, 4, this.M.w * T - 4); p.y = clamp(p.y, 4, this.M.h * T - 4);
-    const mv = Math.hypot(vx, vy) > 30; if (mv) { if (Math.abs(vx) > Math.abs(vy) * .9) { p.face = 2; p.flip = vx > 0; } else p.face = vy > 0 ? 0 : 1; const st = Math.floor(p.w / 2); p.w += dt * 9; if (Math.floor(p.w / 2) !== st && p.dash <= 0) SFX.foot(this.ground_(p.x, p.y)); } else p.w = 0;
+    const mv = Math.hypot(vx, vy) > 30; if (mv) { if (Math.abs(vx) > Math.abs(vy) * .9) { p.face = 2; p.flip = vx > 0; } else p.face = vy > 0 ? 0 : 1; const st = Math.floor(p.w / 2); p.w += dt * 9; if (p.dash <= 0) { if (SFX.soft) this.stepK = this.ground_(p.x, p.y); else if (Math.floor(p.w / 2) !== st) SFX.foot(this.ground_(p.x, p.y)); } } else p.w = 0;
     let fr = p.face * 4 + (mv ? Math.floor(p.w) % 4 : 0), fl = p.face === 2 && p.flip; if (p.act > 0 && p.fr && weapon().fr) { fr = 12 + p.fr[Math.min(2, Math.floor((1 - p.act / p.actT) * 3))]; fl = !p.flip; }
     const bob = p.act > 0 && !p.fr ? Math.sin((1 - p.act / p.actT) * Math.PI) * 7 : 0; this.ps.setFrame(fr).setFlipX(fl).setPosition(p.x, p.y + 6 - bob).setDepth(this.dep(p.x, p.y)).setAlpha(p.inv > 0 && p.hurt > 0 && Math.floor(p.inv * 14) % 2 ? .45 : 1); if (p.hurt > 0) p.hurt -= dt; this.psh.setPosition(p.x, p.y + 2).setDepth(this.shd(p)); this.wear(fr, fl);
     this.hold.forEach((k, i) => { if (!this.hs) this.hs = []; if (!this.hs[i]) this.hs[i] = this.add.image(0, 0, k); this.hs[i].setTexture(this.tex(k)).setScale(DEFS[k].s / DEFS[k].res * .95).setVisible(true).setPosition(p.x + (this.hold.length > 1 ? (i ? 22 : -22) : 0), p.y - 118).setDepth(this.dep(p.x, p.y) + 200); }); if (this.hs) for (let i = this.hold.length; i < this.hs.length; i++) this.hs[i].setVisible(false);
@@ -385,7 +387,7 @@ class World extends Phaser.Scene {
     o.x += vx * dt; o.y += vy * dt; const mv = Math.hypot(vx, vy) > 24; if (mv && o.a <= 0) { if (Math.abs(vx) > Math.abs(vy) * .9) { o.f = 8; o.fl = vx > 0; } else { o.f = vy > 0 ? 0 : 4; o.fl = false; } o.w += dt * 9; } else if (!mv) o.w = 0;
     o.spr.setFrame(o.f + Math.floor(o.w) % 4).setFlipX(!!o.fl).setPosition(o.x + (o.a > .14 ? (o.fl ? 8 : -8) : 0), o.y).setDepth(o.y); o.sh.setPosition(o.x, o.y - 3);
   }
-  npcUp(dt) { const p = this.p; this.npcs.forEach(o => { o.t += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (!o.one) { let f = 0, fl = false; if (d < 1.8 * T) { const dx = p.x - o.x, dy = p.y - o.y; if (Math.abs(dx) > Math.abs(dy)) { f = 8; fl = dx > 0; } else f = dy > 0 ? 0 : 4; } o.spr.setFrame(f).setFlipX(fl); } const mk = NPC.mark(o.v); if (o.mk.text !== mk) o.mk.setText(mk); o.mk.y = o.y - 122 + Math.sin(o.t * 4) * 4; }); }
+  npcUp(dt) { const p = this.p; this.npcs.forEach(o => { o.t += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (!o.one) { let f = 0, fl = false; if (d < 1.8 * T) { const dx = p.x - o.x, dy = p.y - o.y; if (Math.abs(dx) > Math.abs(dy)) { f = 8; fl = dx > 0; } else f = dy > 0 ? 0 : 4; } o.spr.setFrame(f).setFlipX(fl); } if ((o.mt = (o.mt || 0) - dt) <= 0) { o.mt = .5; const mk = NPC.mark(o.v); if (o.mk.text !== mk) o.mk.setText(mk); } o.mk.y = o.y - 122 + Math.sin(o.t * 4) * 4; }); }
   /* ---------- 地圖探索 ---------- */
   see() { const W = Math.ceil(this.M.w / 2), H = Math.ceil(this.M.h / 2), x = this.p.x / T / 2, y = this.p.y / T / 2; let c = 0; for (let j = Math.floor(y - 2.6); j <= y + 2.6; j++) for (let i = Math.floor(x - 2.6); i <= x + 2.6; i++) if (i >= 0 && j >= 0 && i < W && j < H && this.fog[j * W + i] === '0') { this.fog[j * W + i] = '1'; c = 1; } if (c) S.fog[this.mapId] = this.fog.join(''); }
   /* ---------- 效果 ---------- */
@@ -409,14 +411,14 @@ class World extends Phaser.Scene {
     const P = this.p.path; if (P && P.length && !this.follow) { const e = P[P.length - 1]; g.fillStyle(0xffffff, .5).fillEllipse(e.x, e.y, 14, 9); }
   }
   weather(dt) {
-    const tm = this.cine ? this.cine.min : S.min, wz = this.cine ? this.cine.wx : S.wx; SFX.amb(this.M.dark ? 'ruins' : this.mapId, this.sea === 3 && wz === 'rain' ? 'snow' : wz, tm, !!this.M.indoor, dt);
+    const tm = this.cine ? this.cine.min : S.min, wz = this.cine ? this.cine.wx : S.wx; SFX.amb(this.M.dark ? 'ruins' : this.mapId, this.sea === 3 && wz === 'rain' ? 'snow' : wz, tm, !!this.M.indoor, dt); SFX.walk(this.stepK || '', dt); this.stepK = '';
     const v = this.cameras.main.worldView, g = this.wfx, m = tm, k = this.M.indoor ? 0 : m < 17.5 * 60 ? 0 : clamp((m - 17.5 * 60) / 130, 0, 1), wx = this.M.indoor ? 'sun' : wz, a = Math.max(k * .5, this.M.dark || 0) + (wx === 'sun' ? 0 : wx === 'rain' ? .14 : .24); this.dark.setPosition(v.x - 20, v.y - 20).setSize(v.width + 40, v.height + 40).setFillStyle(k > .1 ? 0x141a4a : 0x26324a, Math.min(.58, a) * (this.lit() ? .6 : 1)); this.glows.forEach(o => o.setAlpha(Math.max(this.M.glowOn || 0, k * .8))); g.clear(); this.rt = (this.rt || 0) + dt; if (!this.M.indoor && !this.M.dark && this.sea !== 1) SEAS.sky(g, v, this.rt, this.sea, wx); if (wx === 'sun' || this.sea === 3) return;
     const n = wx === 'rain' ? 60 : 110, sl = wx === 'rain' ? 9 : 34, R = rng(7); g.lineStyle(2, 0xcfe4ff, wx === 'rain' ? .38 : .46); for (let i = 0; i < n; i++) { const s = .8 + R() * .5, y = (R() + this.rt * 1.5 * s) % 1, x = (R() + 1 - (sl / 100) * this.rt * s * 1.4 % 1) % 1; const X = v.x + x * v.width, Y = v.y + y * v.height; g.lineBetween(X, Y, X - sl * .7, Y + 30); }
   }
   /* ---------- 鏡頭與換圖 ---------- */
   resize() { const c = this.cameras.main, w = c.width / GAME.dpr, h = c.height / GAME.dpr, tile = clamp(Math.min(w / 8.2, h / 11), 42, 78), M = this.M; let z = tile / T; if (M.indoor) z = clamp((h - 150) / (M.h * T), w > h ? .46 : .54, 1); c.setZoom(z * GAME.dpr); }
-  cam(now) { const c = this.cameras.main, M = this.M, W = c.width / c.zoom, H = c.height / c.zoom, off = 24, tx = W >= M.w * T ? M.w * T / 2 : clamp(this.p.x, W / 2, M.w * T - W / 2), ty = H >= M.h * T ? M.h * T / 2 + (M.up || (M.indoor ? 10 : 0)) : clamp(this.p.y - 20, H / 2 - 40, M.h * T - H / 2 + 90 / c.zoom * GAME.dpr); if (now || !this.cx) { this.cx = tx; this.cy = ty; } else { this.cx += (tx - this.cx) * .14; this.cy += (ty - this.cy) * .14; } c.centerOn(this.cx, this.cy); }
-  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; const from = this.mapId; UI.boss(0); save(); SFX[[to, from].some(k => MAPS[k].indoor) ? 'door' : 'roll'](); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
+  cam(now, dt = 1 / 60) { const c = this.cameras.main, M = this.M, W = c.width / c.zoom, H = c.height / c.zoom, off = 24, tx = W >= M.w * T ? M.w * T / 2 : clamp(this.p.x, W / 2, M.w * T - W / 2), ty = H >= M.h * T ? M.h * T / 2 + (M.up || (M.indoor ? 10 : 0)) : clamp(this.p.y - 20, H / 2 - 40, M.h * T - H / 2 + 90 / c.zoom * GAME.dpr); if (now || !this.cx) { this.cx = tx; this.cy = ty; } else { const k = 1 - Math.pow(.86, dt * 60); this.cx += (tx - this.cx) * k; this.cy += (ty - this.cy) * k; } c.centerOn(this.cx, this.cy); }
+  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; SFX.walk('', 1); const from = this.mapId; UI.boss(0); save(); SFX[[to, from].some(k => MAPS[k].indoor) ? 'door' : 'roll'](); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
   /* ---------- 餐廳營業：客人進門→帶位→點餐→下廚→出餐→送餐→結帳 ---------- */
   startService() {
     count('open'); const sv = this.sv = { t: 120, T: 120, next: .4, guests: [], tix: [], stove: [null, null], crew: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null), rep: 0, wage: 0, tips: [], ics: [], need: [], ck: 0, bell: 3 }; S.opened = S.day; this.wantT = null;
