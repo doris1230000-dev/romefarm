@@ -135,7 +135,7 @@ const UI = (() => {
   acts.wx = (w, p) => { if (has('it_gel') < +p) return; take('it_gel', +p); S.wn = w; SFX.magic(); toast(`祭壇發光了，明天會是${WX[w]}`, 1); weather(); };
   function clinic() { if (!S.met.ceres) return NPC.open('ceres'); const n = Math.ceil((S.mhp - S.hp) * .6); show(head('診所') + `<p>${n > 0 ? `賽絲可以把你的 HP 補滿，診療費 ${n} 元。` : '你很健康，不需要治療。'}</p><p class="mut">在外面倒下時，也會被送來這裡。</p><div class="row">${btn('離開', 'close')}${btn('治療', 'cure:' + n, 'g', n <= 0 || S.coin < n)}</div>`); }
   acts.cure = n => { if (S.coin < +n) return; S.coin -= +n; S.hp = S.mhp; SFX.love(); hud(); clinic(); };
-  const JOB = { farm: '幫忙澆水', go: '一起冒險', rest: '休息送禮' };
+  const JOB = { farm: '澆水', go: '冒險', rest: '休息' };
   function barn() { show(head('魔物小屋') + (S.pets.length ? `<p class="mut">澆水：每天早上澆 8 格。冒險：跟著你戰鬥，一次一隻。休息：每天送你素材。</p><div class="list">${S.pets.map((p, i) => li('mob_' + p.k, '', p.n, `<span class="ht">${'♥'.repeat(Math.min(10, p.f))}<s>${'♥'.repeat(Math.max(0, 10 - p.f))}</s></span><div class="seg">${Object.keys(JOB).map(j => `<button class="${p.job === j ? 'on' : ''}" data-a="job:${i}:${j}">${JOB[j]}</button>`).join('')}</div>`, btn(p.day ? '摸過了' : '摸摸', 'pet:' + i, p.day ? '' : 'g', !!p.day))).join('')}</div>` : '<p>還沒有魔物夥伴。到森林把魔物打累，再點下方的寵物零食丟給牠，就有機會收服。</p>') + `<p class="mut">${S.pets.length}/8 隻</p>`, { keep: 1, onClose: () => { if (barn.ch) { barn.ch = 0; WORLD.go('farm'); } } }); }
   acts.job = (i, j) => { const p = S.pets[+i]; if (j === 'go') { S.pets.forEach(q => { if (q.job === 'go') q.job = 'farm'; }); S.go = +i; } else if (S.go === +i) S.go = -1; p.job = j; barn.ch = map === 'farm'; SFX.ok(); barn(); }; acts.pet = i => { const p = S.pets[+i]; if (p.day) return; p.day = 1; p.f = Math.min(10, p.f + 1); exp('tame', 3); SFX.love(); barn(); };
 

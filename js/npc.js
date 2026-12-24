@@ -63,7 +63,7 @@ const NPC = {
   menu(v, t) {
     const V = VIL[v], c = [], r = reqOf(v), act = S.rq.find(q => q.v === v);
     c.push({ t: '聊天', fn: () => NPC.chat(v) }); c.push({ t: S.gift[v] ? '送禮（今天送過了）' : '送禮', off: !!S.gift[v], fn: () => UI.giftPick(v) });
-    if (r) c.push({ t: '有什麼要幫忙的嗎？', fn: () => UI.say(V.name, 'face_' + v, `「${r.t}」${r.x}（${reqGoal(r)}，謝禮：${giftText(r.gift)}）`, [{ t: '接下委託', fn: () => { if (acceptReq(r)) NPC.menu(v, '那就拜託你了！'); } }, { t: '改天再說', fn: () => NPC.menu(v, '沒關係，想到再來。') }]) });
+    if (r) c.push({ t: '問問委託', fn: () => UI.say(V.name, 'face_' + v, `「${r.t}」${r.x}（${reqGoal(r)}，謝禮：${giftText(r.gift)}）`, [{ t: '接下委託', fn: () => { if (acceptReq(r)) NPC.menu(v, '那就拜託你了！'); } }, { t: '改天再說', fn: () => NPC.menu(v, '沒關係，想到再來。') }]) });
     else if (act) c.push({ t: `委託進度 ${reqNow(act)}/${act.n}`, fn: () => NPC.menu(v, `「${act.t}」就麻煩你了，${reqGoal(act)}。`) });
     const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather] }[v]; if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
     if (canWed(v)) c.push({ t: has('it_ring') ? '拿出訂婚戒指' : '（需要訂婚戒指才能求婚）', off: !has('it_ring'), fn: () => { take('it_ring'); S.wed = v; save(); SFX.love(); UI.say(V.name, 'face_' + v, `……這是給我的嗎？當然，我願意。明天早上，我們在廣場見。`, [{ t: '嗯，明天見', fn: UI.close }]); } });

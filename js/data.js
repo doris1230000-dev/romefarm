@@ -67,8 +67,8 @@ const MOBS = {
   lava: { name: '熔岩史萊姆', hp: 60, dmg: 14, spd: 66, see: 6, ai: 'spit', shot: 'fx_fire', s: .62, cols: 5, die: 4, r: 26, coin: [10, 16], drop: [['it_gel', 1], ['it_ore', .5]], tame: .25, exp: 6 },
   snow: { name: '雪狼', hp: 78, dmg: 18, spd: 128, see: 6.5, ai: 'pounce', s: .66, cols: 4, die: 4, r: 30, coin: [12, 20], drop: [['it_tail', 1]], tame: .2, exp: 7 },
   iron: { name: '鐵甲野豬', hp: 110, dmg: 21, spd: 80, see: 6.5, ai: 'charge', s: .68, cols: 4, die: 3, r: 34, coin: [15, 25], drop: [['it_tusk', 1], ['it_ore', .8]], tame: .16, exp: 9 },
-  king: { name: '野豬王', hp: 300, dmg: 18, spd: 86, see: 7, ai: 'king', s: .82, cols: 4, die: 3, r: 52, coin: [300, 300], drop: [['it_bless', 1], ['it_tusk', 1], ['it_tusk', 1]], boss: 1, exp: 30 },
-  shade: { name: '暗影狼王', hp: 620, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1]], boss: 1, exp: 60 },
+  king: { name: '野豬王', hp: 560, dmg: 18, spd: 86, see: 7, ai: 'king', s: .82, cols: 4, die: 3, r: 52, coin: [300, 300], drop: [['it_bless', 1], ['it_tusk', 1], ['it_tusk', 1]], boss: 1, exp: 30 },
+  shade: { name: '暗影狼王', hp: 1500, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1]], boss: 1, exp: 60 },
 };
 const FISH = [['it_carp', 50], ['it_trout', 26], ['it_can', 14], ['it_rainbow', 4]];
 const GOODS = [['seed_potato'], ['seed_wheat'], ['seed_tomato'], ['seed_berry'], ['it_egg', 15], ['it_red', 45], ['it_blue', 45], ['it_snack', 30]];

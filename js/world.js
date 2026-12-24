@@ -87,7 +87,7 @@ class World extends Phaser.Scene {
   walk(x, y) { this.cmd = null; this.queue = null; const M = this.M; x = clamp(x, 6, M.w * T - 6); y = clamp(y, 6, M.h * T - 6); this.p.path = this.route(this.p.x, this.p.y, x, y); }
   ping(x, y, c, r) { this.pg = { x, y, c, r, t: .4 }; }
   pick(w) {
-    if (this.sv) { let g = null, gd = 1.15 * T; this.sv.guests.forEach(o => { if (o.st !== 'wait') return; const d = Math.min(Math.hypot(o.x - w.x, o.y - 50 - w.y), Math.hypot(o.tb.x * T - w.x, (o.tb.y - .4) * T - w.y), Math.hypot(o.x - w.x, o.y - 140 - w.y)); if (d < gd) { gd = d; g = o; } }); if (g) return { k: 'guest', g, x: g.tb.x * T, y: (g.tb.y - .25) * T, r: 1.55 * T }; }
+    if (this.sv) { let g = null, gd = 1.15 * T; this.sv.guests.forEach(o => { if (o.st !== 'wait') return; const d = Math.min(Math.hypot(o.x - w.x, o.y - 50 - w.y), Math.hypot(o.tb.x * T - w.x, (o.tb.y - .4) * T - w.y), Math.hypot(o.x - w.x, o.y - 152 - w.y) * 1.7); if (d < gd) { gd = d; g = o; } }); const cn = w.y < 4.5 * T && w.x < 4.9 * T; if (g && !(cn && !this.hold.includes(g.want))) return { k: 'guest', g, x: g.tb.x * T, y: (g.tb.y - .25) * T, r: 1.55 * T }; }
     let b = null, bd = 1e9; this.mobs.forEach(m => { if (m.st === 'die') return; const h = m.D.r * 1.1, d = Math.hypot((m.x - w.x), (m.y - h * .8 - w.y)); if (d < m.D.r + 26 && d < bd) { bd = d; b = m; } }); if (b) return { k: 'mob', m: b, x: b.x, y: b.y - 6 };
     this.npcs.forEach(o => { const d = Math.hypot(o.x - w.x, (o.y - 48 - w.y) * .75); if (d < 46 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'npc', o: b, x: b.x, y: b.y, r: 1.15 * T };
     this.pets.forEach(o => { if (o.go) return; const d = Math.hypot(o.x - w.x, o.y - 24 - w.y); if (d < 44 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'pet', o: b, x: b.x, y: b.y, r: 1.1 * T };
@@ -104,7 +104,7 @@ class World extends Phaser.Scene {
   /* ---------- 每幀更新 ---------- */
   update(_, ms) {
     const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (UI.busy()) { this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
-    if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.min >= DAY_END) return UI.lateNight(); if (this.mapId === 'town' && !this.eve && S.min >= OPEN_AT) { this.eve = 1; } }
+    if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); this.marks(dt); this.cam();
     this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); if (this.fog) this.see(); UI.mini(this); }
@@ -285,13 +285,13 @@ class World extends Phaser.Scene {
   /* ---------- 鏡頭與換圖 ---------- */
   resize() { const c = this.cameras.main, w = c.width / GAME.dpr, h = c.height / GAME.dpr, tile = clamp(Math.min(w / 8.2, h / 11), 42, 78), M = this.M; let z = tile / T; if (M.indoor) z = Math.max(.5, Math.min(w / (M.w * T), (h - 150) / (M.h * T), 1.25)); c.setZoom(z * GAME.dpr); }
   cam(now) { const c = this.cameras.main, M = this.M, W = c.width / c.zoom, H = c.height / c.zoom, off = 24, tx = W >= M.w * T ? M.w * T / 2 : clamp(this.p.x, W / 2, M.w * T - W / 2), ty = H >= M.h * T ? M.h * T / 2 + (M.indoor ? 10 : 0) : clamp(this.p.y - 20, H / 2 - 40, M.h * T - H / 2 + 90 / c.zoom * GAME.dpr); if (now || !this.cx) { this.cx = tx; this.cy = ty; } else { this.cx += (tx - this.cx) * .14; this.cy += (ty - this.cy) * .14; } c.centerOn(this.cx, this.cy); }
-  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; this.fishEnd(); this.eve = 0; const from = this.mapId; UI.boss(0); save(); SFX.roll(); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
+  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; this.fishEnd(); const from = this.mapId; UI.boss(0); save(); SFX.roll(); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
   /* ---------- 餐廳營業 ---------- */
   startService() { this.sv = { t: 90, next: .6, guests: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null) }; S.opened = S.day; SFX.bell(); UI.toast('開店囉！點櫃台拿料理，再點客人送上', 1); UI.hot(); UI.svBar(); }
   left(k) { return has(k) + this.hold.filter(h => h === k).length - this.sv.guests.filter(g => g.want === k && (g.st === 'walk' || g.st === 'wait')).length; }
   dishes() { return Object.keys(ITEMS).filter(isDish); }
   /* 點櫃台：自動拿最急的客人要的料理，最多兩份 */
-  pickup() { const w = this.sv.guests.filter(g => g.st === 'wait').sort((a, b) => a.pt - b.pt).map(g => g.want); this.hold.forEach(h => { const i = w.indexOf(h); if (i >= 0) w.splice(i, 1); }); let n = 0; for (const k of w) if (this.hold.length < 2 && has(k)) { take(k); this.hold.push(k); n++; } if (n) { SFX.pick(); return; } if (this.hold.length && !w.length) { this.hold.forEach(k => give(k)); this.hold = []; UI.toast('料理放回櫃台了'); } else UI.toast(this.hold.length ? '兩手都滿了，先送出去吧' : '等客人坐下點餐，再來拿料理'); }
+  pickup() { const w = this.sv.guests.filter(g => g.st === 'wait').sort((a, b) => a.pt - b.pt).map(g => g.want), keep = []; this.hold.forEach(h => { const i = w.indexOf(h); if (i >= 0) { w.splice(i, 1); keep.push(h); } else if (w.length) give(h); else keep.push(h); }); this.hold = keep; let n = 0; for (const k of w) if (this.hold.length < 2 && has(k)) { take(k); this.hold.push(k); n++; } if (n) { SFX.pick(); return; } if (this.hold.length && !w.length) { this.hold.forEach(k => give(k)); this.hold = []; UI.toast('料理放回櫃台了'); } else UI.toast(this.hold.length ? '兩手都滿了，先送出去吧' : '等客人坐下點餐，再來拿料理'); }
   pickDish(k) { const p = this.p; if (Math.hypot(p.x - 2.45 * T, p.y - 4.6 * T) > 2.6 * T) return UI.toast('先走到櫃台旁邊'); if (this.hold.length >= 2) return UI.toast('兩手都滿了，先送出去吧'); if (!has(k)) return; take(k); this.hold.push(k); SFX.pick(); }
   serve(g) {
     if (g.st !== 'wait') return; const i = this.hold.indexOf(g.want); if (i < 0) { SFX.no(); return UI.toast(`客人點的是${ITEMS[g.want].name}，先去櫃台拿`); } const sv = this.sv, it = ITEMS[g.want], f = g.pt / g.pm, tip = Math.round(it.price * .5 * f); this.hold.splice(i, 1); g.st = 'eat'; g.t = 3.2; sv.money += it.price; sv.tip += tip; sv.ok++; sv.sold[g.want] = (sv.sold[g.want] || 0) + 1; S.coin += it.price + tip; if (VIL[g.v] && S.met[g.v]) love(g.v, 5);
