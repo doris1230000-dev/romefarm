@@ -195,19 +195,20 @@ function pixelate(src, w, h) {
   x.putImageData(d, 0, 0); const o = canvas(w * 3, h * 3), y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(a, 0, 0, w * 3, h * 3); return o;
 }
 async function buildArt(onStep) {
-  const P = 'assets/pack/', jobs = { ...PHOTOS }; ['tiles', 'objs', 'items', 'skills', 'faces', 'cards', 'fx'].forEach(k => { jobs['@' + k] = P + k + '.png'; }); Object.keys(PACK.sheets).forEach(k => { jobs['#' + k] = P + k + '.png'; }); (window.ART_FILES || []).forEach(k => { jobs[k] = 'assets/art/' + k + '.png'; });
+  const P = 'assets/pack/', jobs = { ...PHOTOS }; ['tiles', 'objs', 'items', 'skills', 'faces', 'cards', 'fx'].forEach(k => { jobs['@' + k] = P + k + '.png'; }); Object.keys(PACK.sheets).forEach(k => { jobs['#' + k] = P + k + '.png'; }); const FILES = window.ART_FILES || {}; Object.keys(FILES).forEach(k => { jobs[k] = 'assets/art/' + k + '.png'; });
   const pics = {}, keys = Object.keys(jobs); let n = 0; await Promise.all(keys.map(async k => { pics[k] = await loadImg(jobs[k]); onStep && onStep(++n / keys.length); }));
   if (keys.some(k => /^[@#]/.test(k) && !pics[k])) throw new Error('素材沒有載入完整');
   Object.keys(PACK.sheets).forEach(k => { SHEET[k] = pics['#' + k]; }); for (const k in PACK.tiles) TILE[k] = cut(pics['@tiles'], PACK.tiles[k]);
   for (const g in PACK_ICON) for (const k in PACK_ICON[g]) { ART[k] = cut(pics['@' + g], PACK[g][PACK_ICON[g][k]]); DEFS[k] = { s: .38, res: 1 }; }
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
+  for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }
   for (const k in DEFS) {
     const d = DEFS[k]; if (!d.w) continue; const cvs = canvas(d.w * d.res, d.h * d.res), c = cvs.getContext('2d');
     if (pics[k]) { const p = pics[k], q = Math.min(cvs.width / p.width, cvs.height / p.height), w = p.width * q, h = p.height * q; c.imageSmoothingQuality = 'high'; c.drawImage(p, (cvs.width - w) / 2, /^(it|dish|gear|seed)_/.test(k) ? (cvs.height - h) / 2 : cvs.height - h, w, h); }
     else if (d.fn) { c.scale(d.res, d.res); d.fn(c); }
-    if ((window.ART_FILES || []).includes(k) || /^fx_/.test(k)) ART[k] = cvs; else { ART[k] = pixelate(cvs, d.w * d.s, d.h * d.s); d.s = 1; d.res = 3; }
+    if (/^fx_/.test(k)) ART[k] = cvs; else { ART[k] = pixelate(cvs, d.w * d.s, d.h * d.s); d.s = 1; d.res = 3; }
   }
-  ['n_leon', 'n_liv', 'n_vera', 'n_ceres', 'n_dune', 'n_popo'].forEach(k => { const [w, h, cols] = PACK.sheets[k]; ART['face_' + k.slice(2)] = cols === 1 ? cut(SHEET[k], [w * .1, 0, w * .74, w * .74], 1.6) : cut(SHEET[k], [w * .23, h * .1, w * .54, w * .54], 2); });
+  ['n_leon', 'n_liv', 'n_vera', 'n_ceres', 'n_dune', 'n_popo'].forEach(k => { if (ART['face_' + k.slice(2)]) return; const [w, h, cols] = PACK.sheets[k]; ART['face_' + k.slice(2)] = cols === 1 ? cut(SHEET[k], [w * .1, 0, w * .74, w * .74], 1.6) : cut(SHEET[k], [w * .23, h * .1, w * .54, w * .54], 2); });
   ['slime', 'lava', 'wolf', 'snow', 'boar', 'iron', 'king', 'shade'].forEach(k => { const [w, h] = PACK.sheets['m_' + k]; ART['mob_' + k] = cut(SHEET['m_' + k], [0, 0, w, h]); });
 }
 function iconURL(k) { if (!ICON[k] && ART[k]) ICON[k] = ART[k].toDataURL(); return ICON[k] || ''; }

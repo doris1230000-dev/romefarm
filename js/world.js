@@ -51,7 +51,7 @@ class World extends Phaser.Scene {
   cell(id) {
     const [x, y] = id.split(',').map(Number), p = S.plots[id]; let o = this.cells[id]; if (!o) o = this.cells[id] = {}; if (o.s) o.s.destroy(); if (o.c) o.c.destroy(); o.s = o.c = null; if (!p) return;
     const X = (x + .5) * T, Y = (y + .5) * T; o.s = this.add.image(X, Y, p.w ? 'soil_wet' : 'soil_dry').setDisplaySize(T * .98, T * .98).setDepth(-900);
-    if (p.c) { const C = CROPS[p.c], k = p.g >= C.days ? `crop_${p.c}_ripe` : p.g < 1 ? 'crop_sprout' : `crop_${p.c}_grow`; o.c = this.put(k, X, Y + 24); o.c.setScale(o.c.scale * (p.g < 1 && !p.r ? .8 : .96)); }
+    if (p.c) { const C = CROPS[p.c], st = p.g >= C.days ? 'ripe' : p.g < 1 ? 'sprout' : 'grow', wk = `crop_${p.c}_${st}${p.w ? '_wet' : ''}`, k = ART[wk] ? wk : st === 'sprout' ? 'crop_sprout' : `crop_${p.c}_${st}`; o.c = this.put(k, X, Y + (ART[wk] ? 30 : 24)); if (ART[wk]) return; o.c.setScale(o.c.scale * (p.g < 1 && !p.r ? .8 : .96)); }
   }
   /* ---------- 尋路：半格一個節點 ---------- */
   grid(M) {

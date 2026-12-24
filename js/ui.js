@@ -49,7 +49,7 @@ const UI = (() => {
 
   /* ---------- 對話 ---------- */
   let ch = [];
-  function say(name, face, text, choices, sub) { ch = choices || [{ t: '好', fn: () => close(1) }]; show(`<div class="who"><img src="${iconURL(face)}" alt=""></div><div class="nm"><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div><p class="ln">${text}</p><div class="ch">${ch.map((c, i) => `<button class="${c.main ? 'main' : ''}" data-a="say:${i}" ${c.off ? 'disabled' : ''}>${c.t}</button>`).join('')}</div>`, { cls: 'say', lock: 1 }); opened = performance.now(); SFX.step(); }
+  function say(name, face, text, choices, sub) { ch = choices || [{ t: '好', fn: () => close(1) }]; const por = face.replace('face_', 'por_'), big = por !== face && ART[por]; show(`<div class="who ${big ? 'big' : ''}"><img src="${iconURL(big ? por : face)}" alt=""></div><div class="nm"><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div><p class="ln">${text}</p><div class="ch">${ch.map((c, i) => `<button class="${c.main ? 'main' : ''}" data-a="say:${i}" ${c.off ? 'disabled' : ''}>${c.t}</button>`).join('')}</div>`, { cls: 'say', lock: 1 }); opened = performance.now(); SFX.step(); }
   acts.say = i => { const c = ch[+i]; if (c) c.fn(); };
   let gv = null;
   function giftPick(v) { gv = v; const ks = Object.keys(ITEMS).filter(k => has(k) && !ITEMS[k].seed && k !== 'it_ring'); show(head(`送什麼給${VIL[v].name}？`) + (ks.length ? `<div class="slots">${ks.map(k => `<button class="slot" data-a="gv:${k}" aria-label="${ITEMS[k].name}">${ico(k)}<b>${has(k)}</b></button>`).join('')}</div><p class="mut">每人每天送一次。送到喜歡的東西，好感會多很多。</p>` : '<p class="mut">背包裡沒有可以送的東西。</p>') + `<div class="row">${btn('不送了', 'gb')}</div>`); }
