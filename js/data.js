@@ -25,6 +25,8 @@ const TREE_DAYS = 6, TREE_MAX = 6;
 const TREES = { cherry: { name: '櫻桃', se: 0, price: 380, art: 2 }, peach: { name: '桃子', se: 1, price: 420, art: 1 }, apple: { name: '蘋果', se: 2, price: 350, art: 0 }, orange: { name: '橘子', se: 3, price: 400, art: 1 } };
 /* 野外每一季長出來的東西：[草叢裡的, 樹上的, 比較少見的] */
 const WILD = [['strawberry', 'cherry', 'radish'], ['berry', 'peach', 'corn'], ['potato', 'apple', 'pumpkin'], ['radish', 'orange', 'wheat']];
+/* 野外採集點每天長出來的比例（1 是全部）：季節野菜、草藥、蘑菇、莓叢、野生果樹、樹樁、礦石 */
+const GROW = { wild: .4, herb: .4, mush: .4, bush: .5, ftree: .5, stump: .65, rock: .65 };
 const inSea = k => CROPS[k].se.includes(seaOf());
 /* cat：出荷箱分類；hp/rp：吃了恢復多少 */
 const ITEMS = {
