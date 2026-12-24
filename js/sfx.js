@@ -5,17 +5,48 @@ const SFX = (() => {
   /* iPhone 的靜音鍵會把網頁音效關掉；設成 playback 就跟影片一樣照常出聲 */
   const session = () => { try { if (navigator.audioSession) navigator.audioSession.type = S && S.sound ? 'playback' : 'ambient'; } catch (e) {} };
   function ctx() {
+    if (soft) return soft.wake();
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); out = ac.createGain(); out.gain.value = 4; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 8; const lim = ac.createWaveShaper(); lim.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1, a = Math.abs(x); return a < .5 ? x : Math.sign(x) * (.5 + .45 * Math.tanh((a - .5) / .45)); }); out.connect(c).connect(lim).connect(ac.destination);   /* 太大聲時柔和壓住，不爆音 */ nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; }
     if (ac.state !== 'running' && !document.hidden) { const p = ac.resume(); p && p.catch && p.catch(() => {}); } return ac;
   }
-  document.addEventListener('visibilitychange', () => { if (!ac || !ac.suspend) return; const p = document.hidden ? ac.suspend() : ac.resume(); p && p.catch && p.catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (soft) soft.hide(); if (!ac || !ac.suspend) return; const p = document.hidden ? ac.suspend() : ac.resume(); p && p.catch && p.catch(() => {}); });
   /* 手機要在「手指放開」時才准許出聲，所以每次放開都確認一次；來電或切換 App 後也靠這裡恢復 */
   const wake = () => { if (!S || !S.sound) return; touch = performance.now(); session(); ctx(); };
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(k => document.addEventListener(k, wake, { capture: true, passive: true }));
+  /* 備用播放：iPhone 的封閉模式會關掉 Web Audio。這時自己算出波形，包成 WAV，用一般的 <audio> 播 */
+  const soft = window.AudioContext || window.webkitAudioContext || !window.Audio ? null : (() => {
+    const SR = 22050, N = 6, bank = {}, loops = {}; let pool = null, ok = 0, bad = '', rec = null, data = 0, turn = 0;
+    const squash = x => { const a = Math.abs(x); return a < .5 ? x : Math.sign(x) * (.5 + .45 * Math.tanh((a - .5) / .45)); };
+    function wav(b) {
+      const n = b.length, u = new Uint8Array(44 + n * 2), v = new DataView(u.buffer), w = (o, s) => { for (let i = 0; i < s.length; i++) u[o + i] = s.charCodeAt(i); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true); for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, squash(b[i]) * 32000, true);
+      if (!data) return URL.createObjectURL(new Blob([u], { type: 'audio/wav' })); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return 'data:audio/wav;base64,' + btoa(s);
+    }
+    /* 濾波器（和瀏覽器內建的算法相同） */
+    const coef = (type, f, q) => { const w = 6.28319 * Math.min(f, SR * .47) / SR, c = Math.cos(w), al = Math.sin(w) / (2 * (type === 'bandpass' ? q : Math.pow(10, q / 20))), a0 = 1 + al, b = type === 'bandpass' ? [al, 0, -al] : type === 'highpass' ? [(1 + c) / 2, -1 - c, (1 + c) / 2] : [(1 - c) / 2, 1 - c, (1 - c) / 2]; return [b[0] / a0, b[1] / a0, b[2] / a0, -2 * c / a0, (1 - al) / a0]; };
+    const env = (i, n, na, v) => i < na ? v * i / na : v * Math.pow(.0001 / v, (i - na) / (n - na));
+    function draw(list, G) {
+      const b = new Float32Array(Math.ceil((Math.max(...list.map(q => q.at + q.d)) + .03) * SR));
+      list.forEach(q => { const n = Math.floor(q.d * SR), s = Math.floor(q.at * SR), na = Math.max(1, Math.floor(q.a * SR)), v = q.v * G;
+        if (q.k) { let x1 = 0, x2 = 0, y1 = 0, y2 = 0, c; for (let i = 0; i < n; i++) { if (i % 64 === 0) c = coef(q.type, q.f0 * Math.pow(q.f1 / q.f0, i / n), q.q); const x = Math.random() * 2 - 1, y = c[0] * x + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; b[s + i] += y * env(i, n, na, v); } return; }
+        if (q.f0 > SR * .47) return; let p = 0; const f1 = Math.max(25, q.f1), m = Math.pow(f1 / q.f0, 1 / n); let f = q.f0; for (let i = 0; i < n; i++) { p += f / SR; f *= m; p -= Math.floor(p); const y = q.type === 'sine' ? Math.sin(p * 6.28319) : q.type === 'square' ? (p < .5 ? .8 : -.8) : q.type === 'sawtooth' ? 2 * p - 1 : 1 - 4 * Math.abs(p - .5); b[s + i] += y * env(i, n, na, v); } }); return b;
+    }
+    const make = () => { const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', ''); return a; };
+    function start(a, url) { try { a.src = url; const p = a.play(); if (p && p.then) p.then(() => { ok = 1; bad = ''; }, e => { if (!e || e.name === 'AbortError') return; bad = e.name; if (e.name === 'NotSupportedError' && url.startsWith('blob:')) { if (!data) { data = 1; for (const k in bank) delete bank[k]; for (const k in loops) loops[k].u = {}; } bad = 'NotAllowedError'; }   /* 不接受暫存網址就改成內嵌，下次碰螢幕時再試 */ if (bad === 'NotAllowedError') { pool = null; for (const k in loops) loops[k].a = null; } }); } catch (e) { bad = e.name || 'error'; } }
+    const api = {
+      /* 每個播放器都要在手指放開時先播過一次，之後才能自動出聲 */
+      wake() { if (!pool && performance.now() - touch < 500) { const z = wav(new Float32Array(400)); pool = Array.from({ length: N }, make); pool.forEach(a => start(a, z)); for (const k in LOOP) { const l = loops[k] || (loops[k] = { v: 0, u: {} }); l.a = make(); l.v = 0; start(l.a, z); } } return pool; },
+      put: q => rec.push(q),
+      play(k, n, fn) { if (!pool) return; const id = k + (n == null ? '' : n), l = bank[id] || (bank[id] = []); let u; if (l.length < 3) { rec = []; fn(n); u = rec.length ? wav(draw(rec, 4.4)) : ''; rec = null; l.push(u); } else u = l[Math.floor(Math.random() * 3)]; if (!u) return; let a = pool.find(a => a.ended || a.paused); if (!a) a = pool[turn++ % N]; start(a, u); },
+      loop(k, v) { const l = loops[k]; if (!l || !l.a) return; v = Math.round(v * 200) / 200; if (l.v === v) return; l.v = v; if (!v) { l.a.pause(); return; } if (!l.u[v]) { const n = SR * 5, b = new Float32Array(n), c = coef(LOOP[k][0], LOOP[k][1], 1); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1, y = c[0] * x + c[1] * x1 + c[2] * x2 - c[3] * y1 - c[4] * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; b[i] = y * v * 4.4 * Math.min(1, i / 2200, (n - i) / 2200); } l.u[v] = wav(b); } l.a.loop = true; start(l.a, l.u[v]); },
+      hide() { for (const k in loops) if (loops[k].a) { loops[k].a.pause(); loops[k].v = 0; } },
+      state: () => ok && !bad ? 'soft' : bad === 'NotAllowedError' || !pool || !bad ? 'wait' : 'none', draw: (fn, n) => { rec = []; fn(n); const b = draw(rec, 4.4); rec = null; return b.map(squash); },
+    }; return api;
+  })();
   /* 音高 f0→f1，長度 d 秒，音量 v，延遲 at，起音 a */
-  function tone(f0, f1, d, type = 'sine', v = .05, at = 0, a = .004) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); }
+  function tone(f0, f1, d, type = 'sine', v = .05, at = 0, a = .004) { if (soft) return soft.put({ f0, f1, d, type, v, at, a }); const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); }
   /* 沙沙聲：濾波頻率 f→f1 */
-  function hiss(d, v = .05, f = 1200, at = 0, { f1 = f, q = 1, type = 'bandpass', a = .003 } = {}) { v *= 2; const t = ac.currentTime + at, s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f, t); if (f1 !== f) l.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(l).connect(g).connect(out); s.start(t, Math.random() * 1.5); s.stop(t + d + .02); }
+  function hiss(d, v = .05, f = 1200, at = 0, { f1 = f, q = 1, type = 'bandpass', a = .003 } = {}) { v *= 2; if (soft) return soft.put({ k: 1, f0: f, f1, d, type, v, at, a, q }); const t = ac.currentTime + at, s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f, t); if (f1 !== f) l.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(l).connect(g).connect(out); s.start(t, Math.random() * 1.5); s.stop(t + d + .02); }
   const seq = (ns, st, type, v, len = 1.6, at = 0) => ns.forEach((n, i) => tone(n, n, st * len, type, v, at + i * st)), bellT = (f, v, d = .9, at = 0) => { tone(f, f, d, 'sine', v, at); tone(f * 2.76, f * 2.76, d * .45, 'sine', v * .35, at); tone(f * 5.4, f * 5.4, d * .18, 'sine', v * .16, at); }, r = (a, b) => a + Math.random() * (b - a);
   const F = {
     /* 腳步，依地面不同 */
@@ -36,11 +67,11 @@ const SFX = (() => {
   };
   /* 持續的聲音：雨、煎煮、泡泡 */
   const LOOP = { rain: ['highpass', 1500], wind: ['lowpass', 420], sizzle: ['highpass', 4200] };
-  function loop(k, v) { if (!ac || !LOOP[k]) return; v = on() ? v * .45 : 0; let l = loops[k]; if (!l) { if (!v) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; [f.type, f.frequency.value] = LOOP[k]; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); l = loops[k] = { g, v: 0 }; } if (l.v !== v) { l.v = v; l.g.gain.setTargetAtTime(v, ac.currentTime, .25); } }
+  function loop(k, v) { if (soft) return LOOP[k] && soft.loop(k, on() ? v * .45 : 0); if (!ac || !LOOP[k]) return; v = on() ? v * .45 : 0; let l = loops[k]; if (!l) { if (!v) return; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; [f.type, f.frequency.value] = LOOP[k]; g.gain.value = 0; s.connect(f).connect(g).connect(out); s.start(); l = loops[k] = { g, v: 0 }; } if (l.v !== v) { l.v = v; l.g.gain.setTargetAtTime(v, ac.currentTime, .25); } }
   /* 場景聲：白天鳥叫、晚上蟲鳴、雨聲、雷聲、遺跡滴水 */
   let next = 2, bolt = 8;
   function amb(map, wx, min, indoor, dt) { const wet = wx === 'rain' || wx === 'storm', ruin = map === 'ruins'; loop('rain', wet && !ruin ? (wx === 'storm' ? .05 : .032) * (indoor ? .3 : 1) : 0); loop('wind', wx === 'storm' && !ruin ? (indoor ? .05 : .13) : ruin ? .05 : 0); next -= dt; bolt -= dt; if (wx === 'storm' && bolt <= 0) { bolt = r(9, 20); api.thunder(); } if (next > 0 || indoor) return; if (ruin) { next = r(1.5, 5); api.drip(); } else if (min > 18.4 * 60 || min < 5 * 60) { next = r(.7, 1.8); if (!/^(farm|town)$/.test(map) && Math.random() < .12) api.owl(); else if (!wet) api.cricket(); } else { next = r(1.6, 5.5); if (!wet && wx !== 'snow') api.bird(); } }
-  const api = { unlock: ctx, loop, amb, state: () => !ac ? 'none' : ac.state, session };
-  for (const k in F) api[k] = n => { if (!on() || !ctx()) return; const t = performance.now(); if (ac.state !== 'running' && t - touch > 500) return; if (t - (last[k] || -99) < 40) return; last[k] = t; F[k](n); };   // 同一個聲音太密集時只播一次
+  const api = { unlock: ctx, loop, amb, soft, F, state: () => soft ? soft.state() : !ac ? 'none' : ac.state, session };
+  for (const k in F) api[k] = n => { if (!on() || !ctx()) return; const t = performance.now(); if (ac && ac.state !== 'running' && t - touch > 500) return; if (t - (last[k] || -99) < 40) return; last[k] = t; soft ? soft.play(k, n, F[k]) : F[k](n); };   // 同一個聲音太密集時只播一次
   return api;
 })();
