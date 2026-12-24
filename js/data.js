@@ -103,11 +103,11 @@ const SKILLS = {
 const guard = () => 1 - [S.s, S.hat].reduce((m, g) => m * (1 - (g && GEAR[g].def || 0)), 1), slotOf = G => G.atk ? 'w' : G.acc ? 'a' : G.hat ? 'hat' : 's';
 /* 餐廳：員工、桌子、星級 */
 const STAFF = {
-  mia: { hi: '以前這裡是葛爺爺在管的，現在換你了。我會好好幫忙的！', say: ['今天的桌子我都擦過兩遍了，亮晶晶的。', '客人說湯很好喝的時候，我也會跟著高興。', '要是累了就坐一下，我泡杯熱茶給你。'], name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
-  noa: { hi: '請多指教。端盤子這種事，交給我就好。', say: ['三個杯子一次端，祕訣是不要看杯子。', '客人走進來的樣子，大概就知道想坐哪裡。', '下班前我會把圍裙燙好，習慣了。'], name: '諾亞', job: '服務生', role: 'floor', hire: 400, wage: 40, desc: '第二位服務生，客人多時快很多' },
-  erin: { hi: '嗨！我是姊姊艾琳。菜單我昨天晚上就背好了！', say: ['有人認錯我和艾瑪的話，看頭髮長的就是我！', '客人越多我越有精神，今天也坐滿吧！', '這本點單夾是我們第一次領薪水買的。'], name: '艾琳', job: '服務生', role: 'floor', hire: 900, wage: 50, desc: '雙胞胎姊姊，桌子變多時請她來幫忙' },
-  emma: { hi: '我是妹妹艾瑪。桌號和順序，我都會記下來。', say: ['點單我都寫兩份，一份給廚房，一份自己留。', '姊姊負責熱鬧，我負責不要送錯。', '今天賣得最好的菜，我幫你記在本子上了。'], name: '艾瑪', job: '服務生', role: 'floor', hire: 1200, wage: 50, desc: '雙胞胎妹妹，坐滿客人也不會亂' },
-  ruby: { hi: '廚房就是我的舞台！想吃什麼，儘管說！', say: ['湯要先聞再嘗，嘗之前先笑一下，會比較好喝。', '蘑菇別洗太久，香味會跑掉喔！', '這支湯勺跟了我五年，比我還會煮。'], name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
+  mia: { hi: '以前這裡是葛爺爺在管的，現在換你了。我會好好幫忙的！', say: ['今天的桌子我都擦過兩遍了，亮晶晶的。', '客人說湯很好喝的時候，我也會跟著高興。', '要是累了就坐一下，我泡杯熱茶給你。', '今天的客人比昨天多！我有信心，忙得過來！'], name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
+  noa: { hi: '請多指教。端盤子這種事，交給我就好。', say: ['三個杯子一次端，祕訣是不要看杯子。', '客人走進來的樣子，大概就知道想坐哪裡。', '下班前我會把圍裙燙好，習慣了。', '今日預約已確認。靠窗座位，保留給熟客。'], name: '諾亞', job: '服務生', role: 'floor', hire: 400, wage: 40, desc: '第二位服務生，客人多時快很多' },
+  erin: { hi: '嗨！我是姊姊艾琳。菜單我昨天晚上就背好了！', say: ['有人認錯我和艾瑪的話，看頭髮長的就是我！', '客人越多我越有精神，今天也坐滿吧！', '這本點單夾是我們第一次領薪水買的。', '姊姊我今天精神滿滿！客人多一點也沒問題！'], name: '艾琳', job: '服務生', role: 'floor', hire: 900, wage: 50, desc: '雙胞胎姊姊，桌子變多時請她來幫忙' },
+  emma: { hi: '我是妹妹艾瑪。桌號和順序，我都會記下來。', say: ['點單我都寫兩份，一份給廚房，一份自己留。', '姊姊負責熱鬧，我負責不要送錯。', '今天賣得最好的菜，我幫你記在本子上了。', '今日庫存已核對。請不要讓姊姊私自加點。'], name: '艾瑪', job: '服務生', role: 'floor', hire: 1200, wage: 50, desc: '雙胞胎妹妹，坐滿客人也不會亂' },
+  ruby: { hi: '廚房就是我的舞台！想吃什麼，儘管說！', say: ['湯要先聞再嘗，嘗之前先笑一下，會比較好喝。', '蘑菇別洗太久，香味會跑掉喔！', '這支湯勺跟了我五年，比我還會煮。', '今天的湯底很棒！我有預感會賣光！'], name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
 };
 const STARS = [0, 12, 35, 70, 120], starOf = () => STARS.filter(n => (S.rep || 0) >= n).length, trainCost = l => 120 * l;
 const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, brew: 4, craft: 6, gather: 2, school: 6 };
@@ -164,14 +164,14 @@ const QUESTS = [
 const BDAY = { liv: [0, 12], mia: [0, 20], leon: [1, 8], erin: [1, 15], emma: [1, 15], popo: [1, 24], ceres: [2, 9], noa: [2, 17], ruby: [2, 25], vera: [3, 3], dune: [3, 21], barton: [2, 13], dolly: [0, 26] };
 /* 特殊日子：效果只在當天有用。seed 種子價、love 好感、shop 餐廳收入、drop 掉落、rp 消耗、ship 出荷、forge 打造成功率、red 紅包 */
 const FEST = [
-  { id: 'f1', at: [0, 8], name: '播種日', x: '波波的種子全部半價', seed: .5 }, { id: 'f2', at: [0, 22], name: '花祭', x: '聊天、送禮增加的好感變兩倍', love: 2 }, { id: 'f3', at: [1, 10], name: '夏日祭', x: '餐廳收入多 50%', shop: 1.5 },
-  { id: 'f4', at: [1, 28], name: '試膽夜', x: '魔物掉落的素材變兩倍', drop: 2 }, { id: 'f5', at: [2, 6], name: '月見夜', x: '月亮很圓，做任何事少耗 30% RP', rp: .7 }, { id: 'f6', at: [2, 20], name: '豐收祭', x: '放進出荷箱的東西多賣 50%', ship: 1.5 },
-  { id: 'f7', at: [3, 10], name: '爐火節', x: '打造和強化的成功率多 20%', forge: .2 }, { id: 'f8', at: [3, 24], name: '星夜祭', x: '聊天、送禮增加的好感變兩倍', love: 2 }, { id: 'f9', at: [3, 30], name: '除夕', x: '跟每位居民聊天都會拿到 100 元紅包', red: 100 },
+  { id: 'f1', at: [0, 8], name: '播種日', x: '波波的種子全部半價', go: '白天到風鈴鎮走走', seed: .5 }, { id: 'f2', at: [0, 22], name: '花祭', x: '聊天、送禮增加的好感變兩倍', go: '白天到風鈴鎮走走', love: 2 }, { id: 'f3', at: [1, 10], name: '夏日祭', x: '餐廳收入多 50%', go: '18:00 以後，風鈴鎮有攤位', shop: 1.5 },
+  { id: 'f4', at: [1, 28], name: '試膽夜', x: '魔物掉落的素材變兩倍', go: '20:00 以後，在低語森林入口集合', drop: 2 }, { id: 'f5', at: [2, 6], name: '月見夜', x: '月亮很圓，做任何事少耗 30% RP', go: '19:00 以後，到漣漪湖畔賞月', rp: .7 }, { id: 'f6', at: [2, 20], name: '豐收祭', x: '放進出荷箱的東西多賣 50%', go: '白天到風鈴鎮走走', ship: 1.5 },
+  { id: 'f7', at: [3, 10], name: '爐火節', x: '打造和強化的成功率多 20%', go: '白天到杜恩的鐵匠鋪前面', forge: .2 }, { id: 'f8', at: [3, 24], name: '星夜祭', x: '聊天、送禮增加的好感變兩倍', go: '19:00 以後，到風鈴鎮看星星', love: 2 }, { id: 'f9', at: [3, 30], name: '除夕', x: '跟每位居民聊天都會拿到 100 元紅包', go: '20:00 以後，到風鈴鎮一起跨年', red: 100 },
 ];
 const onDay = (a, d = S.day) => !!a && (d - 1) % 120 === a[0] * 30 + a[1] - 1, festOf = d => FEST.find(f => onDay(f.at, d)), fest = (k, no = 1) => { const f = festOf(S.day); return f && f[k] || no; };
 const bornOn = d => Object.keys(BDAY).filter(k => onDay(BDAY[k], d) && (VIL[k] ? S.met[k] : S.staff[k])), myDay = d => onDay(S.bday, d), bdText = a => a ? `${SEASON[a[0]]} ${a[1]} 日` : '還沒設定';
 const whoName = k => (VIL[k] || STAFF[k]).name, called = t => String(t).replace(/\{c\}/g, S && S.name ? '，' + esc(S.name) : '').replace(/\{n\}/g, S && S.name ? esc(S.name) : '你');   // {c}：帶逗號的稱呼，{n}：名字
 const newSave = () => ({
   v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 10 }, plots: {}, own: [], w: null, s: null, a: null, hat: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
-  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {}, book: {}, full: 0, home: null, rest: 0, name: '', bday: null, sc: {}, sd: 0, vd: {}, tp: {}, trees: {}, pv: 0,
+  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, hd: {}, school: 0, ev: {}, gone: {}, fog: {}, rl: {}, book: {}, full: 0, home: null, rest: 0, name: '', bday: null, sc: {}, sd: 0, vd: {}, tp: {}, trees: {}, pv: 0,
 });

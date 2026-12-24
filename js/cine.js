@@ -1,26 +1,32 @@
-/* 劇情演出：讀 story.js 的劇本，在地圖上走位、換立繪、逐字顯示。
+/* 劇情演出：讀 story.js、tale.js 的劇本，在地圖上走位、換立繪、逐字顯示。
    每段故事開始前切到 sc.at 那張地圖，結束後回到原本站的位置 */
 "use strict";
 const STORY = (() => {
   const val = f => typeof f === 'function' ? f() : f, SEE = { '!': '！', '?': '？', '…': '…', '♥': '♥', '♪': '♪' }, GAP = 28, SPD = 190;
   const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: '史萊姆', cow: S => S.sc.barton1 ? '花花' : '蜜露乳牛', sheep: '雲絮綿羊', hen: '晨曦咕咕雞' }, PIT = { leon: 210, dune: 170, barton: 150, dolly: 470, cow: 140, sheep: 330, hen: 620, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600 };
-  const nameOf = k => VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'me' ? 'por_hero' : VIL[k] ? 'por_' + k : STAFF[k] ? (ART['por_' + k] ? 'por_' : 'face_w_') + k : 'mob_' + k;
+  const nameOf = k => /^g_/.test(k) ? '客人' : VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'me' ? 'por_hero' : VIL[k] ? 'por_' + k : STAFF[k] ? (ART['por_' + k] ? 'por_' : 'face_w_') + k : /^g_/.test(k) ? 'face_' + k : 'mob_' + k;
   let C = null, el = null, typing = null;
 
   /* ---------- 哪一段可以演 ---------- */
-  const nextMain = () => MAIN.find(m => !S.sc[m.id] && !(m.skip && m.skip()));
-  const ready = sc => !sc.if || !!sc.if();
-  const nextOf = v => { if (!S || !TALE[v] || !S.met[v] || S.spouse === v || S.wed || (S.vd || {})[v] === S.day) return null; const s = TALE[v].find(x => !S.sc[x.id]); return s && hearts(v) >= s.h && !(s.h === 7 && S.spouse && VIL[v].love) ? s : null; };
+  /* 照順序往下演：從看過的最後一段接著找。中間沒看過的（劇本後來才加的）不會倒回去，手冊裡可以補看 */
+  const ahead = l => l.slice(l.reduce((m, s, i) => S.sc[s.id] ? i : m, -1) + 1), nextMain = () => ahead(MAIN).find(m => !(m.skip && m.skip()));
+  const ready = sc => !sc.if || !!sc.if(), talesOf = v => TALE[v].filter(s => !(s.rom && taken(v))), tale1 = v => ahead(talesOf(v))[0];
+  /* 還缺什麼：回傳手冊的提示，空字串就是可以演了 */
+  const lack = (v, s) => hearts(v) < s.h ? `好感到 ${s.h} 顆心，會有新的故事` : s.need && !s.need() ? s.wait + '，再來找本人' : s.prop && !S.sc.m7 ? '先看完主線終章，才能求婚' : s.prop && !has('it_ring') ? '請杜恩打一枚訂婚戒指，帶著戒指來找本人' : '';
+  const nextOf = v => { if (!S || !TALE[v] || !S.met[v] || S.spouse === v || S.wed || (S.vd || {})[v] === S.day) return null; const s = tale1(v); return s && !lack(v, s) ? s : null; };
   function enter(map) {
     if (!api.auto || S.wed) return; const m = nextMain(), hit = sc => (sc.on === map || sc.on === '*') && ready(sc); if (m && hit(m)) return play(m); const s = SIDE.find(x => x.now && !S.sc[x.id] && hit(x)) || (S.sd !== S.day && SIDE.find(x => !S.sc[x.id] && hit(x))); if (s) play(s);
   }
+  /* 站在原地時間到了也要演（傍晚的主線、晚上的節日）：每半小時看一次，手邊有事、被魔物追的時候先等等 */
+  let half = -1, due = false;
+  function tick(W) { const h = Math.floor(S.min / 30); if (h !== half) { due = half >= 0; half = h; } if (!due || W.sv || W.ed || W.cmd || W.queue && W.queue.length || W.p.path || W.p.act > 0 || W.mobs.some(m => m.st !== 'idle' && Math.hypot(m.x - W.p.x, m.y - W.p.y) < 420)) return; due = false; enter(W.mapId); }
   function play(sc, re) { const W = WORLD; if (!W || W.leaving || W.sv || W.ed || UI.busy()) return false; W.pend = { sc, re, back: { map: W.mapId, x: W.p.x, y: W.p.y, face: W.p.face, flip: W.p.flip } }; W.go(sc.at); return true; }
 
   /* ---------- 舞台 ---------- */
-  const place = (W, a) => { if (!W.M.room) return { x: a[0] * T, y: a[1] * T }; for (let r = 0; r < 6; r += .5) for (let k = 0; k < 12; k++) { const q = XY(a[0] + Math.cos(k / 12 * 6.283) * r, a[1] + Math.sin(k / 12 * 6.283) * r); if (!W.bad(q.x, q.y) && !Object.values(C.act).some(o => Math.hypot(o.x - q.x, o.y - q.y) < 60)) return q; } return XY(a[0], a[1]); };
+  const place = (W, a) => { if (!W.M.room) { for (let r = 0; r < 2.5; r += .25) for (let k = 0; k < 12; k++) { const q = { x: (a[0] + Math.cos(k / 12 * 6.283) * r) * T, y: (a[1] + Math.sin(k / 12 * 6.283) * r) * T }; if (!W.bad(q.x, q.y)) return q; } return { x: a[0] * T, y: a[1] * T }; } for (let r = 0; r < 6; r += .5) for (let k = 0; k < 12; k++) { const q = XY(a[0] + Math.cos(k / 12 * 6.283) * r, a[1] + Math.sin(k / 12 * 6.283) * r); if (!W.bad(q.x, q.y) && !Object.values(C.act).some(o => Math.hypot(o.x - q.x, o.y - q.y) < 60)) return q; } return XY(a[0], a[1]); };
   function actor(W, k, a) {
     const q = place(W, a), o = { k, x: q.x, y: q.y, f: 0, fl: false, w: 0, al: a[2] ? 0 : 1, to: null };
-    if (k === 'me') { o.spr = W.ps; o.sh = W.psh; } else { const key = (VIL[k] ? 'n_' : STAFF[k] ? 'w_' : 'm_') + k, mob = !VIL[k] && !STAFF[k]; o.mob = mob; o.one = PACK.sheets[key][2] === 1; o.sh = W.add.image(o.x, o.y, 'shade_').setScale(mob ? MOBS[k].r / 26 : .9); o.spr = o.one ? W.add.image(o.x, o.y, key).setScale(.44).setOrigin(.5, .985) : W.add.sprite(o.x, o.y, key, 0).setOrigin(.5, mob ? PACK.sheets[key][4] || .96 : .955).setScale(mob ? MOBS[k].s * (k === 'snow' ? 1.15 : 1) : HV.npc); }
+    if (k === 'me') { o.spr = W.ps; o.sh = W.psh; } else { const key = (/^g_/.test(k) ? '' : VIL[k] ? 'n_' : STAFF[k] ? 'w_' : 'm_') + k, mob = key[0] === 'm'; o.mob = mob; o.one = PACK.sheets[key][2] === 1; o.sh = W.add.image(o.x, o.y, 'shade_').setScale(mob ? MOBS[k].r / 26 : .9); o.spr = o.one ? W.add.image(o.x, o.y, key).setScale(.44).setOrigin(.5, .985) : W.add.sprite(o.x, o.y, key, 0).setOrigin(.5, mob ? PACK.sheets[key][4] || .96 : .955).setScale(mob ? MOBS[k].s * (k === 'snow' ? 1.15 : 1) : HV.npc); }
     o.a = o.al; return o;
   }
   const look = (o, t) => { const dx = t.x - o.x, dy = t.y - o.y; if (o === t) return; if (o.mob || Math.abs(dx) > Math.abs(dy) * .6) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } };
@@ -55,36 +61,39 @@ const STORY = (() => {
     if (k !== '*') SFX.talk(PIT[k] || 300); type(called(x)); await hold({ k: 'line' });
   }
   const OPS = {
-    mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : { x: x * T, y: y * T }; return hold({ k: 'mv', o }); },
+    mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); return hold({ k: 'mv', o }); },
     show: ([, k]) => { C.act[k].al = 1; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); }, hide: ([, k]) => { C.act[k].al = 0; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); },
+    fade: async ([, t]) => { const c = WORLD.cameras.main; el.box.classList.add('mute'); c.fadeOut(420, 20, 18, 30); await hold({ k: 't', t: .5 }); if (!C || C.off || C.jump) return c.fadeIn(200, 20, 18, 30); await line('*: ' + t); c.fadeIn(420, 20, 18, 30); },
     shake: () => { WORLD.cameras.main.shake(380, .007); return hold({ k: 't', t: .4 }); }, howl: () => { SFX.howl(); el.box.classList.add('mute'); return hold({ k: 't', t: 1 }); }, chime: () => { SFX.windbell(); el.box.classList.add('mute'); return hold({ k: 't', t: 2 }); },
   };
   async function pick(q) {
     el.box.classList.remove('mute'); portrait('me'); el.ln.innerHTML = '<span class="ask">要怎麼說？</span>'; el.box.classList.remove('end'); el.ch.innerHTML = q.map((o, i) => `<button data-a="cpick:${i}">${o[0]}</button>`).join('');
-    const i = await hold2(); if (C.off) return; const [t, g, s] = q[i]; el.ch.innerHTML = ''; const own = C.sc.v || val(C.sc.who); for (const [v, n] of typeof g === 'number' ? own ? [[own, g]] : [] : Object.entries(g)) C.gain[v] = (C.gain[v] || 0) + n; SFX.ok(); await line('me: ' + t); for (const b of s) { if (C.off) return; await beat(b); }
+    const i = await hold2(); if (!C || C.off) return; const [t, g, s, no] = q[i]; C.said = 1; if (no) C.no = 1; el.ch.innerHTML = ''; const own = C.sc.v || val(C.sc.who); for (const [v, n] of typeof g === 'number' ? own ? [[own, g]] : [] : Object.entries(g)) C.gain[v] = (C.gain[v] || 0) + n; SFX.ok(); const c = C; await line('me: ' + t); for (const b of s) { if (c.off) return; await beat(b); } if (no) c.off = true;
   }
   const hold2 = () => new Promise(r => { C.wait = { k: 'pick', r: i => r(i) }; });
   async function beat(b) { b = val(b); if (!b || C.off) return; if (typeof b === 'string') return line(b); if (Array.isArray(b)) return OPS[b[0]](b); if (b.q) return pick(b.q); }
-  async function run(c) { for (const b of c.sc.s) { await beat(b); if (c.off) break; } finish(c); }
+  async function run(c) { for (const b of c.sc.s) { if (c.jump && !(b && b.q)) continue; c.jump = 0; await beat(b); if (c.off) break; } finish(c); }
   function finish(c) {
-    if (C !== c) return; const W = WORLD, sc = c.sc, first = !c.re && !S.sc[sc.id]; clearInterval(typing); typing = null; C = null; el = null;
-    if (first) { S.sc[sc.id] = S.day; if (!sc.v) S.sd = S.day; else (S.vd = S.vd || {})[sc.v] = S.day; if (sc.done) sc.done(); }
-    W.after = !first ? null : () => { for (const k in sc.gift) give(k, sc.gift[k]); if (sc.v) c.gain[sc.v] = (c.gain[sc.v] || 0) + 20; const l = Object.keys(c.gain); l.forEach(v => S.met[v] && love(v, c.gain[v])); exp('social', 3); UI.toast(`故事「${sc.t}」收進手冊了${sc.gift ? '，收到' + giftText(sc.gift) : ''}`, 1); SFX.love(); UI.hud(); UI.hot(); save(); };
+    if (C !== c) return; const W = WORLD, sc = c.sc, ok = !c.no || c.re, first = !c.re && !S.sc[sc.id] && ok; if (!ok) (S.vd = S.vd || {})[sc.v] = S.day; if (c.re && !S.sc[sc.id]) { S.sc[sc.id] = S.day; save(); } clearInterval(typing); typing = null; C = null; el = null;
+    if (first) { S.sc[sc.id] = S.day; if (!sc.v) S.sd = S.day; else (S.vd = S.vd || {})[sc.v] = S.day; if (sc.done) sc.done(); if (sc.conf) S.lover = sc.v; if (sc.prop) { take('it_ring'); S.lover = S.wed = sc.v; S.wedAt = S.day + 1; } if (sc.rep) S.rep = (S.rep || 0) + sc.rep; }
+    W.after = !first ? null : () => { for (const k in sc.gift) give(k, sc.gift[k]); if (sc.v) c.gain[sc.v] = (c.gain[sc.v] || 0) + 20; const l = Object.keys(c.gain); l.forEach(v => S.met[v] && love(v, c.gain[v])); exp('social', 3); UI.toast(`故事「${sc.t}」收進手冊了${sc.gift ? '，收到' + giftText(sc.gift) : ''}${sc.rep ? `，餐廳評價 +${sc.rep}` : ''}${sc.note ? '。' + sc.note : ''}${sc.conf ? `。你和${VIL[sc.v].name}成為戀人了` : ''}${sc.prop ? '。明天早上到風鈴鎮的廣場舉行婚禮' : ''}`, 1); SFX.love(); UI.hud(); UI.hot(); save(); };
     W.backAt = c.back; W.go(c.back.map); UI.close(); $('#app').classList.remove('cine');
   }
 
   /* ---------- 手冊的故事頁 ---------- */
   const li = (pic, t, s, r) => `<div class="li"><div class="pic">${ico(pic)}</div><div class="tx"><b>${t}</b>${s}</div>${r || ''}</div>`, sm = t => `<small>${t}</small>`, again = sc => `<button class="b" data-a="re:${sc.id}">重看</button>`;
+  const tale = (l, miss) => l.length || miss.length ? `<div class="tale">${l.map(x => `<button data-a="re:${x.id}">${x.t}</button>`).join('')}${miss.map(x => `<button class="miss" data-a="re:${x.id}">補看　${x.t}</button>`).join('')}</div>` : '', gone = l => { const a = new Set(ahead(l)); return l.filter(s => !S.sc[s.id] && !a.has(s)); };
   function tab() {
-    const nx = nextMain();
-    return `<h3>風鈴的故事<small>${MAIN.filter(m => S.sc[m.id]).length} / ${MAIN.length}</small></h3>${nx ? `<div class="info"><p><b>接下來</b><br>${nx.hint}</p></div>` : '<p class="mut">風鈴鎮的主線故事都看完了。</p>'}<div class="list">${MAIN.filter(m => S.sc[m.id]).reverse().map(m => `<div class="li"><div class="tx"><b>${m.t}</b>${sm(dateText(S.sc[m.id]))}</div>${again(m)}</div>`).join('')}</div>`
-      + `<h3>居民的故事</h3><div class="list">${Object.keys(TALE).filter(v => S.met[v]).map(v => { const l = TALE[v], n = l.filter(s => S.sc[s.id]).length, s = l[n]; return li('face_' + v, VIL[v].name + `<em class="jb">${n} / 4</em>`, sm(!s ? '四段故事都看完了' : S.spouse === v ? '現在每天都在寫新的故事' : hearts(v) >= s.h ? nextOf(v) ? '好像有話想說，去找本人聊聊' : '明天再去找本人聊聊' : `好感到 ${s.h} 顆心，會有新的故事`) + (n ? `<div class="tale">${l.slice(0, n).map(x => `<button data-a="re:${x.id}">${x.t}</button>`).join('')}</div>` : '')); }).join('') || '<p class="mut">還沒有認識的人。</p>'}</div>`
-      + `<h3>小插曲<small>${SIDE.filter(s => S.sc[s.id]).length} / ${SIDE.length}</small></h3><div class="tale">${SIDE.filter(s => S.sc[s.id]).map(x => `<button data-a="re:${x.id}">${x.t}</button>`).join('') || '<p class="mut">多到鎮上、農場和餐廳走走，會遇到居民之間的小故事。</p>'}</div>`;
+    const nx = nextMain(), seen = l => l.filter(s => S.sc[s.id]), i = nx ? MAIN.indexOf(nx) : MAIN.length, miss = MAIN.slice(0, i).filter(m => !S.sc[m.id]);
+    return `<h3>風鈴的故事<small>${seen(MAIN).length} / ${MAIN.length}</small></h3>${nx ? `<div class="info"><p><b>接下來</b><br>${nx.hint}</p></div>` : '<p class="mut">風鈴鎮的主線故事都看完了。</p>'}<div class="list">${MAIN.slice(0, i).filter(m => S.sc[m.id]).reverse().map(m => `<div class="li"><div class="tx"><b>${m.t}</b>${sm(dateText(S.sc[m.id]))}</div>${again(m)}</div>`).join('')}</div>${tale([], miss)}`
+      + `<h3>居民的故事</h3><div class="list">${Object.keys(TALE).filter(v => S.met[v]).map(v => { const l = talesOf(v), s = ahead(l)[0], w = s && lack(v, s); return li('face_' + v, VIL[v].name + `<em class="jb">${seen(l).length} / ${l.length}</em>`, sm(S.spouse === v ? '現在每天都在寫新的故事' : S.wed === v ? '明天早上，在風鈴鎮的廣場舉行婚禮' : !s ? '故事都看完了' : w ? w : nextOf(v) ? '好像有話想說，去找本人聊聊' : '明天再去找本人聊聊') + tale(seen(l), gone(l))); }).join('') || '<p class="mut">還沒有認識的人。</p>'}</div>`
+      + `<h3>小插曲<small>${seen(SIDE).length} / ${SIDE.length}</small></h3>${tale(seen(SIDE), []) || '<p class="mut">多到鎮上、農場和餐廳走走，會遇到居民之間的小故事。</p>'}${SIDE.filter(s => s.tip && !S.sc[s.id]).slice(0, 2).map(s => `<p class="mut">餐廳的故事：${s.tip}</p>`).join('')}`;
   }
   const api = {
-    auto: true, play, stage, enter, up, nextOf, nextMain, tab, on: () => !!C, list: SCENES,
+    auto: true, play, stage, enter, tick, up, lack, tale1, talesOf, nextOf, nextMain, tab, on: () => !!C, list: SCENES,
     next() { if (!C || !C.wait) return; if (typing) return el.fin(); if (C.wait.k === 'line') { SFX.step(); done(); } }, choose(i) { if (C && C.wait && C.wait.k === 'pick') { const q = C.wait; C.wait = null; q.r(+i); } },
-    skip() { if (!C) return; C.off = true; const q = C.wait; C.wait = null; if (q) q.r(0); }, replay(id) { const sc = SCENES.find(s => s.id === id); if (!sc) return; if (WORLD.M.dungeon) return UI.toast('先離開這裡，再重看故事'); UI.close(); play(sc, 1); },
+    /* 告白和求婚一定要自己選，跳過只會跳到選項 */
+    skip() { if (!C) return; const q = C.wait, key = (C.sc.conf || C.sc.prop) && !C.re && !C.said; if (key) { if (!q || q.k === 'pick') return UI.toast('這一句要自己選'); C.jump = 1; C.wait = null; return q.r(0); } C.off = true; C.wait = null; if (q) q.r(0); }, replay(id) { const sc = SCENES.find(s => s.id === id); if (!sc) return; if (WORLD.M.dungeon) return UI.toast('先離開這裡，再重看故事'); UI.close(); play(sc, 1); },
   };
   return api;
 })();

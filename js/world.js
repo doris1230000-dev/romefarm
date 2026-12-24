@@ -32,9 +32,9 @@ class World extends Phaser.Scene {
     if (S.mate && !M.room) this.mateOn(S.mate);
     if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
     this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 20, 18, 30); UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.skills(); this.last = 0; SFX.loop('sizzle', 0);
-    if (this.mapId === 'town' && S.sc.m7) { const D = MOBS.snow, x = 16.6 * T, y = 15.6 * T; this.wolf = [this.add.image(x, y, 'shade_').setDepth(-500).setScale(1.1), this.add.sprite(x, y, 'm_snow', 0).setOrigin(.5, .96).setScale(D.s * 1.15).setDepth(y)]; if (!this.pend && !this.backAt && S.min >= OPEN_AT && S.chime !== S.day) { S.chime = S.day; this.time.delayedCall(700, () => SFX.chime()); } } else this.wolf = null;
+    if (this.mapId === 'town' && S.sc.m6) { const D = MOBS.snow, x = 16.6 * T, y = 15.6 * T; this.wolf = [this.add.image(x, y, 'shade_').setDepth(-500).setScale(1.1), this.add.sprite(x, y, 'm_snow', 0).setOrigin(.5, .96).setScale(D.s * 1.15).setDepth(y)]; if (!this.pend && !this.backAt && S.sc.m7 && S.min >= OPEN_AT && S.chime !== S.day) { S.chime = S.day; this.time.delayedCall(700, () => SFX.chime()); } } else this.wolf = null;
     if (this.pend) return STORY.stage(this); if (this.backAt) { this.backAt = null; const f = this.after; this.after = null; if (f) this.time.delayedCall(320, f); } else { const at = this.mapId; this.time.delayedCall(420, () => { if (!this.leaving && this.mapId === at && !UI.busy()) STORY.enter(at); }); if (M.dungeon && !S.ev.howto && !S.stat.tame) this.time.delayedCall(1500, () => { if (!this.leaving && this.mapId === at && !UI.busy() && !this.cine) UI.howto(1); }); }
-    if (S.wed && this.mapId === 'town') this.time.delayedCall(500, () => NPC.wedding());
+    if (S.wed && S.day >= (S.wedAt || 0) && this.mapId === 'town') this.time.delayedCall(500, () => NPC.wedding());
   }
   /* ---------- 建立 ---------- */
   ground(M) {
@@ -149,7 +149,7 @@ class World extends Phaser.Scene {
     if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.full > 0) S.full = Math.max(0, S.full - dt * MIN_PER_SEC / 6); if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam();
-    this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); if (this.fog) this.see(); UI.mini(this); }
+    this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); STORY.tick(this); if (this.fog) this.see(); UI.mini(this); }
   }
   /* 前後順序：越下面越前面。餐廳廚房裡的人要排在櫃台後面 */
   dep(x, y) { return this.M.dep ? this.M.dep(x, y) : y; }
@@ -419,7 +419,7 @@ class World extends Phaser.Scene {
   go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; const from = this.mapId; UI.boss(0); save(); SFX[[to, from].some(k => MAPS[k].indoor) ? 'door' : 'roll'](); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
   /* ---------- 餐廳營業：客人進門→帶位→點餐→下廚→出餐→送餐→結帳 ---------- */
   startService() {
-    const sv = this.sv = { t: 120, T: 120, next: .4, guests: [], tix: [], stove: [null, null], crew: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null), rep: 0, wage: 0, tips: [], ics: [], need: [], ck: 0, bell: 3 }; S.opened = S.day; this.wantT = null;
+    count('open'); const sv = this.sv = { t: 120, T: 120, next: .4, guests: [], tix: [], stove: [null, null], crew: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null), rep: 0, wage: 0, tips: [], ics: [], need: [], ck: 0, bell: 3 }; S.opened = S.day; this.wantT = null;
     let n = 0; for (const k in STAFF) if (S.staff[k]) { const D = STAFF[k], c = { id: k, D, l: S.staff[k], ...(D.role === 'cook' ? XY(1.7, 4.2) : XY(9.7 + n * .9, 7)), f: 0, w: 0, act: 0, wait: .4, job: null, t: null }; if (D.role === 'floor') n++; c.sh = this.add.image(c.x, c.y, 'shade_').setDepth(-500).setScale(.9); c.spr = this.add.sprite(c.x, c.y, 'w_' + k, 0).setScale(HV.npc).setOrigin(.5, .955); sv.crew.push(c); sv.wage += D.wage; }
     SFX.open(); UI.toast(S.staff.ruby ? '開店囉！' : '開店囉！有點單就點爐子下廚，金色時再點一次會更美味', 1); UI.hot(); UI.svBar();
   }
@@ -484,7 +484,7 @@ class World extends Phaser.Scene {
       if (['come', 'walk', 'go'].includes(o.st)) { const q = o.path[0], dx = q[0] * T - o.x, dy = q[1] * T - o.y, d = Math.hypot(dx, dy), v = 205 * dt; o.w += dt * 9; if (Math.abs(dx) > Math.abs(dy)) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } if (d <= v) { o.x = q[0] * T; o.y = q[1] * T; o.path.shift(); if (!o.path.length) { o.f = 0; o.fl = false; o.w = 0; if (o.st === 'go') { o.spr.destroy(); return false; } if (o.st === 'come') { o.st = 'queue'; o.pt = o.pm = 26; } else { o.st = 'menu'; o.t = 1.1; o.f = o.tb.back ? 4 : 0; } } } else { o.x += dx / d * v; o.y += dy / d * v; } }
       else if (o.st === 'menu') { o.t -= dt; if (o.t <= 0) { o.st = 'order'; o.pt = o.pm = 26; SFX.ok(); } }
       else if (o.st === 'eat') { if (o.ic) { o.ic.destroy(); o.ic = null; } o.t -= dt; o.w += dt * 6; if (o.t <= 0) { o.st = 'pay'; o.pt = o.pm = 30; o.w = 0; o.food.destroy(); o.food = null; } }
-      else { o.pt -= dt; this.bubble(o, { queue: 'b_seat', order: 'b_note', pay: 'fx_coin', wait: o.want }[o.st], Math.max(0, o.pt / o.pm)); if (o.pt <= 0) { if (o.st === 'pay') this.pay(o); else this.leave(o, 1); } }
+      else { o.pt -= dt * (S.sc.e2 ? .91 : 1); this.bubble(o, { queue: 'b_seat', order: 'b_note', pay: 'fx_coin', wait: o.want }[o.st], Math.max(0, o.pt / o.pm)); if (o.pt <= 0) { if (o.st === 'pay') this.pay(o); else this.leave(o, 1); } }
       if (['walk', 'come', 'go', 'menu'].includes(o.st) && o.ic) { o.ic.destroy(); o.ic = null; }
       if (!o.one) o.spr.setFrame(o.f + (['come', 'walk', 'go'].includes(o.st) ? Math.floor(o.w) % 4 : 0)).setFlipX(o.fl); o.spr.setPosition(o.x, o.y + 4 - (o.st === 'eat' ? Math.abs(Math.sin(o.w)) * 4 : 0)).setDepth(o.y);
       const sit = o.tb && ['menu', 'order', 'wait', 'eat', 'pay'].includes(o.st); if (sit) o.spr.setDepth(o.tb.dep); if (sit !== o.sit) { o.sit = sit; if (sit) o.spr.setCrop(0, 0, o.spr.width, o.spr.height * (o.one ? .84 : .82)); else o.spr.setCrop(); }   // 坐下時腳藏在椅子下
