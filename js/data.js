@@ -62,7 +62,7 @@ const STAFF = {
   noa: { name: '諾亞', job: '服務生', role: 'floor', hire: 400, wage: 40, desc: '第二位服務生，客人多時快很多' },
   ruby: { name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
 };
-const STARS = [0, 12, 35, 70, 120], starOf = () => STARS.filter(n => (S.rep || 0) >= n).length, TABLE_COST = { 4: 500, 5: 900 }, trainCost = l => 120 * l;
+const STARS = [0, 12, 35, 70, 120], starOf = () => STARS.filter(n => (S.rep || 0) >= n).length, trainCost = l => 120 * l;
 const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, craft: 6, gather: 2, school: 6 };
 /* 能力：體技省 RP、頭腦提高製作成功率、特殊系影響交流與收服 */
 const ABI = {
@@ -99,6 +99,6 @@ const QUESTS = [
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
 const newSave = () => ({
-  v: 2, staff: { mia: 1 }, tables: 4, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
+  v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
   sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {},
 });

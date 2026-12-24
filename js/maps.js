@@ -105,28 +105,4 @@ const MAPS = {};
   };
 })();
 
-/* ---------- 餐廳 ---------- */
-MAPS.shop = {
-  solid: [], props: [], tables: [],
-  name: '餐廳', w: 9, h: 13.9, bg: '#4a2f1d', start: { x: 4.5, y: 12.4 }, wall: () => false,
-  gp: 80, paint(c) {
-    const GP = 80, W = 9 * GP, wy = 3 * GP;
-    c.fillStyle = '#e9b271'; c.fillRect(0, wy, W, 11 * GP);
-    for (let r = 0; r < 22; r++) { const y = wy + r * 40; ln(c, [[0, y], [W, y]], '#b9803f', 3); for (let i = 0; i < 4; i++) { const x = ((i * 230 + (r % 3) * 88) % W); ln(c, [[x, y], [x, y + 40]], '#cf9250', 3); if ((r + i) % 3 === 0) sh(c, rr(x + 4, y + 3, 150, 34, 4), 'rgba(255,220,165,.35)', { lw: 0 }); } }
-    c.fillStyle = '#fff0d8'; c.fillRect(0, 0, W, wy); for (let j = 0; j < 5; j++) for (let i = -1; i < 9; i++) if ((i * 2 + j * 3) % 5 < 2) sh(c, rr(i * 90 + (j % 2) * 45 + 4, 12 + j * 34, 80, 27, 5), '#f8e0bb', { lw: 0 });
-    sh(c, rr(-10, 2.15 * GP, W + 20, .85 * GP, 0), '#b9cf8c', { lw: 0 }); for (let i = 0; i < 24; i++) ln(c, [[i * 32, 2.2 * GP], [i * 32, 2.95 * GP]], '#9fb873', 3); ln(c, [[0, 2.12 * GP], [W, 2.12 * GP]], '#c98545', 13); ln(c, [[0, 2.97 * GP], [W, 2.97 * GP]], '#b87a42', 12);
-    [[2.1], [4.5]].forEach(([x]) => { sh(c, p => { p.moveTo((x - .62) * GP, 1.72 * GP); p.lineTo((x - .62) * GP, .9 * GP); p.arc(x * GP, .9 * GP, .62 * GP, Math.PI, 0); p.lineTo((x + .62) * GP, 1.72 * GP); p.closePath(); }, lg(c, 20, 140, '#a9def7', '#dff4ff'), { lw: 18, ink: '#c98545', sh: ['#8ccb6a', el(x * GP - 20, 1.75 * GP, 50, 26), el(x * GP + 36, 1.72 * GP, 34, 32)] }); ln(c, [[x * GP, .3 * GP], [x * GP, 1.72 * GP]], '#c98545', 6); ln(c, [[(x - .6) * GP, 1.02 * GP], [(x + .6) * GP, 1.02 * GP]], '#c98545', 6); });
-    sh(c, p => { p.moveTo(6.45 * GP, 2.98 * GP); p.lineTo(6.45 * GP, 1.2 * GP); p.arc(7.2 * GP, 1.2 * GP, .75 * GP, Math.PI, 0); p.lineTo(7.95 * GP, 2.98 * GP); p.closePath(); }, '#c98545', { lw: 14, ink: '#8a4f27' }); sh(c, p => { p.moveTo(6.72 * GP, 1.95 * GP); p.lineTo(6.72 * GP, 1.2 * GP); p.arc(7.2 * GP, 1.2 * GP, .48 * GP, Math.PI, 0); p.lineTo(7.68 * GP, 1.95 * GP); p.closePath(); }, '#cdeeff', { lw: 7 }); sh(c, el(7.72 * GP, 2.2 * GP, 7), '#ffd35c', { lw: 5 });
-    sh(c, rr(6.5 * GP, 3.1 * GP, 1.4 * GP, .6 * GP, 10), '#e2574a', { lw: 6, hi: ['#ef7d6c', rr(6.62 * GP, 3.2 * GP, 1.16 * GP, .4 * GP, 6)] });
-    sh(c, rr(3.6 * GP, 13.1 * GP, 1.8 * GP, .9 * GP, 10), '#7cc85a', { lw: 6 });
-    c.globalAlpha = .3; [[1.6, 6.6], [4.1, 6.6]].forEach(([x, y]) => sh(c, poly([[x * GP, y * GP], [(x + 1) * GP, y * GP], [(x + .5) * GP, (y + 1.3) * GP], [(x - .5) * GP, (y + 1.3) * GP]]), '#fff3b8', { lw: 0 })); c.globalAlpha = 1;
-  },
-  /* 左上是廚房（兩個爐子、出餐櫃台），右上是大門，下面是座位。桌子數量看擴店進度 */
-  prep(M) {
-    const tb = [[2, 8.2], [7, 8.2], [2, 10.3], [7, 10.3], [2, 12.4], [7, 12.4]].slice(0, S.tables || 4); M.tables = tb.map(([x, y]) => ({ x, y, sx: x, sy: y - .72 }));
-    M.solid = [[0, 0, 9, 3.05], [.2, 3, 3.4, 1.05], [0, 5.35, 4.5, .75], [-1, 0, 1.2, 14], [8.8, 0, 1, 14], [0, 13.6, 3.6, 1], [5.4, 13.6, 4, 1], [8.1, 3, .8, .6], ...tb.map(([x, y]) => [x - .8, y - .7, 1.6, .55])];
-    M.props = [['o_stove', 1.05, 4.15], ['o_stove', 2.75, 4.15], ['o_counter', 2.35, 6.15], ['d_register', 4.05, 5.42, 1], ['d_plant', 8.4, 3.75], ['d_clock', 5.65, 1.2, -99], ...tb.map(([x, y]) => ['d_table', x, y])];
-  },
-  acts: [[1.05, 0], [2.75, 1]].map(([x, i]) => ({ x, y: 4.7, r: .85, hit: [x - .85, 2.3, 1.7, 2.15], fn: () => WORLD.sv ? WORLD.useStove(i) : UI.openShop() })).concat([{ x: 2.35, y: 5.6, r: 1.5, hit: [.1, 4.45, 4.6, 1.8], fn: () => WORLD.sv ? WORLD.pickup() : UI.openShop() }]),
-  exits: [{ x: 3.4, y: 13.4, w: 2.2, h: 1.4, to: 'town' }], from: { town: { x: 4.5, y: 12.4 } }, indoor: 1,
-};
+/* 餐廳在 shop.js */

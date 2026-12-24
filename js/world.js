@@ -11,10 +11,10 @@ class World extends Phaser.Scene {
     for (const k in ART) if (!tx.exists(k)) tx.addCanvas(k, ART[k]);
     for (const k in SHEET) if (!tx.exists(k)) { const [w, h, c] = PACK.sheets[k]; if (c === 1) tx.addImage(k, SHEET[k]); else tx.addSpriteSheet(k, SHEET[k], { frameWidth: w, frameHeight: h }); }
     if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addCanvas('shade_', c); }
-    const gk = 'g_' + this.mapId; if (!tx.exists(gk)) tx.addCanvas(gk, this.ground(M));
-    this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); this.cameras.main.setBackgroundColor(M.bg);
-    Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, mate: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0 });
-    this.grid(M);
+    const gk = 'g_' + this.mapId; if (!M.room) { if (!tx.exists(gk)) tx.addCanvas(gk, this.ground(M)); this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); }
+    this.cameras.main.setBackgroundColor(M.bg);
+    Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, mate: null, ed: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0 });
+    this.grid(M); if (M.room) this.roomBase();
     const hides = (k, x, y) => /蕨類|灌木/.test(k) && (M.nodes || []).some(n => Math.abs(n[1] - x) < 1.3 && y > n[2] && y - n[2] < 2);   // 別讓草叢擋住可採集的東西
     M.props.forEach(([k, x, y, z]) => { if (hides(k, x, y)) return; const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
     this.glows = (M.glow || []).map(([x, y]) => this.add.image(x * T, y * T, 'fx_glow').setScale(1.3).setBlendMode('ADD').setDepth(90001).setAlpha(0));
@@ -36,7 +36,6 @@ class World extends Phaser.Scene {
   }
   /* ---------- 建立 ---------- */
   ground(M) {
-    if (M.paint) { const c = canvas(M.w * M.gp, M.h * M.gp); M.paint(c.getContext('2d')); return pixelate(c, M.w * GP / 2, M.h * GP / 2); }
     const c = canvas(M.w * GP, M.h * GP), x = c.getContext('2d'); paintTiles(x, M.g); (M.back || []).forEach(([k, a, b, s = 1]) => { const d = DEFS[k], i = ART[k], w = i.width * d.s * s / d.res, h = i.height * d.s * s / d.res; x.drawImage(i, a * GP - w / 2, b * GP - h, w, h); }); return c;
   }
   put(k, x, y) { const d = DEFS[k] || { s: 1, res: 1 }; return this.add.image(x, y, k).setOrigin(.5, 1).setScale(d.s / d.res).setDepth(y); }
@@ -59,35 +58,36 @@ class World extends Phaser.Scene {
   }
   /* ---------- 尋路：半格一個節點 ---------- */
   grid(M) {
+    const cs = this.cs = M.cs || 32; if (M.blocked) { const W = this.gw = Math.ceil(M.w * T / cs), H = this.gh = Math.ceil(M.h * T / cs), b = this.blk = new Uint8Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) b[j * W + i] = M.blocked((i + .5) * cs, (j + .5) * cs) ? 1 : 0; return; }
     const W = this.gw = M.w * 2, H = this.gh = Math.ceil(M.h * 2), b = this.blk = new Uint8Array(W * H), pad = .3, ex = M.exits || [];
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / 2, y = (j + .5) / 2; let v = M.wall(Math.floor(x), Math.floor(y)); if (!v) for (const [a, c, w, h] of M.solid) if (x > a - pad && x < a + w + pad && y > c - .12 && y < c + h + pad) { v = true; break; } if (v) for (const e of ex) if (x > e.x && x < e.x + e.w && y > e.y && y < e.y + e.h) v = false; b[j * W + i] = v ? 1 : 0; }
   }
-  bad(x, y) { const i = Math.floor(x / 32), j = Math.floor(y / 32); return i < 0 || j < 0 || i >= this.gw || j >= this.gh || this.blk[j * this.gw + i] === 1; }
+  bad(x, y) { const i = Math.floor(x / this.cs), j = Math.floor(y / this.cs); return i < 0 || j < 0 || i >= this.gw || j >= this.gh || this.blk[j * this.gw + i] === 1; }
   los(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 14), nx = -(y1 - y0) / (d || 1) * 9, ny = (x1 - x0) / (d || 1) * 9; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (this.bad(x + nx, y + ny) || this.bad(x - nx, y - ny)) return false; } return true; }
   route(x, y, tx, ty, r = 0) {
     if (Math.hypot(tx - x, ty - y) <= r) return []; if (!r && !this.bad(tx, ty) && this.los(x, y, tx, ty)) return [{ x: tx, y: ty }];
-    const W = this.gw, H = this.gh, N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [], R = r / 32; const gx = tx / 32 - .5, gy = ty / 32 - .5;
-    let si = clamp(Math.floor(x / 32), 0, W - 1), sj = clamp(Math.floor(y / 32), 0, H - 1), s = sj * W + si; const hh = n => Math.max(0, Math.hypot(n % W - gx, Math.floor(n / W) - gy) - R);
+    const cs = this.cs, W = this.gw, H = this.gh, N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [], R = r / cs; const gx = tx / cs - .5, gy = ty / cs - .5;
+    let si = clamp(Math.floor(x / cs), 0, W - 1), sj = clamp(Math.floor(y / cs), 0, H - 1), s = sj * W + si; const hh = n => Math.max(0, Math.hypot(n % W - gx, Math.floor(n / W) - gy) - R);
     const push = (n, f) => { let i = heap.length; heap.push([f, n]); while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
     g[s] = 0; push(s, hh(s)); let best = s, bh = hh(s), end = -1;
     while (heap.length) {
       const n = pop()[1]; if (done[n]) continue; done[n] = 1; const q = hh(n); if (q < bh) { bh = q; best = n; } if (q <= .71) { end = n; break; }
       const i = n % W, j = Math.floor(n / W); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { if (!a && !b) continue; const u = i + a, v = j + b, m = v * W + u; if (u < 0 || v < 0 || u >= W || v >= H || this.blk[m] || done[m]) continue; if (a && b && (this.blk[j * W + u] || this.blk[v * W + i])) continue; const c = g[n] + (a && b ? 1.414 : 1); if (c < g[m]) { g[m] = c; from[m] = n; push(m, c + hh(m)); } }
     }
-    let n = end < 0 ? best : end; const pts = []; while (n >= 0 && n !== s) { pts.unshift({ x: (n % W + .5) * 32, y: (Math.floor(n / W) + .5) * 32 }); n = from[n]; } if (end >= 0 && !r && !this.bad(tx, ty)) pts.push({ x: tx, y: ty });
+    let n = end < 0 ? best : end; const pts = []; while (n >= 0 && n !== s) { pts.unshift({ x: (n % W + .5) * cs, y: (Math.floor(n / W) + .5) * cs }); n = from[n]; } if (end >= 0 && !r && !this.bad(tx, ty)) pts.push({ x: tx, y: ty });
     const out = []; let cx = x, cy = y, i = 0; while (i < pts.length) { let k = i; for (let q = pts.length - 1; q > i; q--) if (this.los(cx, cy, pts[q].x, pts[q].y)) { k = q; break; } out.push(pts[k]); cx = pts[k].x; cy = pts[k].y; i = k + 1; } return out;
   }
   /* ---------- 觸碰 ---------- */
   toWorld(sx, sy) { const c = this.cameras.main, d = GAME.dpr; return { x: c.worldView.x + sx * d / c.zoom, y: c.worldView.y + sy * d / c.zoom }; }
   down1(sx, sy) {
-    if (UI.busy() || this.leaving) return; const w = this.toWorld(sx, sy), now = performance.now(), p = this.p;
+    if (UI.busy() || this.leaving) return; if (this.ed) return this.edDown(sx, sy); const w = this.toWorld(sx, sy), now = performance.now(), p = this.p;
     const dbl = now - (this.tapT || 0) < 300 && Math.hypot(sx - this.tapX, sy - this.tapY) < 46; this.tapT = now; this.tapX = sx; this.tapY = sy; const t = this.pick(w);
     if (t) { if (t.k === 'cell') { this.paintSet = new Set(); this.queue = []; this.addCell(t); const n = this.todo(t.id); this.chg = this.cmd && this.cmd.id === t.id && ['till', 'sow', 'water'].includes(n) ? { c: t, n, t: 0, s: 0 } : null; } else { this.cmd = t; this.cmd.tries = 0; p.path = null; } this.ping(t.x, t.y, t.k === 'mob' ? 0xe5533f : 0xffd84a, t.k === 'mob' ? t.m.D.r + 8 : 22); return; }
     if (dbl) { this.dash(w.x - p.x, w.y - p.y); return; }
     this.follow = true; this.fw = { sx, sy }; this.walk(w.x, w.y); this.ping(w.x, w.y, 0xffffff, 16);
   }
-  move1(sx, sy) { if (this.paintSet) { const w = this.toWorld(sx, sy), c = this.fieldCell(w); if (c) { if (this.chg && this.chg.c.id !== c.id) this.chg = null; this.addCell(c); } } else if (this.follow) this.fw = { sx, sy }; }
-  up1() { this.follow = false; this.paintSet = null; const h = this.chg; this.chg = null; if (h && h.s && this.cmd && this.cmd.id === h.c.id) this.cmd.area = this.areaOf(h); }
+  move1(sx, sy) { if (this.ed) this.edMove(sx, sy); else if (this.paintSet) { const w = this.toWorld(sx, sy), c = this.fieldCell(w); if (c) { if (this.chg && this.chg.c.id !== c.id) this.chg = null; this.addCell(c); } } else if (this.follow) this.fw = { sx, sy }; }
+  up1() { if (this.ed) return this.edUp(); this.follow = false; this.paintSet = null; const h = this.chg; this.chg = null; if (h && h.s && this.cmd && this.cmd.id === h.c.id) this.cmd.area = this.areaOf(h); }
   /* 按住不放蓄力：範圍越來越大，放開時一次做完 */
   areaOf(h) { return AREA[h.s].map(([a, b]) => this.fieldCell({ x: h.c.x + a * T, y: h.c.y + b * T })).filter(c => c && this.todo(c.id) === h.n); }
   charge(dt) { const h = this.chg; if (!h) return; h.t += dt; const m = S.tool === 'seed' ? 2 : S.tl[S.tool] || 1, s = Math.min(m, h.t > 1.35 ? 3 : h.t > .85 ? 2 : h.t > .4 ? 1 : 0); if (s > h.s) { h.s = s; SFX.pick(); this.ping(this.p.x, this.p.y - 30, 0xffe27a, 34 + s * 8); } }
@@ -95,12 +95,12 @@ class World extends Phaser.Scene {
   walk(x, y) { this.cmd = null; this.queue = null; const M = this.M; x = clamp(x, 6, M.w * T - 6); y = clamp(y, 6, M.h * T - 6); this.p.path = this.route(this.p.x, this.p.y, x, y); }
   ping(x, y, c, r) { this.pg = { x, y, c, r, t: .4 }; }
   pick(w) {
-    if (this.sv) { let g = null, gd = 1.05 * T; if (!(w.x < 4.7 * T && w.y < 6.2 * T)) this.sv.guests.forEach(o => { if (!['queue', 'order', 'wait', 'pay'].includes(o.st)) return; const q = this.bub(o), d = Math.min(Math.hypot(o.x - w.x, o.y - 50 - w.y), o.tb ? Math.hypot(o.tb.x * T - w.x, (o.tb.y - .4) * T - w.y) : 1e9, Math.hypot(q.x - w.x, q.y - w.y) * 1.4); if (d < gd) { gd = d; g = o; } }); if (g) { if (g.st === 'wait' && !this.hold.includes(g.want)) { UI.toast(`客人在等${ITEMS[g.want].name}`); return null; } return g.st === 'queue' ? { k: 'guest', g, x: g.x, y: g.y, r: 1.2 * T } : { k: 'guest', g, x: g.tb.x * T, y: (g.tb.y - .25) * T, r: 1.55 * T }; } }
+    if (this.sv) { let g = null, gd = 1.05 * T; const ctr = this.M.acts.some(a => a.hitf(w)); this.sv.guests.forEach(o => { if (!['queue', 'order', 'wait', 'pay'].includes(o.st)) return; const q = this.bub(o), d = Math.min(Math.hypot(o.x - w.x, o.y - 50 - w.y), o.tb ? Math.hypot(o.tb.fx - w.x, o.tb.fy - w.y) : 1e9, Math.hypot(q.x - w.x, q.y - w.y) * 1.4) * (ctr ? 1.7 : 1); if (d < gd) { gd = d; g = o; } }); if (g) { if (g.st === 'wait' && !this.hold.includes(g.want)) { UI.toast(`客人在等${ITEMS[g.want].name}`); return null; } return g.st === 'queue' ? { k: 'guest', g, x: g.x, y: g.y, r: 1.2 * T } : { k: 'guest', g, x: g.tb.x * T, y: g.tb.y * T, r: 1.4 * T }; } }
     let b = null, bd = 1e9; this.mobs.forEach(m => { if (m.st === 'die') return; const h = m.D.r * 1.1, d = Math.hypot((m.x - w.x), (m.y - h * .8 - w.y)); if (d < m.D.r + 26 && d < bd) { bd = d; b = m; } }); if (b) return { k: 'mob', m: b, x: b.x, y: b.y - 6 };
     (this.mate && !this.M.dungeon ? [...this.npcs, this.mate] : this.npcs).forEach(o => { const d = Math.hypot(o.x - w.x, (o.y - 48 - w.y) * .75); if (d < 46 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'npc', o: b, x: b.x, y: b.y, r: 1.15 * T };
     this.pets.forEach(o => { if (o.go) return; const d = Math.hypot(o.x - w.x, o.y - 24 - w.y); if (d < 44 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'pet', o: b, x: b.x, y: b.y, r: 1.1 * T };
     this.nodes.forEach(o => { const d = Math.hypot(o.x - w.x, o.y - 8 - w.y); if (d < 46 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'node', o: b, x: b.x, y: b.y, r: 1.15 * T };
-    const a = this.M.acts.find(q => { const [x, y, ww, h] = q.hit; return w.x > x * T && w.x < (x + ww) * T && w.y > y * T && w.y < (y + h) * T; }); if (a) return { k: 'act', a, x: a.x * T, y: a.y * T, r: a.r * T };
+    const a = this.M.acts.find(q => { if (q.hitf) return q.hitf(w); const [x, y, ww, h] = q.hit; return w.x > x * T && w.x < (x + ww) * T && w.y > y * T && w.y < (y + h) * T; }); if (a) return { k: 'act', a, x: a.x * T, y: a.y * T, r: a.r * T };
     const c = this.fieldCell(w); if (c) { if (this.todo(c.id)) return c; this.hint(this.need(c.id)); }
     return null;
   }
@@ -115,12 +115,15 @@ class World extends Phaser.Scene {
   addCell(c) { if (this.paintSet.has(c.id) || !this.todo(c.id)) return; this.paintSet.add(c.id); (this.queue = this.queue || []).push(c); if (!this.cmd || this.cmd.k !== 'cell') { this.cmd = this.queue.shift(); this.cmd.tries = 0; this.p.path = null; } }
   /* ---------- 每幀更新 ---------- */
   update(_, ms) {
-    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (UI.busy()) { this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
+    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
     if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
-    this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); this.marks(dt); if (!this.paintSet) this.cam();
+    this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam();
     this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); if (this.fog) this.see(); UI.mini(this); }
   }
+  /* 前後順序：越下面越前面。餐廳廚房裡的人要排在櫃台後面 */
+  dep(x, y) { return this.M.dep ? this.M.dep(x, y) : y; }
+  shd(o) { const d = this.dep(o.x, o.y); return d < -500 ? d - 1 : -500; }
   player(dt) {
     const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1);
     this.charge(dt);
@@ -134,9 +137,9 @@ class World extends Phaser.Scene {
     const nx = p.x + vx * dt, ny = p.y + vy * dt; if (!this.bad(nx, p.y) || this.bad(p.x, p.y)) p.x = nx; if (!this.bad(p.x, ny) || this.bad(p.x, p.y)) p.y = ny; p.x = clamp(p.x, 4, this.M.w * T - 4); p.y = clamp(p.y, 4, this.M.h * T - 4);
     const mv = Math.hypot(vx, vy) > 30; if (mv) { if (Math.abs(vx) > Math.abs(vy) * .9) { p.face = 2; p.flip = vx > 0; } else p.face = vy > 0 ? 0 : 1; p.w += dt * 9; } else p.w = 0;
     let fr = p.face * 4 + (mv ? Math.floor(p.w) % 4 : 0), fl = p.face === 2 && p.flip; if (p.act > 0 && p.fr && weapon().fr) { fr = 12 + p.fr[Math.min(2, Math.floor((1 - p.act / p.actT) * 3))]; fl = !p.flip; }
-    const bob = p.act > 0 && !p.fr ? Math.sin((1 - p.act / p.actT) * Math.PI) * 7 : 0; this.ps.setFrame(fr).setFlipX(fl).setPosition(p.x, p.y + 6 - bob).setDepth(p.y).setAlpha(p.inv > 0 && p.hurt > 0 && Math.floor(p.inv * 14) % 2 ? .45 : 1); if (p.hurt > 0) p.hurt -= dt; this.psh.setPosition(p.x, p.y + 2).setDepth(-500);
-    this.hold.forEach((k, i) => { if (!this.hs) this.hs = []; if (!this.hs[i]) this.hs[i] = this.add.image(0, 0, k); this.hs[i].setTexture(k).setScale(DEFS[k].s / DEFS[k].res * .95).setVisible(true).setPosition(p.x + (this.hold.length > 1 ? (i ? 22 : -22) : 0), p.y - 118).setDepth(p.y + 200); }); if (this.hs) for (let i = this.hold.length; i < this.hs.length; i++) this.hs[i].setVisible(false);
-    const e = this.M.exits.find(q => p.x > q.x * T && p.x < (q.x + q.w) * T && p.y > q.y * T && p.y < (q.y + q.h) * T); if (e) { if (this.sv) { p.y -= 12; p.path = null; } else if (e.to === 'ruins' && !(S.stat.king > 0)) { p.y = 1.2 * T + 10; p.path = null; this.follow = false; UI.toast('遺跡被暗影封住了，先打敗森林的野豬王吧', 1); } else this.go(e.to); }
+    const bob = p.act > 0 && !p.fr ? Math.sin((1 - p.act / p.actT) * Math.PI) * 7 : 0; this.ps.setFrame(fr).setFlipX(fl).setPosition(p.x, p.y + 6 - bob).setDepth(this.dep(p.x, p.y)).setAlpha(p.inv > 0 && p.hurt > 0 && Math.floor(p.inv * 14) % 2 ? .45 : 1); if (p.hurt > 0) p.hurt -= dt; this.psh.setPosition(p.x, p.y + 2).setDepth(this.shd(p));
+    this.hold.forEach((k, i) => { if (!this.hs) this.hs = []; if (!this.hs[i]) this.hs[i] = this.add.image(0, 0, k); this.hs[i].setTexture(k).setScale(DEFS[k].s / DEFS[k].res * .95).setVisible(true).setPosition(p.x + (this.hold.length > 1 ? (i ? 22 : -22) : 0), p.y - 118).setDepth(this.dep(p.x, p.y) + 200); }); if (this.hs) for (let i = this.hold.length; i < this.hs.length; i++) this.hs[i].setVisible(false);
+    const e = this.M.exits.find(q => p.x > q.x * T && p.x < (q.x + q.w) * T && p.y > q.y * T && p.y < (q.y + q.h) * T); if (e) { if (this.sv) { p.y -= 12; p.x -= 24; p.path = null; } else if (e.to === 'ruins' && !(S.stat.king > 0)) { p.y = 1.2 * T + 10; p.path = null; this.follow = false; UI.toast('遺跡被暗影封住了，先打敗森林的野豬王吧', 1); } else this.go(e.to); }
   }
   turn(x, y) { const p = this.p, dx = x - p.x, dy = y - p.y; if (Math.abs(dx) >= Math.abs(dy) * .7) { p.face = 2; p.flip = dx > 0; } else p.face = dy > 0 ? 0 : 1; return dx; }
   /* 走到目標旁邊，再做對應的事 */
@@ -318,13 +321,13 @@ class World extends Phaser.Scene {
     this.rt = (this.rt || 0) + dt; const n = wx === 'rain' ? 60 : 110, sl = wx === 'rain' ? 9 : 34, R = rng(7); g.lineStyle(2, 0xcfe4ff, wx === 'rain' ? .38 : .46); for (let i = 0; i < n; i++) { const s = .8 + R() * .5, y = (R() + this.rt * 1.5 * s) % 1, x = (R() + 1 - (sl / 100) * this.rt * s * 1.4 % 1) % 1; const X = v.x + x * v.width, Y = v.y + y * v.height; g.lineBetween(X, Y, X - sl * .7, Y + 30); }
   }
   /* ---------- 鏡頭與換圖 ---------- */
-  resize() { const c = this.cameras.main, w = c.width / GAME.dpr, h = c.height / GAME.dpr, tile = clamp(Math.min(w / 8.2, h / 11), 42, 78), M = this.M; let z = tile / T; if (M.indoor) z = Math.max(.5, Math.min(w / (M.w * T), (h - 150) / (M.h * T), 1.25)); c.setZoom(z * GAME.dpr); }
+  resize() { const c = this.cameras.main, w = c.width / GAME.dpr, h = c.height / GAME.dpr, tile = clamp(Math.min(w / 8.2, h / 11), 42, 78), M = this.M; let z = tile / T; if (M.indoor) z = clamp((h - 150) / (M.h * T), w > h ? .46 : .54, 1); c.setZoom(z * GAME.dpr); }
   cam(now) { const c = this.cameras.main, M = this.M, W = c.width / c.zoom, H = c.height / c.zoom, off = 24, tx = W >= M.w * T ? M.w * T / 2 : clamp(this.p.x, W / 2, M.w * T - W / 2), ty = H >= M.h * T ? M.h * T / 2 + (M.indoor ? 10 : 0) : clamp(this.p.y - 20, H / 2 - 40, M.h * T - H / 2 + 90 / c.zoom * GAME.dpr); if (now || !this.cx) { this.cx = tx; this.cy = ty; } else { this.cx += (tx - this.cx) * .14; this.cy += (ty - this.cy) * .14; } c.centerOn(this.cx, this.cy); }
   go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; const from = this.mapId; UI.boss(0); save(); SFX.roll(); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
   /* ---------- 餐廳營業：客人進門→帶位→點餐→下廚→出餐→送餐→結帳 ---------- */
   startService() {
     const sv = this.sv = { t: 120, T: 120, next: .4, guests: [], tix: [], stove: [null, null], crew: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null), rep: 0, wage: 0 }; S.opened = S.day; this.wantT = null;
-    let n = 0; for (const k in STAFF) if (S.staff[k]) { const D = STAFF[k], c = { id: k, D, l: S.staff[k], x: (D.role === 'cook' ? 3.4 : 5.3 + n * .9) * T, y: (D.role === 'cook' ? 4.75 : 6.6) * T, f: 0, w: 0, act: 0, wait: .4, job: null, t: null }; if (D.role === 'floor') n++; c.sh = this.add.image(c.x, c.y, 'shade_').setDepth(-500).setScale(.9); c.spr = this.add.sprite(c.x, c.y, 'w_' + k, 0).setScale(HV.npc).setOrigin(.5, .955); sv.crew.push(c); sv.wage += D.wage; }
+    let n = 0; for (const k in STAFF) if (S.staff[k]) { const D = STAFF[k], c = { id: k, D, l: S.staff[k], ...(D.role === 'cook' ? XY(1.7, 4.2) : XY(9.7 + n * .9, 7)), f: 0, w: 0, act: 0, wait: .4, job: null, t: null }; if (D.role === 'floor') n++; c.sh = this.add.image(c.x, c.y, 'shade_').setDepth(-500).setScale(.9); c.spr = this.add.sprite(c.x, c.y, 'w_' + k, 0).setScale(HV.npc).setOrigin(.5, .955); sv.crew.push(c); sv.wage += D.wage; }
     SFX.bell(); UI.toast(S.staff.ruby ? '開店囉！' : '開店囉！有點單就點爐子下廚，金色時再點一次會更美味', 1); UI.hot(); UI.svBar();
   }
   dishes() { return Object.keys(ITEMS).filter(k => isDish(k) && !S.off[k]); }
@@ -332,7 +335,7 @@ class World extends Phaser.Scene {
   avail() { return this.dishes().filter(k => has(k) || RECIPES.some(r => r.id === k && canMake(r))); }
   portions() { const v = { ...S.inv }, D = this.dishes(); let n = D.reduce((a, k) => a + (v[k] || 0), 0); for (const r of RECIPES) if (D.includes(r.id)) while (n < 30 && Object.keys(r.need).every(k => (v[k] || 0) >= r.need[k])) { Object.keys(r.need).forEach(k => { v[k] -= r.need[k]; }); n++; } return n; }
   /* 帶位 */
-  seatGuest(g) { const sv = this.sv, i = sv.seat.findIndex(s => !s); if (i < 0) return UI.toast('客滿了，等一桌空出來'); sv.seat[i] = g; g.seat = i; const tb = g.tb = this.M.tables[i]; g.sat.push(g.pt / g.pm); g.st = 'walk'; g.path = tb.x > 5 && i === 1 ? [[tb.sx, tb.sy]] : [[5.2, 6.7], [4.5, tb.sy], [tb.sx, tb.sy]]; SFX.ok(); }
+  seatGuest(g) { const sv = this.sv, fr = sv.seat.map((s, i) => s ? -1 : i).filter(i => i >= 0), i = fr.length ? pickOne(fr) : -1; if (i < 0) return UI.toast('客滿了，等一個位子空出來'); sv.seat[i] = g; g.seat = i; const tb = g.tb = this.M.tables[i]; g.sat.push(g.pt / g.pm); g.st = 'walk'; g.path = this.way(g.x, g.y, tb.ax, tb.ay).concat([[tb.x, tb.y]]); SFX.ok(); }
   /* 點餐：料理或食材在這時候就先保留 */
   takeOrder(g) { const L = this.avail(); if (!L.length) { UI.toast('食材賣完了，沒辦法點餐'); this.leave(g, 1); return; } const k = g.want = pickOne(L), t = { g, k, pre: has(k) > 0, st: 'new' }; if (t.pre) take(k); else payFor(RECIPES.find(r => r.id === k)); g.tk = t; g.sat.push(g.pt / g.pm); g.st = 'wait'; g.pt = g.pm = 50; this.sv.tix.push(t); SFX.pick(); UI.hot(); }
   /* 下廚：空爐子就煮下一張點單；進度變金色時再點一次＝完美 */
@@ -341,7 +344,7 @@ class World extends Phaser.Scene {
     const L = sv.tix.filter(t => t.st === 'new'), t = L.includes(this.wantT) ? this.wantT : L[0]; this.wantT = null; if (!t) return UI.toast(sv.tix.length ? '點單都在處理了' : '還沒有點單'); this.fire(t, i, null);
   }
   fire(t, i, c) { if (!c && !t.pre && !spend(2, 'cook')) return; if (!c) { this.p.face = 1; this.pose(.35); } this.sv.stove[i] = { t, e: 0, d: t.pre ? 1.4 : c ? 6 / (1 + .16 * (c.l - 1)) : 4.6, c }; t.st = 'cook'; SFX.dig(); UI.hot(); }
-  plate(i, perf) { const sv = this.sv, s = sv.stove[i], t = s.t; sv.stove[i] = null; if (s.ic) s.ic.destroy(); if (!t.pre) { count('cook'); exp('cook', perf ? 5 : 3); } t.st = 'pass'; t.perf = perf; if (perf) { SFX.win(); this.num((i ? 2.75 : 1.05) * T, 2.6 * T, '完美！', '#ffe27a'); } else SFX.ok(); if (!t.g) { give(t.k); sv.tix.splice(sv.tix.indexOf(t), 1); } UI.hot(); }
+  plate(i, perf) { const sv = this.sv, s = sv.stove[i], t = s.t; sv.stove[i] = null; if (s.ic) s.ic.destroy(); if (!t.pre) { count('cook'); exp('cook', perf ? 5 : 3); } t.st = 'pass'; t.perf = perf; if (perf) { SFX.win(); this.num(this.M.stove[i].bx, this.M.stove[i].by, '完美！', '#ffe27a'); } else SFX.ok(); if (!t.g) { give(t.k); sv.tix.splice(sv.tix.indexOf(t), 1); } UI.hot(); }
   /* 點櫃台：端起做好的料理，一次兩份 */
   pickup() { const L = this.sv.tix.filter(t => t.st === 'pass').sort((a, b) => a.g.pt - b.g.pt); if (this.hold.length >= 2) return UI.toast('兩手都滿了，先送出去吧'); if (!L.length) return UI.toast('還沒有做好的料理'); L.slice(0, 2 - this.hold.length).forEach(t => { t.st = 'hero'; this.hold.push(t.k); if (t.im) { t.im.destroy(); t.im = null; } }); SFX.pick(); UI.hot(); }
   pickTix(i) { const sv = this.sv, t = sv.tix[i]; if (!t) return; const go = a => { this.cmd = { k: 'act', a, x: a.x * T, y: a.y * T, r: a.r * T, tries: 0 }; this.p.path = null; }; if (t.st === 'new') { const s = sv.stove.findIndex(q => !q); if (s < 0) return UI.toast('兩個爐子都在忙'); this.wantT = t; go(this.M.acts[s]); } else if (t.st === 'cook') go(this.M.acts[sv.stove.findIndex(q => q && q.t === t)]); else if (t.st === 'pass') go(this.M.acts[2]); }
@@ -351,47 +354,51 @@ class World extends Phaser.Scene {
   }
   bring(g, t) {
     const sv = this.sv, own = g.tk; if (own !== t) { const o = t.g; own.g = o; if (o) o.tk = own; } g.tk = null; sv.tix.splice(sv.tix.indexOf(t), 1); if (t.im) { t.im.destroy(); t.im = null; } g.perf = t.perf; g.sat.push(g.pt / g.pm); g.st = 'eat'; g.t = 4; sv.ok++; sv.sold[g.want] = (sv.sold[g.want] || 0) + 1; if (VIL[g.v] && S.met[g.v]) love(g.v, 5);
-    g.food = this.add.image(g.tb.x * T, (g.tb.y - 1.02) * T, g.want).setScale(DEFS[g.want].s / DEFS[g.want].res * 1.1).setDepth(g.tb.y * T + 5); SFX.eat(); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .5); exp('social', 1); count('serve'); UI.hot(); UI.svBar();
+    g.food = this.add.image(g.tb.fx, g.tb.fy, g.want).setScale(DEFS[g.want].s / DEFS[g.want].res * .85).setDepth(g.tb.fd); SFX.eat(); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .5); exp('social', 1); count('serve'); UI.hot(); UI.svBar();
   }
-  pay(g) { const sv = this.sv, f = g.sat.reduce((a, b) => a + b, 0) / g.sat.length, m = Math.round(ITEMS[g.want].price * (1 + .06 * (starOf() - 1))), tip = Math.round(m * .5 * f * (g.perf ? 1.6 : 1)); sv.money += m; sv.tip += tip; sv.rep += g.perf ? 2 : 1; S.coin += m + tip; SFX.coin(); this.num(g.tb.x * T, (g.tb.y - 2) * T, '+' + (m + tip), '#ffe27a'); this.leave(g); UI.hud(); UI.svBar(); }
+  pay(g) { const sv = this.sv, f = g.sat.reduce((a, b) => a + b, 0) / g.sat.length, m = Math.round(ITEMS[g.want].price * (1 + .06 * (starOf() - 1))), tip = Math.round(m * .5 * f * (g.perf ? 1.6 : 1) * (1 + Math.min(60, charm()) / 100)); sv.money += m; sv.tip += tip; sv.rep += g.perf ? 2 : 1; S.coin += m + tip; SFX.coin(); this.num(g.tb.fx, g.tb.fy - 40, '+' + (m + tip), '#ffe27a'); this.leave(g); UI.hud(); UI.svBar(); }
   leave(o, bad) {
     const sv = this.sv, t = o.tk; if (o.ic) { o.ic.destroy(); o.ic = null; } if (o.food) { o.food.destroy(); o.food = null; } if (bad) { sv.miss++; sv.rep -= 2; SFX.no(); this.num(o.x, o.y - 120, '等太久了…', '#ffb0a0'); UI.svBar(); }
     if (t) { o.tk = null; t.g = null; if (t.st !== 'cook') { if (t.st === 'new' && !t.pre) { const q = RECIPES.find(z => z.id === t.k).need; for (const k in q) give(k, q[k]); } else give(t.k); if (t.st === 'hero') this.hold.splice(this.hold.indexOf(t.k), 1); if (t.im) t.im.destroy(); t.st = 'off'; sv.tix.splice(sv.tix.indexOf(t), 1); } UI.hot(); }
-    if (o.seat != null) sv.seat[o.seat] = null; const tb = o.tb; o.st = 'go'; o.path = !tb ? [[7.2, 3.5]] : o.seat === 1 ? [[7.2, 3.5]] : [[4.5, tb.sy], [5.2, 6.7], [7.2, 3.5]];
+    if (o.seat != null) sv.seat[o.seat] = null; const tb = o.tb; o.st = 'go'; const dr = XY(...DOOR), D = [dr.x / T, dr.y / T], ax = tb ? tb.ax : o.x / T, ay = tb ? tb.ay : o.y / T; o.path = [[ax, ay], ...this.way(ax * T, ay * T, ...D), D];
   }
-  bub(o) { return { x: o.x + (o.tb ? (o.tb.x > 5 ? -58 : 58) : 0), y: o.y - (o.tb ? 86 : 150) }; }
+  way(x, y, tx, ty) { return this.route(x, y, tx * T, ty * T).map(p => [p.x / T, p.y / T]); }
+  /* 需求泡泡；人在畫面外時貼在畫面邊緣，點泡泡一樣會走過去 */
+  bub(o) { const v = this.cameras.main.worldView, z = this.cameras.main.zoom / GAME.dpr, h = v.height * z; return { x: clamp(o.x, v.x + 46, v.right - 46), y: clamp(o.y - (o.tb ? 142 : 156), v.y + Math.min(140, h * .24) / z, v.bottom - Math.min(190, h * .42) / z) }; }
   bubble(o, k, f) { const g = this.bars, { x, y } = this.bub(o), sz = 30, bx = f < .25 ? rnd(-2, 2) : 0; g.fillStyle(0x4a2f1d, 1).fillRoundedRect(x - sz - 4, y - sz - 4, sz * 2 + 8, sz * 2 + 8, 13).fillStyle(0xfbf1d6, 1).fillRoundedRect(x - sz, y - sz, sz * 2, sz * 2, 10); this.bar(g, x, y + sz - 8, 46, f, f > .5 ? 0x5fa84a : f > .25 ? 0xe8a23a : 0xd8503f); const z = DEFS[k]; if (!o.ic) o.ic = this.add.image(0, 0, k).setDepth(80002); if (o.ick !== k) { o.ick = k; o.ic.setTexture(k); } o.ic.setScale(36 / Math.max(o.ic.width, o.ic.height)).setPosition(x + bx, y - 7); }
   service(dt) {
-    const sv = this.sv, g = this.bars; sv.t -= dt; sv.next -= dt; const line = [[7.2, 4.5], [6.1, 5], [8.1, 5.4]], q = sv.guests.filter(o => o.st === 'come' || o.st === 'queue'), pend = sv.guests.filter(o => ['come', 'queue', 'walk', 'menu', 'order'].includes(o.st)).length;
-    if (sv.next <= 0 && sv.t > 10 && q.length < 3 && this.portions() > pend) { const who = ['leon', 'liv', 'vera', 'ceres', 'dune', 'popo', 'g_1', 'g_2', 'g_3', 'g_4', 'g_5'].filter(v => v !== S.mate && !sv.guests.some(o => o.v === v) && v !== sv.lastV); if (who.length) { const v = pickOne(who), one = v === 'popo', sp = [0, 1, 2].find(i => !q.some(o => o.sp === i)), o = { v, one, sp, x: 7.2 * T, y: 3.5 * T, st: 'come', path: [line[sp]], sat: [], w: 0, f: 0, fl: false }; sv.lastV = v; const k = VIL[v] ? 'n_' + v : v; o.spr = one ? this.add.image(o.x, o.y, k).setScale(.42).setOrigin(.5, .985) : this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc).setOrigin(.5, .955); sv.guests.push(o); SFX.bell(); } sv.next = Math.max(3, rnd(6.2, 9) - (sv.crew.length - 1) * 1 - (S.tables - 4) * .6 - starOf() * .35); }
-    sv.stove.forEach((s, i) => { if (!s) return; s.e += dt; const f = Math.min(1, s.e / s.d), x = (i ? 2.75 : 1.05) * T, y = 2.05 * T, au = f >= .68 && !s.t.pre; g.fillStyle(0x4a2f1d, 1).fillRoundedRect(x - 36, y - 36, 72, 72, 13).fillStyle(au ? 0xffe9a0 : 0xfbf1d6, 1).fillRoundedRect(x - 32, y - 32, 64, 64, 10); this.bar(g, x, y + 22, 52, f, au ? 0xf1a92f : 0x5fa84a); if (!s.ic) s.ic = this.add.image(x, y - 7, s.t.k).setDepth(80002); s.ic.setScale(40 / Math.max(s.ic.width, s.ic.height) * (au ? 1 + Math.sin(s.e * 14) * .08 : 1)); if (Math.random() < .12) this.part('fx_puff', x + rnd(-14, 14), 3 * T, 0, -40, .6, .16); if (f >= 1) this.plate(i, 0); });
-    let n = 0; sv.tix.forEach(t => { if (t.st === 'pass') { const x = (.85 + (n % 4) * .72) * T, y = 5.02 * T; n++; if (!t.im) t.im = this.add.image(x, y, t.k).setDepth(6.15 * T + 2); t.im.setPosition(x, y).setScale(38 / Math.max(t.im.width, t.im.height)); } });
+    const sv = this.sv, g = this.bars; sv.t -= dt; sv.next -= dt; const line = [[14.7, 9.2], [13.6, 8.2], [13.6, 10.2]].map(a => { const p = XY(...a); return [p.x / T, p.y / T]; }), q = sv.guests.filter(o => o.st === 'come' || o.st === 'queue'), pend = sv.guests.filter(o => ['come', 'queue', 'walk', 'menu', 'order'].includes(o.st)).length;
+    if (sv.next <= 0 && sv.t > 10 && q.length < 3 && this.portions() > pend) { const who = ['leon', 'liv', 'vera', 'ceres', 'dune', 'popo', 'g_1', 'g_2', 'g_3', 'g_4', 'g_5'].filter(v => v !== S.mate && !sv.guests.some(o => o.v === v) && v !== sv.lastV); if (who.length) { const v = pickOne(who), one = v === 'popo', sp = [0, 1, 2].find(i => !q.some(o => o.sp === i)), o = { v, one, sp, ...XY(...DOOR), st: 'come', path: [line[sp]], sat: [], w: 0, f: 0, fl: false }; sv.lastV = v; const k = VIL[v] ? 'n_' + v : v; o.spr = one ? this.add.image(o.x, o.y, k).setScale(.42).setOrigin(.5, .985) : this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc).setOrigin(.5, .955); sv.guests.push(o); SFX.bell(); } sv.next = Math.max(2.8, rnd(6.2, 9) - (sv.crew.length - 1) * 1 - (Math.min(16, sv.seat.length) - 8) * .22 - starOf() * .35 - Math.min(60, charm()) * .02); }
+    sv.stove.forEach((s, i) => { if (!s) return; s.e += dt; const f = Math.min(1, s.e / s.d), { bx: x, by: y } = this.M.stove[i], au = f >= .68 && !s.t.pre; g.fillStyle(0x4a2f1d, 1).fillRoundedRect(x - 36, y - 36, 72, 72, 13).fillStyle(au ? 0xffe9a0 : 0xfbf1d6, 1).fillRoundedRect(x - 32, y - 32, 64, 64, 10); this.bar(g, x, y + 22, 52, f, au ? 0xf1a92f : 0x5fa84a); if (!s.ic) s.ic = this.add.image(x, y - 7, s.t.k).setDepth(80002); s.ic.setScale(40 / Math.max(s.ic.width, s.ic.height) * (au ? 1 + Math.sin(s.e * 14) * .08 : 1)); if (Math.random() < .12) this.part('fx_puff', x + rnd(-14, 14), y + 70, 0, -40, .6, .16); if (f >= 1) this.plate(i, 0); });
+    let n = 0; sv.tix.forEach(t => { if (t.st === 'pass') { const { x, y } = this.M.pass[n % 4]; n++; if (!t.im) t.im = this.add.image(x, y, t.k); t.im.setDepth(-1998).setPosition(x, y).setScale(38 / Math.max(t.im.width, t.im.height)); } });
     sv.guests = sv.guests.filter(o => {
-      if (['come', 'walk', 'go'].includes(o.st)) { const q = o.path[0], dx = q[0] * T - o.x, dy = q[1] * T - o.y, d = Math.hypot(dx, dy), v = 185 * dt; o.w += dt * 9; if (Math.abs(dx) > Math.abs(dy)) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } if (d <= v) { o.x = q[0] * T; o.y = q[1] * T; o.path.shift(); if (!o.path.length) { o.f = 0; o.fl = false; o.w = 0; if (o.st === 'go') { o.spr.destroy(); return false; } if (o.st === 'come') { o.st = 'queue'; o.pt = o.pm = 26; } else { o.st = 'menu'; o.t = 1.1; } } } else { o.x += dx / d * v; o.y += dy / d * v; } }
+      if (['come', 'walk', 'go'].includes(o.st)) { const q = o.path[0], dx = q[0] * T - o.x, dy = q[1] * T - o.y, d = Math.hypot(dx, dy), v = 205 * dt; o.w += dt * 9; if (Math.abs(dx) > Math.abs(dy)) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } if (d <= v) { o.x = q[0] * T; o.y = q[1] * T; o.path.shift(); if (!o.path.length) { o.f = 0; o.fl = false; o.w = 0; if (o.st === 'go') { o.spr.destroy(); return false; } if (o.st === 'come') { o.st = 'queue'; o.pt = o.pm = 26; } else { o.st = 'menu'; o.t = 1.1; o.f = o.tb.back ? 4 : 0; } } } else { o.x += dx / d * v; o.y += dy / d * v; } }
       else if (o.st === 'menu') { o.t -= dt; if (o.t <= 0) { o.st = 'order'; o.pt = o.pm = 26; SFX.ok(); } }
       else if (o.st === 'eat') { if (o.ic) { o.ic.destroy(); o.ic = null; } o.t -= dt; o.w += dt * 6; if (o.t <= 0) { o.st = 'pay'; o.pt = o.pm = 30; o.w = 0; o.food.destroy(); o.food = null; } }
       else { o.pt -= dt; this.bubble(o, { queue: 'b_seat', order: 'b_note', pay: 'fx_coin', wait: o.want }[o.st], Math.max(0, o.pt / o.pm)); if (o.pt <= 0) { if (o.st === 'pay') this.pay(o); else this.leave(o, 1); } }
       if (['walk', 'come', 'go', 'menu'].includes(o.st) && o.ic) { o.ic.destroy(); o.ic = null; }
-      if (!o.one) o.spr.setFrame(o.f + (['come', 'walk', 'go'].includes(o.st) ? Math.floor(o.w) % 4 : 0)).setFlipX(o.fl); o.spr.setPosition(o.x, o.y + 4 - (o.st === 'eat' ? Math.abs(Math.sin(o.w)) * 4 : 0)).setDepth(o.y); return true;
+      if (!o.one) o.spr.setFrame(o.f + (['come', 'walk', 'go'].includes(o.st) ? Math.floor(o.w) % 4 : 0)).setFlipX(o.fl); o.spr.setPosition(o.x, o.y + 4 - (o.st === 'eat' ? Math.abs(Math.sin(o.w)) * 4 : 0)).setDepth(o.y);
+      const sit = o.tb && ['menu', 'order', 'wait', 'eat', 'pay'].includes(o.st); if (sit) o.spr.setDepth(o.tb.dep); if (sit !== o.sit) { o.sit = sit; if (sit) o.spr.setCrop(0, 0, o.spr.width, o.spr.height * (o.one ? .84 : .82)); else o.spr.setCrop(); }   // 坐下時腳藏在椅子下
+      return true;
     });
     sv.crew.forEach(c => this.crewUp(c, dt)); UI.svTime(sv.t / sv.T); if (!sv.guests.length && (sv.t <= 0 || !this.portions())) this.endService();
   }
   /* 店員：自己找最急的事做 */
   crewUp(c, dt) {
-    const sv = this.sv, sp = 165 * (1 + .13 * (c.l - 1)), used = x => sv.crew.some(o => o !== c && o.job && (o.job.g === x || o.job.t === x)); let j = c.job, vx = 0, vy = 0; c.act -= dt; c.wait -= dt;
+    const sv = this.sv, sp = 205 * (1 + .13 * (c.l - 1)), used = x => sv.crew.some(o => o !== c && o.job && (o.job.g === x || o.job.t === x)); let j = c.job, vx = 0, vy = 0; c.act -= dt; c.wait -= dt;
     if (j && !{ queue: () => j.g.st === 'queue' && sv.seat.some(s => !s), order: () => j.g.st === 'order', pay: () => j.g.st === 'pay', pass: () => j.t.st === 'pass', bring: () => c.t === j.t && j.t.st === 'crew' && j.t.g, cook: () => j.t.st === 'new' && !sv.stove[j.i] }[j.a]()) { if (j.a === 'bring') c.t = null; c.job = j = null; }
     if (!j && c.wait <= 0) {
-      if (c.D.role === 'cook') { const i = sv.stove.findIndex((s, n) => !s), t = sv.tix.find(q => q.st === 'new' && q !== this.wantT); if (i >= 0 && t) j = { a: 'cook', t, i, x: (i ? 2.75 : 1.05) * T, y: 4.75 * T, r: 14 }; }
-      else { let b = 9; const see = (o, v) => { if (v < b) { b = v; j = o; } }; sv.tix.forEach(t => { if (t.st === 'pass' && !used(t)) see({ a: 'pass', t, x: Math.max(1.4 * T, Math.min(4 * T, c.x)), y: 6.6 * T, r: 24 }, t.g.pt / t.g.pm - .45); }); sv.guests.forEach(g => { if (used(g)) return; const f = g.pt / g.pm; if (g.st === 'pay' || g.st === 'order') see({ a: g.st, g, x: g.tb.x * T, y: (g.tb.y - .25) * T, r: 1.5 * T }, f - (g.st === 'pay' ? .1 : .05)); else if (g.st === 'queue' && sv.seat.some(s => !s)) see({ a: 'queue', g, x: g.x, y: g.y, r: 1.15 * T }, f); }); }
+      if (c.D.role === 'cook') { const i = sv.stove.findIndex((s, n) => !s), t = sv.tix.find(q => q.st === 'new' && q !== this.wantT); if (i >= 0 && t) j = { a: 'cook', t, i, x: this.M.stove[i].x, y: this.M.stove[i].y, r: 22 }; }
+      else { let b = 9; const see = (o, v) => { if (v < b) { b = v; j = o; } }; sv.tix.forEach(t => { if (t.st === 'pass' && !used(t)) see({ a: 'pass', t, ...XY(clamp(UV(c.x, c.y).u, 4.3, 7.4), 6.35), r: 40 }, t.g.pt / t.g.pm - .45); }); sv.guests.forEach(g => { if (used(g)) return; const f = g.pt / g.pm; if (g.st === 'pay' || g.st === 'order') see({ a: g.st, g, x: g.tb.x * T, y: g.tb.y * T, r: 1.35 * T }, f - (g.st === 'pay' ? .1 : .05)); else if (g.st === 'queue' && sv.seat.some(s => !s)) see({ a: 'queue', g, x: g.x, y: g.y, r: 1.15 * T }, f); }); }
       if (j) { c.job = j; c.path = null; j.n = 0; }
     }
     if (j) {
       const d = Math.hypot(j.x - c.x, j.y - c.y);
-      if (d <= j.r * 1.08) { if (!j.on) { j.on = 1; c.act = .4; c.w = 0; if (Math.abs(j.x - c.x) > Math.abs(j.y - c.y)) { c.f = 8; c.fl = j.x > c.x; } else c.f = j.y > c.y ? 0 : 4; } else if (c.act <= 0) { c.job = null; c.wait = .12; if (j.a === 'queue') this.seatGuest(j.g); else if (j.a === 'order') this.takeOrder(j.g); else if (j.a === 'pay') this.pay(j.g); else if (j.a === 'cook') this.fire(j.t, j.i, c); else if (j.a === 'pass') { j.t.st = 'crew'; c.t = j.t; const g = j.t.g; c.job = { a: 'bring', t: j.t, g, x: g.tb.x * T, y: (g.tb.y - .25) * T, r: 1.5 * T, n: 0 }; c.path = null; UI.hot(); } else if (j.a === 'bring') { const g = j.t.g; c.t = null; this.bring(g, j.t); } } }
+      if (d <= j.r * 1.08) { if (!j.on) { j.on = 1; c.act = .4; c.w = 0; if (Math.abs(j.x - c.x) > Math.abs(j.y - c.y)) { c.f = 8; c.fl = j.x > c.x; } else c.f = j.y > c.y ? 0 : 4; } else if (c.act <= 0) { c.job = null; c.wait = .12; if (j.a === 'queue') this.seatGuest(j.g); else if (j.a === 'order') this.takeOrder(j.g); else if (j.a === 'pay') this.pay(j.g); else if (j.a === 'cook') this.fire(j.t, j.i, c); else if (j.a === 'pass') { j.t.st = 'crew'; c.t = j.t; const g = j.t.g; c.job = { a: 'bring', t: j.t, g, x: g.tb.x * T, y: g.tb.y * T, r: 1.35 * T, n: 0 }; c.path = null; UI.hot(); } else if (j.a === 'bring') { const g = j.t.g; c.t = null; this.bring(g, j.t); } } }
       else { if (!c.path || !c.path.length) { if (j.n++ > 4) { c.x = j.x; c.y = j.y; } else c.path = this.route(c.x, c.y, j.x, j.y, j.r * .9); } const q = c.path && c.path[0]; if (q) { const a = q.x - c.x, b = q.y - c.y, e = Math.hypot(a, b); if (e < sp * dt + 1) { c.x = q.x; c.y = q.y; c.path.shift(); } else { vx = a / e * sp; vy = b / e * sp; c.x += vx * dt; c.y += vy * dt; } } }
     }
     const mv = Math.hypot(vx, vy) > 20; if (mv) { c.w += dt * 9; if (Math.abs(vx) > Math.abs(vy) * .9) { c.f = 8; c.fl = vx > 0; } else { c.f = vy > 0 ? 0 : 4; c.fl = false; } } else if (!j) { c.w = 0; c.f = c.D.role === 'cook' ? 4 : 0; c.fl = false; }
-    c.spr.setFrame(c.f + (mv ? Math.floor(c.w) % 4 : 0)).setFlipX(!!c.fl).setPosition(c.x, c.y + 4).setDepth(c.y); c.sh.setPosition(c.x, c.y); if (c.t) { const t = c.t; if (!t.im) t.im = this.add.image(0, 0, t.k); t.im.setScale(40 / Math.max(t.im.width, t.im.height)).setPosition(c.x, c.y - 116).setDepth(c.y + 200); }
+    c.spr.setFrame(c.f + (mv ? Math.floor(c.w) % 4 : 0)).setFlipX(!!c.fl).setPosition(c.x, c.y + 4).setDepth(this.dep(c.x, c.y)); c.sh.setPosition(c.x, c.y).setDepth(this.shd(c)); if (c.t) { const t = c.t; if (!t.im) t.im = this.add.image(0, 0, t.k); t.im.setScale(40 / Math.max(t.im.width, t.im.height)).setPosition(c.x, c.y - 116).setDepth(c.y + 200); }
   }
   endService() { const sv = this.sv; sv.tix.forEach(t => { give(t.k); if (t.im) t.im.destroy(); }); sv.stove.forEach(s => s && s.ic && s.ic.destroy()); sv.crew.forEach(c => { c.spr.destroy(); c.sh.destroy(); }); this.hold = []; this.sv = null; S.min = Math.min(S.min + 150, 23 * 60); const a = starOf(); S.rep = Math.max(0, (S.rep || 0) + sv.rep); sv.up = starOf() > a; S.coin = Math.max(0, S.coin - sv.wage); const tot = sv.money + sv.tip, rec = tot > (S.best || 0); if (rec) S.best = tot; exp('cook', 2); save(); UI.svBar(); UI.hot(); UI.hud(); UI.serviceEnd(sv, rec && tot > 0); }
 }
