@@ -44,6 +44,7 @@ const ITEMS = {
   it_moss: { name: '霜苔草', cat: '素材', sell: 20, hp: 12, from: '鈴霧苔鹿' }, it_fur: { name: '細毛皮', cat: '素材', sell: 28, from: '鈴霧苔鹿' }, it_spring: { name: '清泉水', cat: '素材', sell: 16, rp: 25, from: '鈴霧苔鹿' }, it_bellbit: { name: '銅鈴碎片', cat: '素材', sell: 120, from: '鈴霧苔鹿，很少見' }, it_talis: { name: '鈴路護符胚', cat: '素材', sell: 180, from: '鈴霧苔鹿，很少見' },
   it_rust: { name: '生鏽鐵片', cat: '素材', sell: 14, from: '鏽鐵甲蟲，鐵匠鋪可以拆成鐵礦石' }, it_rivet: { name: '舊鉚釘', cat: '素材', sell: 12, from: '鏽鐵甲蟲，鐵匠鋪可以拆成鐵礦石' }, it_shell: { name: '硬甲殼', cat: '素材', sell: 38, from: '鏽鐵甲蟲' }, it_gear: { name: '齒輪零件', cat: '素材', sell: 130, from: '鏽鐵甲蟲，很少見' }, it_slag: { name: '耐熱礦渣', cat: '素材', sell: 140, from: '鏽鐵甲蟲，很少見' },
   it_snowfur: { name: '雪白毛皮', cat: '素材', sell: 34, from: '冰晶雪鼬' }, it_icedust: { name: '冰晶粉', cat: '素材', sell: 24, from: '冰晶雪鼬' }, it_wildberry: { name: '野果', cat: '素材', sell: 18, hp: 10, rp: 12, from: '冰晶雪鼬' }, it_plume: { name: '寒霜尾羽', cat: '素材', sell: 160, from: '冰晶雪鼬，很少見' }, it_iceberry: { name: '發光冰果', cat: '素材', sell: 150, hp: 60, rp: 90, from: '冰晶雪鼬，很少見' },
+  it_homemap: { name: '回家地圖', cat: '道具', sell: 25, home: 1, from: '在外面用，馬上回到農場的家門口，用一次少一張' },
   it_snack: { name: '寵物零食', cat: '道具', sell: 12, from: '捕捉魔物用' },
   it_hay: { name: '牧草飼料', cat: '道具', sell: 3, feed: 1, from: '餵魔物，好感 +1' }, it_feed: { name: '優質飼料', cat: '道具', sell: 22, feed: 2, from: '餵魔物，好感 +2' }, it_mfeed: { name: '魔物飼料', cat: '道具', sell: 18, feed: 1, more: 1, from: '餵魔物，好感 +1，隔天產物變多' }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
@@ -161,7 +162,7 @@ const PETS = {
   sting: { go: '從遠處射針，有機會麻痺敵人', farm: '傳花粉，作物有機會多收 1 個' }, bell: { go: '撞退敵人，受傷時搖鈴幫你補 HP' }, spore: { go: '照亮暗處，撒孢子讓附近的敵人睡著' }, star: { go: '召喚幻影迷惑敵人，掉寶率提高 35%' },
   slow: { go: '黏住敵人，讓牠變慢' }, fang: { go: '三成機率打出會心一擊' }, dig: { go: '走在野外時會挖出松露、地下塊根、蘑菇或礦石' },
 };
-const GOODS = [...Object.keys(CROPS).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_snack', 30], ['it_hay', 8], ['it_feed', 45], ['it_mfeed', 40], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
+const GOODS = [...Object.keys(CROPS).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_homemap', 80], ['it_snack', 30], ['it_hay', 8], ['it_feed', 45], ['it_mfeed', 40], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
 const priceOf = g => g[1] || Math.ceil(CROPS[ITEMS[g[0]].seed].seed * fest('seed'));
 const QUESTS = [
   { t: '用鋤頭翻土，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },

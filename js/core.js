@@ -42,6 +42,12 @@ function spend(n, k) {
 }
 const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07 + (k === 'forge' ? fest('forge', 0) : 0), .25, .99);           // 製作成功率
 
+/* 回家地圖：從鎮上或野外直接回到家門口。人已經在農場（和農場的屋子裡）就不用 */
+const atHome = m => ['farm', 'home', 'shop', 'barn'].includes(m);
+function goHome() {
+  const W = WORLD, k = 'it_homemap'; if (!W || W.leaving || W.cine || !has(k)) return false; if (atHome(W.mapId)) { UI.toast('已經在農場了，不用打開地圖'); return false; }
+  take(k); W.p.inv = 9; W.cmd = null; W.p.path = null; SFX.magic(); W.ring(W.p.x, W.p.y, 1.8 * T, 0xffe89a); W.go('farm', 'home'); return true;
+}
 function eat(k) {
   const it = ITEMS[k]; if (!it || !(it.hp || it.rp) || !has(k)) return false;
   if (S.hp >= S.mhp && (!it.rp || S.rp >= S.mrp) && !it.buff) { UI.toast('HP 和 RP 都是滿的，先留著吧'); return false; }
