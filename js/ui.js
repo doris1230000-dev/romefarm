@@ -37,7 +37,7 @@ const UI = (() => {
     }
     c.drawImage(base, 0, 0);
     const dot = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x / T * k, y / T * k, r, 0, 7); c.fill(); }, vis = (x, y) => !W.fog || W.fog[(Math.floor(y / T) >> 1) * fw + (Math.floor(x / T) >> 1)] === '1';
-    if (!M.dungeon) { c.fillStyle = '#c4573d'; M.solid.forEach(([x, y, w, h]) => { if (w > 3) c.fillRect(x * k, y * k, w * k, h * k); }); W.npcs.forEach(o => dot(o.x, o.y, 2.6, NPC.mark(o.v) ? '#ffd84a' : '#fff')); } else { W.nodes.forEach(o => vis(o.x, o.y) && dot(o.x, o.y, 1.6, '#f3e08a')); W.mobs.forEach(m => m.st !== 'die' && vis(m.x, m.y) && dot(m.x, m.y, m.D.boss ? 5 : 2.4, '#e5533f')); }
+    if (!M.dungeon) { c.fillStyle = '#c4573d'; M.solid.forEach(([x, y, w, h]) => { if (w > 3) c.fillRect(x * k, y * k, w * k, h * k); }); W.npcs.forEach(o => dot(o.x, o.y, 2.6, NPC.mark(o.v) ? '#ffd84a' : '#fff')); } else { W.nodes.forEach(o => o.hp > 0 && vis(o.x, o.y) && dot(o.x, o.y, 1.6, '#f3e08a')); W.mobs.forEach(m => m.st !== 'die' && vis(m.x, m.y) && dot(m.x, m.y, m.D.boss ? 5 : 2.4, '#e5533f')); }
     dot(W.p.x, W.p.y, 4.2, '#fff'); dot(W.p.x, W.p.y, 3, '#3f6ea8');
   }
 
