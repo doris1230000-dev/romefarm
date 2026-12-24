@@ -15,7 +15,8 @@ class World extends Phaser.Scene {
     this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); this.cameras.main.setBackgroundColor(M.bg);
     Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, fish: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0 });
     this.grid(M);
-    M.props.forEach(([k, x, y, z]) => { const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
+    const hides = (k, x, y) => /蕨類|灌木/.test(k) && (M.nodes || []).some(n => Math.abs(n[1] - x) < 1.3 && y > n[2] && y - n[2] < 2);   // 別讓草叢擋住可採集的東西
+    M.props.forEach(([k, x, y, z]) => { if (hides(k, x, y)) return; const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
     M.acts.forEach(a => { if (a.name) this.tag(a.x * T, (a.ty || a.y + 1) * T, a.name).setDepth(this.M.indoor ? 79000 : -480); });
     this.glows = (M.glow || []).map(([x, y]) => this.add.image(x * T, y * T, 'fx_glow').setScale(1.3).setBlendMode('ADD').setDepth(90001).setAlpha(0));
     this.mark = this.add.graphics().setDepth(-700); this.warn = this.add.graphics().setDepth(-650); this.bars = this.add.graphics().setDepth(80001); this.wfx = this.add.graphics().setDepth(90002); this.dark = this.add.rectangle(0, 0, 10, 10, 0x141a44, 0).setOrigin(0).setDepth(90000);
