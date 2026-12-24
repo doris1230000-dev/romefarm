@@ -30,12 +30,12 @@ const giftText = g => Object.keys(g).map(k => itemName(k) + '×' + g[k]).join('�
 const lv = k => (S.sk[k] || { l: 1 }).l;
 function exp(k, n) {
   const o = S.sk[k] || (S.sk[k] = { l: 1, x: 0 }); if (o.l >= 20) return; o.x += n;
-  while (o.x >= expNeed(o.l) && o.l < 20) { o.x -= expNeed(o.l); o.l++; if (k === 'fight') { S.mhp += 6; S.hp += 6; } else { S.mrp += 2; S.rp += 2; } UI.toast(`${ABI[k].name}升到 ${o.l} 級！`, 1); SFX.win(); UI.hud(); }
+  while (o.x >= expNeed(o.l) && o.l < 20) { o.x -= expNeed(o.l); o.l++; if (k === 'fight') { S.mhp += 6; S.hp += 6; } else { S.mrp += 2; S.rp += 2; } UI.toast(`${ABI[k].name}升到 ${o.l} 級！`, 1); SFX.level(); UI.hud(); }
 }
 /* 行動耗 RP；RP 不夠時改扣 HP（雙倍）。回傳是否成功執行 */
 let warned = 0;
 function spend(n, k) {
-  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03)); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
+  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : 1)); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
   const lack = (n - S.rp) * 2; S.rp = 0; S.hp -= lack; UI.hud(); UI.flash(); if (S.hp <= 0) { S.hp = 0; WORLD.down('太勞累昏倒了'); return false; } return true;
 }
 const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07, .25, .99);           // 製作成功率
@@ -43,8 +43,8 @@ const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07, .25, .99);      
 function eat(k) {
   const it = ITEMS[k]; if (!it || !(it.hp || it.rp) || !has(k)) return false;
   if (S.hp >= S.mhp && (!it.rp || S.rp >= S.mrp) && !it.buff) { UI.toast('HP 和 RP 都是滿的，先留著吧'); return false; }
-  take(k); S.hp = Math.min(S.mhp, S.hp + (it.hp || 0)); S.rp = Math.min(S.mrp, S.rp + (it.rp || 0)); if (it.buff) S.buff = { k: it.buff, t: BUFFS[it.buff].t };
-  SFX.eat(); UI.hud(); UI.toast(`吃了${it.name}` + (it.hp ? `，HP +${it.hp}` : '') + (it.rp ? `，RP +${it.rp}` : '') + (it.buff ? `，${BUFFS[it.buff].name}` : '')); WORLD && WORLD.heal(); return true;
+  take(k); S.hp = Math.min(S.mhp, S.hp + (it.hp || 0)); S.rp = Math.min(S.mrp, S.rp + (it.rp || 0)); if (it.buff) S.buff = { k: it.buff, t: it.bt || BUFFS[it.buff].t };
+  const po = it.cat === '道具'; SFX[po ? 'drink' : 'eat'](); UI.hud(); UI.toast(`${po ? '喝了' : '吃了'}${it.name}` + (it.hp ? `，HP +${it.hp}` : '') + (it.rp ? `，RP +${it.rp}` : '') + (it.buff ? `，${BUFFS[it.buff].name}` : '')); WORLD && WORLD.heal(); return true;
 }
 const buffed = k => S.buff && S.buff.k === k;
 const weapon = () => GEAR[S.w] || FIST;
@@ -82,13 +82,3 @@ function nextDay(faint) {
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }
-
-/* ---------- 音效（即時合成，不需音檔） ---------- */
-const SFX = (() => {
-  let ac = null; const on = () => S && S.sound;
-  const ctx = () => { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); } if (ac.state === 'suspended') ac.resume().catch(() => {}); return ac; };
-  function tone(f0, f1, d, type = 'square', v = .05, at = 0) { if (!on()) return; const a = ctx(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02); }
-  function noise(d, v = .05, f = 1200) { if (!on()) return; const a = ctx(); if (!a) return; const n = a.sampleRate * d, b = a.createBuffer(1, n, a.sampleRate), q = b.getChannelData(0); for (let i = 0; i < n; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = a.createBufferSource(), l = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; l.type = 'bandpass'; l.frequency.value = f; g.gain.value = v; s.connect(l).connect(g).connect(a.destination); s.start(); }
-  const seq = (ns, st, type, v) => ns.forEach((n, i) => tone(n, n, st * 1.6, type, v, i * st));
-  return { unlock: ctx, swing: () => noise(.12, .09, 1800), hit: () => { tone(320, 90, .1, 'square', .06); noise(.07, .1, 700); }, hurt: () => tone(260, 70, .22, 'sawtooth', .06), pop: () => tone(300, 900, .12, 'sine', .09), dig: () => noise(.13, .16, 420), water: () => { noise(.22, .1, 2600); tone(900, 1500, .14, 'sine', .025); }, pick: () => tone(700, 1200, .09, 'triangle', .08), coin: () => seq([988, 1319], .07, 'square', .035), eat: () => seq([500, 620, 780], .06, 'triangle', .07), no: () => tone(200, 150, .14, 'square', .035), ok: () => seq([660, 880], .06, 'triangle', .07), win: () => seq([523, 659, 784, 1047], .09, 'triangle', .08), roll: () => noise(.16, .06, 900), boom: () => { tone(120, 35, .35, 'sawtooth', .1); noise(.3, .16, 260); }, bell: () => seq([1319, 1047], .12, 'sine', .07), magic: () => seq([700, 930, 1240], .05, 'sine', .07), arrow: () => { noise(.08, .08, 3000); tone(900, 400, .08, 'triangle', .04); }, step: () => tone(520, 600, .04, 'sine', .03), bite: () => seq([1400, 1800, 1400], .05, 'square', .05), love: () => seq([659, 784, 988, 1319], .13, 'sine', .08) };
-})();

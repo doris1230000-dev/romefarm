@@ -39,7 +39,7 @@ const DOOR = [17, 9.2];
 
 MAPS.shop = {
   name: '餐廳', w: 27, h: 17.5, cs: 16, bg: '#2f2019', indoor: 1, room: 1, solid: [], props: [], tables: [], wall: () => false,
-  start: { x: XY(14.3, 9.2).x / T, y: XY(14.3, 9.2).y / T }, exits: [{ x: 1200 / T, y: 890 / T, w: 4, h: 3, to: 'town' }], from: {},
+  start: { x: XY(14.3, 9.2).x / T, y: XY(14.3, 9.2).y / T }, exits: [{ x: 1200 / T, y: 890 / T, w: 4, h: 3, to: 'farm' }], from: {},
  
   dep(x, y) { const { u, v } = UV(x, y); return u < 8.25 && v < 5.42 ? y - 3000 : y; },
   blocked(x, y) {
@@ -104,13 +104,13 @@ Object.assign(World.prototype, {
   edDown(sx, sy) {
     const E = this.ed, w = this.toWorld(sx, sy); let b = null; const on = o => { if (o.D.t === 'rug') { const { u, v } = UV(w.x, w.y), [a, c] = foot(o.f); return u > o.f.u && u < o.f.u + a && v > o.f.v && v < o.f.v + c; } const i = o.ims[0], q = this.textures.get(i.texture.key).getSourceImage(), x = (w.x - i.x) / i.scaleX + i.originX * q.width, y = (w.y - i.y) / i.scaleY + q.height; if (x < -6 || y < -6 || x > q.width + 6 || y > q.height + 6) return false; const c = q.getContext('2d'), d = c.getImageData(clamp(Math.round(x), 4, q.width - 5) - 4, clamp(Math.round(y), 4, q.height - 5) - 4, 9, 9).data; for (let k = 3; k < d.length; k += 4) if (d[k] > 60) return true; return false; };
     [...this.fs].sort((p, q) => q.ims[0].depth - p.ims[0].depth).forEach(o => { if (!b && on(o)) b = o; }); if (E.sel) { const o = this.fs.find(q => q.f === E.sel); if (o && on(o)) b = o; }
-    if (b) { const p = UV(w.x, w.y); E.sel = b.f; E.g = { u: p.u - b.f.u, v: p.v - b.f.v, u0: b.f.u, v0: b.f.v, ok: true, kids: b.D.g === 'table' ? this.fs.filter(o => o.tb === b.f).map(o => ({ f: o.f, u: o.f.u, v: o.f.v })) : [] }; SFX.pick(); } else { E.pan = { sx, sy, cx: E.cx, cy: E.cy }; E.sel = null; } UI.edit();
+    if (b) { const p = UV(w.x, w.y); E.sel = b.f; E.g = { u: p.u - b.f.u, v: p.v - b.f.v, u0: b.f.u, v0: b.f.v, ok: true, kids: b.D.g === 'table' ? this.fs.filter(o => o.tb === b.f).map(o => ({ f: o.f, u: o.f.u, v: o.f.v })) : [] }; SFX.lift(); } else { E.pan = { sx, sy, cx: E.cx, cy: E.cy }; E.sel = null; } UI.edit();
   },
   edMove(sx, sy) {
     const E = this.ed; if (E.pan) { const z = this.cameras.main.zoom / GAME.dpr; E.cx = E.pan.cx - (sx - E.pan.sx) / z; E.cy = E.pan.cy - (sy - E.pan.sy) / z; return; } if (!E.g) return; E.at = { sx, sy };
     const w = this.toWorld(sx, sy), p = UV(w.x, w.y), f = E.sel, [a, b] = foot(f), u = clamp(Math.round(p.u - E.g.u), 0, 15 - a), v = clamp(Math.round(p.v - E.g.v), 0, 15 - b); if (u === f.u && v === f.v) return; f.u = u; f.v = v; const G = [f, ...E.g.kids.map(k => k.f)]; E.g.kids.forEach(k => { k.f.u = k.u + u - E.g.u0; k.f.v = k.v + v - E.g.v0; }); E.g.ok = G.every(o => this.fits(o, o.u, o.v, G)); this.room();
   },
-  edUp() { const E = this.ed, g = E.g; E.pan = E.g = E.at = null; if (!g || !E.sel) return; if (!g.ok) { E.sel.u = g.u0; E.sel.v = g.v0; g.kids.forEach(k => { k.f.u = k.u; k.f.v = k.v; }); SFX.no(); UI.toast('這裡放不下'); this.room(); } else if (E.sel.u !== g.u0 || E.sel.v !== g.v0) { SFX.step(); save(); } UI.edit(); },
+  edUp() { const E = this.ed, g = E.g; E.pan = E.g = E.at = null; if (!g || !E.sel) return; if (!g.ok) { E.sel.u = g.u0; E.sel.v = g.v0; g.kids.forEach(k => { k.f.u = k.u; k.f.v = k.v; }); SFX.no(); UI.toast('這裡放不下'); this.room(); } else if (E.sel.u !== g.u0 || E.sel.v !== g.v0) { SFX.put(); save(); } UI.edit(); },
   /* 離 (cu, cv) 最近、放得下的格子 */
   spot(f, cu, cv, m = 1e9) { const [w, h] = foot(f), L = []; for (let u = 0; u <= 15 - w; u++) for (let v = 0; v <= 15 - h; v++) { const d = Math.hypot(u + w / 2 - cu, v + h / 2 - cv); if (d < m && this.fits(f, u, v)) L.push([d, u, v]); } L.sort((a, b) => a[0] - b[0]); return L.length ? (FURN[f.k].t === 'rug' ? L[0] : L.slice(0, 40).find(c => this.clear(f, c[1], c[2])) || L[0]).slice(1) : null; },
   /* 擺在這裡會不會堵住廚房或讓別的座位走不到 */
@@ -120,10 +120,10 @@ Object.assign(World.prototype, {
   edAdd(k) {
     const E = this.ed, D = FURN[k]; if (!S.furn[k]) return; if (D.g === 'table' && S.room.filter(f => FURN[f.k].g === 'table').length >= MAX_TABLE) { SFX.no(); return UI.toast(`最多擺 ${MAX_TABLE} 張桌子`); }
     const c = UV(this.cx, this.cy), f = { k, u: 0, v: 0 }, [w, h] = foot(f), b = (D.g === 'chair' && this.byTable(f, c)) || this.spot(f, c.u, c.v);
-    if (!b) { SFX.no(); return UI.toast('沒有空位了，先收起一些東西'); } [f.u, f.v] = b; if (!--S.furn[k]) delete S.furn[k]; SFX.step(); S.room.push(f); E.sel = f; const p = XY(f.u + w / 2, f.v + h / 2); E.cx += (p.x - E.cx) * .6; E.cy += (p.y - E.cy) * .6; this.room(); save(); UI.hud(); UI.edit();
+    if (!b) { SFX.no(); return UI.toast('沒有空位了，先收起一些東西'); } [f.u, f.v] = b; if (!--S.furn[k]) delete S.furn[k]; SFX.put(); S.room.push(f); E.sel = f; const p = XY(f.u + w / 2, f.v + h / 2); E.cx += (p.x - E.cx) * .6; E.cy += (p.y - E.cy) * .6; this.room(); save(); UI.hud(); UI.edit();
   },
-  edTurn() { const f = this.ed.sel; if (!f) return; const o = f.f, [a, c] = foot(f); f.f = o ? 0 : 1; const b = this.spot(f, f.u + a / 2, f.v + c / 2, 4); if (!b) { f.f = o; SFX.no(); return UI.toast('轉向的空間不夠'); } [f.u, f.v] = b; SFX.step(); this.room(); save(); },
-  edStore() { const f = this.ed.sel; if (!f) return; S.room.splice(S.room.indexOf(f), 1); S.furn[f.k] = (S.furn[f.k] || 0) + 1; this.ed.sel = null; SFX.pick(); this.room(); save(); UI.edit(); },
+  edTurn() { const f = this.ed.sel; if (!f) return; const o = f.f, [a, c] = foot(f); f.f = o ? 0 : 1; const b = this.spot(f, f.u + a / 2, f.v + c / 2, 4); if (!b) { f.f = o; SFX.no(); return UI.toast('轉向的空間不夠'); } [f.u, f.v] = b; SFX.turn(); this.room(); save(); },
+  edStore() { const f = this.ed.sel; if (!f) return; S.room.splice(S.room.indexOf(f), 1); S.furn[f.k] = (S.furn[f.k] || 0) + 1; this.ed.sel = null; SFX.lift(); this.room(); save(); UI.edit(); },
   edUpd(dt) {
     const E = this.ed, g = this.mark, z = this.cameras.main, W = z.width / z.zoom, H = z.height / z.zoom; if (E.at) { const m = 40, w = z.width / GAME.dpr, h = z.height / GAME.dpr - $('#edbar').offsetHeight, v = 420 * dt; let mv = 0; if (E.at.sx < m) { E.cx -= v; mv = 1; } if (E.at.sx > w - m) { E.cx += v; mv = 1; } if (E.at.sy < m) { E.cy -= v; mv = 1; } if (E.at.sy > h - m) { E.cy += v; mv = 1; } if (mv) this.edMove(E.at.sx, E.at.sy); }
     const lim = (c, a, m) => a >= m ? clamp(c, m / 2 - 90, m / 2 + 130) : clamp(c, a / 2 - 60, m - a / 2 + 60); E.cx = lim(E.cx, W, this.M.w * T); E.cy = clamp(E.cy, Math.min(420, H / 2 - 60), Math.max(860, this.M.h * T - H / 2 + 180)); this.cx = E.cx; this.cy = E.cy; z.centerOn(this.cx, this.cy);

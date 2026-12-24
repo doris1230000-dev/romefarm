@@ -24,8 +24,12 @@ const ITEMS = {
   dish_salad: { name: '田園沙拉', cat: '料理', price: 75, hp: 42, rp: 34, buff: 'atk' },
   dish_tomatoegg: { name: '番茄炒蛋', cat: '料理', price: 80, hp: 50, rp: 45 },
   dish_soup: { name: '蘑菇濃湯', cat: '料理', price: 90, hp: 45, rp: 40, buff: 'def' },
+  dish_skewer: { name: '烤蘑菇串', cat: '料理', price: 60, hp: 32, rp: 26 },
+  dish_mushegg: { name: '蘑菇炒蛋', cat: '料理', price: 78, hp: 48, rp: 40 },
+  dish_stew: { name: '番茄蘑菇燉鍋', cat: '料理', price: 118, hp: 65, rp: 55, buff: 'atk' },
   dish_pancake: { name: '藍莓鬆餅', cat: '料理', price: 135, hp: 70, rp: 70, buff: 'spd' },
-  it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_snack: { name: '寵物零食', cat: '道具', sell: 12 }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
+  it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_pow: { name: '力量藥水', cat: '道具', sell: 45, hp: 30, buff: 'atk', bt: 180 }, it_grd: { name: '守護藥水', cat: '道具', sell: 45, hp: 30, buff: 'def', bt: 180 }, it_win: { name: '疾風藥水', cat: '道具', sell: 40, hp: 30, buff: 'spd', bt: 180 }, it_elx: { name: '萬能藥水', cat: '道具', sell: 80, hp: 150, rp: 100 },
+  it_snack: { name: '寵物零食', cat: '道具', sell: 12 }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
 Object.keys(CROPS).forEach(k => { ITEMS['seed_' + k] = { name: CROPS[k].name + '種子', cat: '種子', seed: k, sell: Math.floor(CROPS[k].seed / 2) }; });
 const isDish = k => ITEMS[k].cat === '料理', sellOf = k => ITEMS[k].sell == null ? Math.round(ITEMS[k].price * .6) : ITEMS[k].cat === '作物' ? Math.round(ITEMS[k].sell * (1 + (cropLv(k.slice(3)) - 1) * .15)) : ITEMS[k].sell;
@@ -37,11 +41,21 @@ const toolUp = t => S.tl[t] >= 3 ? null : { need: S.tl[t] === 1 ? { it_ore: 3, i
 const BUFFS = { atk: { name: '攻擊 +30%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 } };
 const RECIPES = [
   { id: 'dish_bakedpotato', need: { it_potato: 1 }, lv: 0 },
+  { id: 'dish_skewer', need: { it_mushroom: 2 }, lv: 0 },
   { id: 'dish_salad', need: { it_cucumber: 1, it_tomato: 1 }, lv: 1 },
   { id: 'dish_tomatoegg', need: { it_tomato: 1, it_egg: 1 }, lv: 1 },
+  { id: 'dish_mushegg', need: { it_mushroom: 1, it_egg: 1 }, lv: 1 },
   { id: 'dish_soup', need: { it_mushroom: 2, it_wheat: 1 }, lv: 2 },
+  { id: 'dish_stew', need: { it_mushroom: 2, it_tomato: 1 }, lv: 2 },
   { id: 'dish_pancake', need: { it_wheat: 1, it_egg: 1, it_berry: 1 }, lv: 3 },
   { id: 'it_snack', need: { it_potato: 1, it_wheat: 1 }, lv: 1, n: 2 },
+  /* 藥水：在鎮上的魔法屋或農場爐灶調製 */
+  { id: 'it_red', need: { it_herb: 2, it_gel: 1 }, lv: 0, brew: 1 },
+  { id: 'it_blue', need: { it_herb: 1, it_gel: 2 }, lv: 0, brew: 1 },
+  { id: 'it_pow', need: { it_tusk: 1, it_herb: 1 }, lv: 1, brew: 1 },
+  { id: 'it_grd', need: { it_ore: 1, it_gel: 1, it_herb: 1 }, lv: 1, brew: 1 },
+  { id: 'it_win', need: { it_tail: 1, it_herb: 1 }, lv: 1, brew: 1 },
+  { id: 'it_elx', need: { it_herb: 3, it_mushroom: 2, it_gel: 2 }, lv: 3, brew: 1 },
 ];
 /* 武器決定主角的造型、攻擊方式與兩個招式 */
 const GEAR = {
@@ -49,6 +63,14 @@ const GEAR = {
   gear_bow: { name: '獵弓', look: 'bow', job: '弓箭手', atk: 7, reach: 4.6, cd: .62, kb: 120, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '遠距離射擊', need: { it_wood: 6, it_tail: 3 }, coin: 150 },
   gear_staff: { name: '星辰法杖', look: 'staff', job: '法師', atk: 8, reach: 4.2, cd: .8, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt'], desc: '冰彈會讓怪變慢', need: { it_wood: 4, it_gel: 5 }, coin: 200 },
   gear_mace: { name: '聖光權杖', look: 'mace', job: '服事', atk: 8, reach: 1.25, cd: .56, kb: 240, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '能打也能補血', need: { it_ore: 5, it_tusk: 2 }, coin: 180 },
+  gear_fang: { name: '獠牙劍', look: 'sword', job: '劍士', atk: 14, reach: 1.35, cd: .5, kb: 280, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '野豬牙磨成的利劍', need: { it_tusk: 6, it_ore: 4, it_tail: 2 }, coin: 400 },
+  gear_wolf: { name: '狼牙弓', look: 'bow', job: '弓箭手', atk: 11, reach: 5, cd: .56, kb: 130, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '射得更遠更快', need: { it_tail: 8, it_wood: 6, it_tusk: 2 }, coin: 400 },
+  gear_gel: { name: '凝膠法杖', look: 'staff', job: '法師', atk: 12.5, reach: 4.4, cd: .76, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt'], desc: '冰彈會讓怪變慢', need: { it_gel: 10, it_herb: 4, it_ore: 3 }, coin: 400 },
+  gear_herb: { name: '百草權杖', look: 'mace', job: '服事', atk: 12.5, reach: 1.35, cd: .54, kb: 250, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '能打也能補血', need: { it_herb: 8, it_ore: 5, it_gel: 4 }, coin: 400 },
+  gear_tusk: { name: '獠牙盾', def: .38, desc: '受到的傷害減少 38%', need: { it_tusk: 5, it_ore: 5 }, coin: 350 },
+  gear_cloak: { name: '狼毛披風', acc: 1, desc: '跑速加快 12%', need: { it_tail: 6 }, coin: 220 },
+  gear_charm: { name: '凝膠護符', acc: 1, desc: '做任何事少耗 15% RP', need: { it_gel: 8, it_ore: 2 }, coin: 220 },
+  gear_sachet: { name: '藥草香囊', acc: 1, desc: 'HP 會慢慢恢復', need: { it_herb: 6, it_mushroom: 3 }, coin: 220 },
   gear_shield: { name: '木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
 };
 const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
@@ -56,18 +78,21 @@ const SKILLS = {
   sk_slash: { name: '強力斬', rp: 8, cd: 3 }, sk_rush: { name: '衝鋒', rp: 10, cd: 5 }, sk_double: { name: '二連矢', rp: 8, cd: 3 }, sk_rain: { name: '箭雨', rp: 15, cd: 7 },
   sk_fire: { name: '火球術', rp: 10, cd: 3 }, sk_bolt: { name: '雷暴術', rp: 18, cd: 8 }, sk_heal: { name: '治癒術', rp: 14, cd: 5 }, sk_holy: { name: '聖光彈', rp: 9, cd: 3 },
 };
+const guard = () => S.s ? GEAR[S.s].def : 0;
 /* 餐廳：員工、桌子、星級 */
 const STAFF = {
   mia: { name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
   noa: { name: '諾亞', job: '服務生', role: 'floor', hire: 400, wage: 40, desc: '第二位服務生，客人多時快很多' },
+  erin: { name: '艾琳', job: '服務生', role: 'floor', hire: 900, wage: 50, desc: '雙胞胎姊姊，桌子變多時請她來幫忙' },
+  emma: { name: '艾瑪', job: '服務生', role: 'floor', hire: 1200, wage: 50, desc: '雙胞胎妹妹，坐滿客人也不會亂' },
   ruby: { name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
 };
 const STARS = [0, 12, 35, 70, 120], starOf = () => STARS.filter(n => (S.rep || 0) >= n).length, trainCost = l => 120 * l;
-const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, craft: 6, gather: 2, school: 6 };
+const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, brew: 4, craft: 6, gather: 2, school: 6 };
 /* 能力：體技省 RP、頭腦提高製作成功率、特殊系影響交流與收服 */
 const ABI = {
   farm: { name: '農耕', g: '體技' }, fight: { name: '戰鬥', g: '體技' }, gather: { name: '採集', g: '體技' },
-  cook: { name: '料理', g: '頭腦' }, forge: { name: '鍛造', g: '頭腦' },
+  cook: { name: '料理', g: '頭腦' }, brew: { name: '調藥', g: '頭腦' }, forge: { name: '鍛造', g: '頭腦' },
   social: { name: '交際', g: '特殊系' }, tame: { name: '訓獸', g: '特殊系' },
 };
 const ABG = { 體技: '等級越高，消耗的 RP 越少', 頭腦: '等級越高，製作越容易成功', 特殊系: '等級越高，好感與收服率越好' };
@@ -91,7 +116,7 @@ const QUESTS = [
   { t: '從農場北邊進森林，打倒 3 隻怪', k: 'kill', n: 3, gift: { coin: 60 } },
   { t: '在農場爐灶做 1 道料理', k: 'cook', n: 1, gift: { it_egg: 2 } },
   { t: '看小鎮告示板，完成 1 件委託', k: 'req', n: 1, gift: { seed_tomato: 3 } },
-  { t: '17:00 後到餐廳開店，送出 3 道料理', k: 'serve', n: 3, gift: { coin: 80 } },
+  { t: '17:00 後到農場的餐廳開店，送出 3 道料理', k: 'serve', n: 3, gift: { coin: 80 } },
   { t: '用寵物零食收服 1 隻魔物', k: 'tame', n: 1, gift: { it_snack: 2 } },
   { t: '白天到學校上 1 堂課', k: 'class', n: 1, gift: { it_blue: 2 } },
   { t: '找鐵匠杜恩打造 1 件裝備', k: 'craft', n: 1, gift: { seed_berry: 3 } },
@@ -99,6 +124,6 @@ const QUESTS = [
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
 const newSave = () => ({
-  v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
+  v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 10 }, plots: {}, own: [], w: null, s: null, a: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
   sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {},
 });

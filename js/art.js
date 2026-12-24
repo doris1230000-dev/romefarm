@@ -105,6 +105,7 @@ I('it_ring', c => { c.lineWidth = 19; c.strokeStyle = INK; c.stroke(mk(el(48, 60
 I('dish_salad', c => { plate(c); [[34, 50], [50, 44], [64, 52], [44, 58], [58, 62]].forEach(([x, y], i) => { sh(c, el(x, y, 12, 10), '#4f9a3a', { lw: 4 }); sh(c, el(x, y, 9, 7.5), '#d3ecab', { lw: 0 }); sh(c, [el(x - 3, y, 1.4), el(x + 3, y - 1, 1.4), el(x, y + 3, 1.4)], '#9cc76c', { lw: 0 }); }); [[40, 40], [66, 42], [32, 60]].forEach(([x, y]) => sh(c, el(x, y, 8, 7), '#e2503c', { lw: 4, hi: ['#ffb09a', el(x - 2, y - 2, 2.4, 1.8)] })); });
 /* 烹飪與鍛造畫面用的大圖、葉子裝飾 */
 def('cook_pan', 200, 200, 1, c => { sh(c, poly([[128, 92], [180, 22], [194, 34], [150, 108]]), '#5b616b', { lw: 7, hi: ['#8b93a0', poly([[136, 90], [180, 30], [184, 33], [141, 95]])] }); sh(c, el(184, 30, 4, 4), '#22252b', { lw: 0 }); sh(c, el(92, 134, 80, 50), '#3b4049', { lw: 7 }); sh(c, el(92, 124, 80, 47), '#8b93a0', { lw: 5 }); sh(c, el(92, 126, 70, 39), '#4b515c', { lw: 0 }); sh(c, el(92, 131, 62, 32), '#5d6470', { lw: 0 }); });
+def('cook_pot', 200, 200, 1, c => { sh(c, el(100, 172, 62, 14), 'rgba(0,0,0,.25)', { lw: 0 }); [[52, 158], [148, 158]].forEach(([x, y]) => sh(c, rr(x - 8, y, 16, 22, 5), '#33363f', { lw: 6 })); sh(c, cv([[24, 92], [30, 150], [72, 178], [128, 178], [170, 150], [176, 92], [140, 78], [60, 78]]), '#4d525e', { lw: 7, sh: ['#3a3e49', el(130, 150, 60, 50)] }); sh(c, el(100, 88, 78, 22), '#6b7180', { lw: 7 }); sh(c, el(100, 88, 64, 15), '#8b5fc9', { lw: 0 }); sh(c, el(82, 85, 26, 6), '#b48ae6', { lw: 0 }); [[70, 84, 8], [120, 90, 10], [134, 80, 6]].forEach(([x, y, r]) => sh(c, el(x, y, r), '#d3b4f5', { lw: 3 })); });
 def('cook_anvil', 200, 200, 1, c => { sh(c, rr(52, 150, 96, 36, 6), '#7a4d2b', { lw: 7 }); sh(c, poly([[70, 152], [80, 118], [122, 118], [134, 152]]), '#59616d', { lw: 7 }); sh(c, poly([[14, 84], [56, 78], [172, 78], [172, 112], [126, 122], [74, 122], [48, 104]]), '#7d8794', { lw: 7, hi: ['#b8c2ce', poly([[30, 86], [58, 82], [166, 82], [166, 90], [56, 90]])] }); });
 def('b_seat', 64, 64, .8, c => { sh(c, rr(14, 6, 26, 32, 6), '#b9743f', { lw: 5 }); sh(c, rr(12, 34, 40, 11, 4), '#d99a5c', { lw: 5 }); [16, 44].forEach(x => sh(c, rr(x, 44, 6, 15, 2), '#8a4f27', { lw: 4 })); });
 def('b_note', 64, 64, .8, c => { sh(c, rr(12, 6, 36, 50, 5), '#fffaf0', { lw: 5 }); sh(c, rr(12, 6, 36, 10, 4), '#d8503f', { lw: 4 }); [25, 34, 43].forEach(y => ln(c, [[19, y], [41, y]], '#a98a68', 3)); ln(c, [[34, 52], [56, 26]], INK, 9); ln(c, [[34, 52], [56, 26]], '#f0b13c', 5); });
@@ -206,18 +207,6 @@ const SHEET = {}, TILE = {};     // 人物怪物動畫圖、地圖磚塊
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 function cut(img, r, k = 1) { const c = canvas(r[2] * k, r[3] * k), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, r[0], r[1], r[2], r[3], 0, 0, c.width, c.height); return c; }
-/* 換髮色、衣服顏色，做出店員和路人客人（等正式圖） */
-function recolor(src, cloth, hair) {
-  const c = canvas(src.width, src.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-  for (let i = 0; i < p.length; i += 4) {
-    if (p[i + 3] < 20) continue; const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, M = Math.max(r, g, b), m = Math.min(r, g, b), D = M - m, L = (M + m) / 2; if (D < .06) continue; let h = (M === r ? ((g - b) / D + 6) % 6 : M === g ? (b - r) / D + 2 : (r - g) / D + 4) * 60, s = D / (1 - Math.abs(2 * L - 1)), l = L;
-    if (h > 60 && h < 345) { h = (h + cloth) % 360; } else if (hair && h > 18 && s > .38 && l > .16 && l < .73) { h = hair[0]; s *= hair[1]; l *= hair[2]; } else continue;
-    const C = (1 - Math.abs(2 * l - 1)) * Math.min(1, s), X = C * (1 - Math.abs(h / 60 % 2 - 1)), n = l - C / 2, q = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(h / 60) % 6]; p[i] = (q[0] + n) * 255; p[i + 1] = (q[1] + n) * 255; p[i + 2] = (q[2] + n) * 255;
-  }
-  x.putImageData(d, 0, 0); return c;
-}
-const EXTRA = { w_mia: ['c_novice', 130, [345, .8, 1]], w_noa: ['n_leon', 200, [210, .5, .8]], w_ruby: ['c_novice', 285, [12, 1.1, .8]], g_1: ['n_liv', 160, [25, .7, .6]], g_2: ['n_vera', 100, [40, 1, 1]], g_3: ['n_ceres', 200, [330, .7, 1]], g_4: ['n_leon', 90, [30, .8, .9]], g_5: ['n_dune', 140, [20, .6, .9]] };
-function extraSheets() { for (const k in EXTRA) if (!SHEET[k]) { const [a, c, h] = EXTRA[k]; SHEET[k] = recolor(SHEET[a], c, h); PACK.sheets[k] = PACK.sheets[a]; ART['face_' + k] = cut(SHEET[k], [PACK.sheets[a][0] * .2, 0, PACK.sheets[a][0] * .6, PACK.sheets[a][0] * .6]); } }
 /* 把平滑的暫用圖轉成和素材包接近的像素質感 */
 function pixelate(src, w, h) {
   w = Math.round(w); h = Math.round(h); const a = canvas(w, h), x = a.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h);
@@ -243,6 +232,7 @@ async function buildArt(onStep) {
   // 種子袋右下角貼上作物圖，一眼看出是哪一種
   if (pics.ui_seed) Object.keys(CROPS).forEach(k => { const c = canvas(112, 112), x = c.getContext('2d'), b = ART.ui_seed, q = ART['it_' + k], z = 62 / Math.max(q.width, q.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, 96, 96); x.drawImage(q, 112 - q.width * z, 112 - q.height * z, q.width * z, q.height * z); ART['seed_' + k] = c; DEFS['seed_' + k] = { s: .38, res: 1 }; });
   ['n_leon', 'n_liv', 'n_vera', 'n_ceres', 'n_dune', 'n_popo'].forEach(k => { if (ART['face_' + k.slice(2)]) return; const [w, h, cols] = PACK.sheets[k]; ART['face_' + k.slice(2)] = cols === 1 ? cut(SHEET[k], [w * .1, 0, w * .74, w * .74], 1.6) : cut(SHEET[k], [w * .23, h * .1, w * .54, w * .54], 2); });
+  Object.keys(STAFF).forEach(k => { ART['face_w_' + k] = cut(SHEET['w_' + k], [48, 38, 104, 104], 1.2); });
   ['slime', 'lava', 'wolf', 'snow', 'boar', 'iron', 'king', 'shade'].forEach(k => { const [w, h] = PACK.sheets['m_' + k]; ART['mob_' + k] = cut(SHEET['m_' + k], [0, 0, w, h]); });
 }
 function iconURL(k) { if (!ICON[k] && ART[k]) ICON[k] = ART[k].toDataURL(); return ICON[k] || ''; }
