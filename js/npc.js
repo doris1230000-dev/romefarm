@@ -45,6 +45,8 @@ function acceptReq(r) { if (S.rq.length >= 4) { UI.toast('手上的委託太多�
 function finishReq(r) { if (r.type === 'item') take(r.k, r.n); S.rq.splice(S.rq.indexOf(r), 1); S.rd[r.v] = (S.rd[r.v] || 0) + 1; (S.rl = S.rl || {})[r.v] = S.day; for (const k in r.gift) give(k, r.gift[k]); love(r.v, 120); exp('social', 6); count('req'); SFX.win(); save(); }
 const canWed = v => VIL[v].love && !S.spouse && !S.wed && hearts(v) >= 7 && (S.rd[v] || 0) >= 3;
 
+const ME = (t, btn, fn, sub) => UI.say('你', 'face_hero', t, [{ t: btn, main: 1, fn }], sub);
+
 /* 對話主流程 */
 const NPC = {
   mark(v) { const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; return !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
@@ -66,14 +68,14 @@ const NPC = {
     if (r) c.push({ t: '問問委託', fn: () => UI.say(V.name, 'face_' + v, `「${r.t}」${r.x}（${reqGoal(r)}，謝禮：${giftText(r.gift)}）`, [{ t: '接下委託', fn: () => { if (acceptReq(r)) NPC.menu(v, '那就拜託你了！'); } }, { t: '改天再說', fn: () => NPC.menu(v, '沒關係，想到再來。') }]) });
     else if (act) c.push({ t: `委託進度 ${reqNow(act)}/${act.n}`, fn: () => NPC.menu(v, `「${act.t}」就麻煩你了，${reqGoal(act)}。`) });
     const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather] }[v]; if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
-    if (canWed(v)) c.push({ t: has('it_ring') ? '拿出訂婚戒指' : '（需要訂婚戒指才能求婚）', off: !has('it_ring'), fn: () => { take('it_ring'); S.wed = v; save(); SFX.love(); UI.say(V.name, 'face_' + v, `……這是給我的嗎？當然，我願意。明天早上，我們在廣場見。`, [{ t: '嗯，明天見', fn: UI.close }]); } });
+    if (canWed(v)) c.push({ t: has('it_ring') ? '拿出訂婚戒指' : '（需要訂婚戒指才能求婚）', off: !has('it_ring'), fn: () => ME('我想和你一起，把往後的每一天都過好。請收下這個。', '遞出戒指', () => { take('it_ring'); S.wed = v; save(); SFX.love(); UI.say(V.name, 'face_' + v, `……這是給我的嗎？當然，我願意。明天早上，我們在廣場見。`, [{ t: '嗯，明天見', fn: UI.close }]); }) });
     c.push({ t: '離開', fn: UI.close }); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
   },
   chat(v) { const V = VIL[v], h = hearts(v), pool = h >= 6 ? V.c : h >= 3 ? V.b : V.a; if (!S.talk[v]) { S.talk[v] = 1; love(v, 14); exp('social', 2); } NPC.menu(v, pickOne(pool)); },
   gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const b = V.best.includes(k), l = V.like.includes(k); love(v, b ? 80 : l ? 45 : k === 'it_can' ? -20 : 22); SFX[b || l ? 'love' : 'ok'](); NPC.event(v, b ? `${itemName(k)}！這是我最喜歡的，你怎麼知道？` : l ? `${itemName(k)}啊，我很喜歡。謝謝你！` : k === 'it_can' ? '這是……垃圾吧？' : '謝謝你特地帶來。'); },
   /* 好感到 3、6 顆心時各觸發一次特殊事件 */
-  event(v, t) { const h = hearts(v), n = S.ev[v] || 0, V = VIL[v]; if ((n === 0 && h >= 3) || (n === 1 && h >= 6)) { S.ev[v] = n + 1; const g = n ? { it_bless: 1 } : { coin: 150 }; return UI.say(V.name, 'face_' + v, t, [{ t: '……還有什麼事嗎？', fn: () => { for (const k in g) give(k, g[k]); SFX.love(); UI.say(V.name, 'face_' + v, V.ev[n], [{ t: `收下${giftText(g)}`, fn: () => NPC.menu(v, '能說出來真好。') }], '特殊事件'); } }]); } NPC.menu(v, t); },
-  wedding() { const v = S.wed, V = VIL[v]; S.spouse = v; S.wed = null; S.f[v] = 1000; save(); SFX.love(); UI.say(V.name, 'face_' + v, '鐘聲響了，全鎮的人都來了。從今天起，請多多指教。', [{ t: '請多多指教', fn: () => UI.say('旁白', 'it_ring', `你和${V.name}結婚了！${V.name}搬進農場，每天早上會幫你準備東西。`, [{ t: '回農場', fn: () => { UI.close(); WORLD.go('farm'); } }]) }], '婚禮'); },
+  event(v, t) { const h = hearts(v), n = S.ev[v] || 0, V = VIL[v]; if ((n === 0 && h >= 3) || (n === 1 && h >= 6)) { S.ev[v] = n + 1; const g = n ? { it_bless: 1 } : { coin: 150 }; return UI.say(V.name, 'face_' + v, t, [{ t: '……還有什麼事嗎？', fn: () => { for (const k in g) give(k, g[k]); SFX.love(); UI.say(V.name, 'face_' + v, V.ev[n], [{ t: `收下${giftText(g)}`, fn: () => ME(n ? '我也是。能在這個小鎮認識你，真的太好了。' : '謝謝你願意告訴我。以後有什麼事，都可以來找我。', '微笑', () => NPC.menu(v, '能說出來真好。'), '特殊事件') }], '特殊事件'); } }]); } NPC.menu(v, t); },
+  wedding() { const v = S.wed, V = VIL[v]; S.spouse = v; S.wed = null; S.f[v] = 1000; save(); SFX.love(); UI.say(V.name, 'face_' + v, '鐘聲響了，全鎮的人都來了。從今天起，請多多指教。', [{ t: '請多多指教', fn: () => ME('我也是。以後農場的早晨，就是兩個人的了。', '牽起手', () => UI.say('旁白', 'it_ring', `你和${V.name}結婚了！${V.name}搬進農場，每天早上會幫你準備東西。`, [{ t: '回農場', fn: () => { UI.close(); WORLD.go('farm'); } }]), '婚禮') }], '婚禮'); },
 };
 /* 學校小考 */
 const QUIZ = [
