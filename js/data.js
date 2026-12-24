@@ -74,7 +74,7 @@ const FISH = [['it_carp', 50], ['it_trout', 26], ['it_can', 14], ['it_rainbow', 
 const GOODS = [['seed_potato'], ['seed_wheat'], ['seed_tomato'], ['seed_berry'], ['it_egg', 15], ['it_red', 45], ['it_blue', 45], ['it_snack', 30]];
 const priceOf = g => g[1] || CROPS[ITEMS[g[0]].seed].seed;
 const QUESTS = [
-  { t: '點農地，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },
+  { t: '用鋤頭翻土，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },
   { t: '往東走到小鎮，認識 3 位居民', k: 'meet', n: 3, gift: { it_snack: 2 } },
   { t: '找學校前的教官里昂拿武器', k: 'weapon', n: 1, gift: { it_red: 2 } },
   { t: '從農場北邊進森林，打倒 3 隻怪', k: 'kill', n: 3, gift: { coin: 60 } },
@@ -88,6 +88,6 @@ const QUESTS = [
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
 const newSave = () => ({
-  v: 2, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
+  v: 2, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
   sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {},
 });

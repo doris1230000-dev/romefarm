@@ -15,14 +15,16 @@ const UI = (() => {
   /* ---------- 上方資訊 ---------- */
   function set(id, v) { if (last[id] !== v) { last[id] = v; const e = $(id); if (e) e.textContent = v; } }
   function meter(id, v, m) { const p = clamp(v / m, 0, 1); $(id + 'f').style.width = p * 100 + '%'; $(id + 'f').classList.toggle('low', p < .25); set(id + 'n', Math.ceil(v)); }
-  function hud() { if (!S) return; set('#coin', S.coin); meter('#hp', S.hp, S.mhp); meter('#rp', S.rp, S.mrp); const f = 'f_' + weapon().look; if (last.face !== f) { last.face = f; $('#face').src = iconURL(f); } tick(); }
-  function tick() { if (!S) return; const m = Math.floor(S.min / 10) * 10; set('#clock', `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); set('#day', dateText(S.day)); if (last.wx !== S.wx) { last.wx = S.wx; $('#wx').src = iconURL('wx_' + S.wx); $('#wx').alt = WX[S.wx]; } const b = S.buff ? `${BUFFS[S.buff.k].name} ${Math.ceil(S.buff.t)}秒` : ''; if (last.buff !== b) { last.buff = b; $('#buff').textContent = b; $('#buff').hidden = !b; } if (WORLD && WORLD.cool) for (const k of weapon().sk) { const e = document.querySelector(`#skills [data-k=${k}] u`), c = WORLD.cool[k] || 0; if (e) e.style.height = clamp(c / SKILLS[k].cd, 0, 1) * 100 + '%'; } }
+  function hud() { if (!S) return; set('#coin', S.coin); meter('#hp', S.hp, S.mhp); meter('#rp', S.rp, S.mrp); const f = 'f_' + weapon().look; if (last.face !== f) { last.face = f; $('#face').src = iconURL(f); } const tl = map === 'farm' ? toolPic() : S.w || 'ui_bag'; if (last.tl !== tl) { last.tl = tl; $('#tool').src = iconURL(tl); } tick(); }
+  const toolPic = () => S.tool === 'seed' ? S.seed : 'ui_' + S.tool;
+  function bar(t) { set('#place', t); const p = $('#place'); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+  function tick() { if (!S) return; const m = Math.floor(S.min / 10) * 10; set('#clock', `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); set('#yr', Math.floor((S.day - 1) / 120) + 1 + '年'); set('#day', `${dateText(S.day).replace(/ 日$/, '').replace(' ', '')}【${'一二三四五六日'[(S.day - 1) % 7]}】`); if (last.wx !== S.wx) { last.wx = S.wx; $('#wx').src = iconURL('wx_' + S.wx); $('#wx').alt = WX[S.wx]; } const b = S.buff ? `${BUFFS[S.buff.k].name} ${Math.ceil(S.buff.t)}秒` : ''; if (last.buff !== b) { last.buff = b; $('#buff').textContent = b; $('#buff').hidden = !b; } if (WORLD && WORLD.cool) for (const k of weapon().sk) { const e = document.querySelector(`#skills [data-k=${k}] u`), c = WORLD.cool[k] || 0; if (e) e.style.height = clamp(c / SKILLS[k].cd, 0, 1) * 100 + '%'; } }
   function quest() { const q = QUESTS[S.q], e = $('#quest'), n = S.rq.filter(reqReady).length; e.hidden = !q && !n; e.innerHTML = q ? `<b>目標</b>${q.t}${q.n > 1 ? `<i>${Math.min(S.stat[q.k] || 0, q.n)}/${q.n}</i>` : ''}` : `<b>委託</b>有 ${n} 件可以交付`; }
   function toast(t, big) { const e = $('#toast'), o = document.createElement('p'); o.textContent = t; if (big) o.className = 'big'; [...e.children].forEach(c => { if (c.textContent === t) c.remove(); }); while (e.children.length > 1) e.firstChild.remove(); e.append(o); setTimeout(() => o.remove(), big ? 3600 : 2200); }
   const gots = {}; function got(k, n) { const g = $('#got'); let o = gots[k]; if (!o) { o = gots[k] = { n: 0, e: document.createElement('p') }; g.append(o.e); } o.n += n; o.e.innerHTML = ico(k === 'coin' ? 'fx_coin' : k) + '+' + o.n; clearTimeout(o.t); o.t = setTimeout(() => { o.e.remove(); delete gots[k]; }, 1600); }
   function boss(v, n) { $('#boss').hidden = !(v > 0); if (v > 0) { $('#bossf').style.width = v * 100 + '%'; if (n) set('#bossn', n); } }
   function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-  function mode(m) { map = m; $('#app').dataset.map = m; $('#mini').hidden = !(MAPS[m].dungeon || MAPS[m].mini); last.mini = ''; svBar(); set('#place', MAPS[m].name); const p = $('#place'); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+  function mode(m) { map = m; $('#app').dataset.map = m; $('#mini').hidden = !(MAPS[m].dungeon || MAPS[m].mini); last.mini = ''; svBar(); bar(MAPS[m].name); }
 
   /* ---------- 小地圖 ---------- */
   const COL = { '.': '#7fb35a', d: '#d8b27c', w: '#5aa5cf', s: '#b9b3a6', c: '#9d978c', '#': '#2a2735' };
@@ -35,15 +37,17 @@ const UI = (() => {
   }
 
   /* ---------- 快捷列與招式 ---------- */
+  const TOOL = { ui_hoe: '鋤頭', ui_can: '澆水壺' };
+  function nudge(t) { document.querySelectorAll('#hot button').forEach(b => { if (t === 'seed' ? ITEMS[b.dataset.k] : b.dataset.k === 'ui_' + t) { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); } }); }
   function hotList() {
-    if (!S) return []; const h = WORLD && WORLD.hold || [], ks = Object.keys(ITEMS).filter(k => has(k) || h.includes(k)); if (map === 'farm') return ks.filter(k => ITEMS[k].seed); if (map === 'shop') return ks.filter(isDish);
+    if (!S) return []; const h = WORLD && WORLD.hold || [], ks = Object.keys(ITEMS).filter(k => has(k) || h.includes(k)); if (map === 'farm') return ['ui_hoe', 'ui_can', ...ks.filter(k => ITEMS[k].seed)]; if (map === 'shop') return ks.filter(isDish);
     return ks.filter(k => k === 'it_snack' ? MAPS[map].dungeon : (ITEMS[k].hp || ITEMS[k].rp)).sort((a, b) => (b === 'it_snack') - (a === 'it_snack') || (isDish(b) || ITEMS[b].cat === '道具') - (isDish(a) || ITEMS[a].cat === '道具') || (ITEMS[b].hp || 0) - (ITEMS[a].hp || 0));
   }
   function hot() {
-    if (!S) return; const l = hotList(); if (map === 'farm' && !has(S.seed) && l.length) S.seed = l[0]; const tip = { farm: '沒有種子，去鎮上雜貨攤買', shop: '沒有料理，先到農場爐灶下廚' }[map] || '沒有能吃的東西';
-    $('#hot').innerHTML = l.length ? l.map(k => `<button data-k="${k}" class="${map === 'farm' && k === S.seed ? 'sel' : ''}" aria-label="${ITEMS[k].name}">${ico(k)}<b>${has(k)}</b></button>`).join('') : `<em>${tip}</em>`;
+    if (!S) return; const l = hotList(), farm = map === 'farm'; if (farm && !has(S.seed)) { if (l[2]) S.seed = l[2]; if (S.tool === 'seed') S.tool = 'hoe'; } const tip = { shop: '沒有料理，先到農場爐灶下廚' }[map] || '沒有能吃的東西';
+    $('#hot').innerHTML = l.length ? l.map(k => `<button data-k="${k}" class="${farm && k === toolPic() ? 'sel' : ''}${ITEMS[k] ? '' : ' tl'}" aria-label="${TOOL[k] || ITEMS[k].name}">${ico(k)}${ITEMS[k] ? `<b>${has(k)}</b>` : ''}</button>`).join('') : `<em>${tip}</em>`;
   }
-  $('#hot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || open || !WORLD || WORLD.leaving) return; const k = b.dataset.k; SFX.unlock(); if (map === 'farm') { S.seed = k; SFX.pick(); toast(`要種${CROPS[ITEMS[k].seed].name}`); hot(); } else if (map === 'shop') { if (WORLD.sv) WORLD.pickDish(k); else toast('點櫃台開店後才能端料理'); } else if (k === 'it_snack') WORLD.snack(); else eat(k); });
+  $('#hot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || open || !WORLD || WORLD.leaving) return; const k = b.dataset.k; SFX.unlock(); if (map === 'farm') { if (TOOL[k]) S.tool = k.slice(3); else { S.tool = 'seed'; S.seed = k; } SFX.pick(); bar(TOOL[k] || ITEMS[k].name); hot(); hud(); } else if (map === 'shop') { if (WORLD.sv) WORLD.pickDish(k); else toast('點櫃台開店後才能端料理'); } else if (k === 'it_snack') WORLD.snack(); else eat(k); });
   function skills() { const d = MAPS[map] && MAPS[map].dungeon, l = d ? weapon().sk : []; $('#skills').innerHTML = l.map(k => `<button data-k="${k}" aria-label="${SKILLS[k].name}">${ico(k)}<u></u><b>${SKILLS[k].name}</b></button>`).join(''); }
   $('#skills').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !open && WORLD) { e.preventDefault(); SFX.unlock(); WORLD.skill(b.dataset.k); } });
 
@@ -173,9 +177,9 @@ const UI = (() => {
     const start = (s, fresh) => { S = s; save(); removeEventListener('resize', poster); $('#title').hidden = true; $('#app').hidden = false; SFX.unlock(); SFX.win(); boot(); if (fresh) setTimeout(intro, 700); };
     $('#go0').onclick = () => { if (sv && !$('#go0').dataset.sure) { $('#go0').dataset.sure = 1; $('#go0').textContent = '會清掉舊進度，再按一次確定'; return; } start(newSave(), 1); }; if (sv) $('#go1').onclick = () => start(sv);
   }
-  function intro() { say('旁白', 'face_hero', '你在風鈴鎮旁邊接手了一座荒廢的農場。種菜、下廚、冒險、開餐廳，日子要怎麼過由你決定。', [{ t: '怎麼操作？', main: 1, fn: () => say('旁白', 'face_hero', '點地面就會走過去，按住可以一直走。點人、建築、魔物，會自己走過去互動或攻擊。快速點兩下是閃避。', [{ t: '種田呢？', fn: () => say('旁白', 'face_hero', '點農地的格子，會依序鋤地、播種、澆水。在農地上滑過去，可以一次排好很多格。', [{ t: '開始吧', main: 1, fn: () => close(1) }]) }]) }, { t: '我會玩，直接開始', fn: () => close(1) }]); }
+  function intro() { say('旁白', 'face_hero', '你在風鈴鎮旁邊接手了一座荒廢的農場。種菜、下廚、冒險、開餐廳，日子要怎麼過由你決定。', [{ t: '怎麼操作？', main: 1, fn: () => say('旁白', 'face_hero', '點地面就會走過去，按住可以一直走。點人、建築、魔物，會自己走過去互動或攻擊。快速點兩下是閃避。', [{ t: '種田呢？', fn: () => say('旁白', 'face_hero', '下面選農具：先用鋤頭翻土，再選種子播種，最後換澆水壺澆水。手指在農地上滑過去，可以一次做很多格。作物熟了直接點就能收。', [{ t: '開始吧', main: 1, fn: () => close(1) }]) }]) }, { t: '我會玩，直接開始', fn: () => close(1) }]); }
   $('#bBag').addEventListener('click', bag);
-  return { busy: () => open, close: () => close(1), toast, hud, tick, hot, quest, got, boss, flash, mode, mini, skills, say, giftPick, bag, kitchen, bench, shop, box: () => boxUI(), board, school, weather, clinic, barn: () => barn(), sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title, _acts: acts };
+  return { busy: () => open, close: () => close(1), toast, hud, tick, hot, nudge, quest, got, boss, flash, mode, mini, skills, say, giftPick, bag, kitchen, bench, shop, box: () => boxUI(), board, school, weather, clinic, barn: () => barn(), sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title, _acts: acts };
 })();
 
 /* ---------- 啟動 ---------- */
