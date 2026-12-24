@@ -116,7 +116,7 @@ const NPC = {
     const V = VIL[v], D = DATE[v], face = 'face_' + v;
     UI.say(called('{n}'), 'face_hero', `今天想跟${V.name}去哪裡呢？`, SPOT.map((s, i) => ({ t: s, fn: () => {
       (S.dt = S.dt || {})[v] = S.day; S.min += 90; const best = i === D[0], end = (n, t) => { love(v, n); exp('social', 4); SFX.love(); UI.hud(); save(); UI.say(V.name, face, t, [{ t: '一起走回去', fn: UI.close }], '約會'); };
-      UI.say(V.name, face, best ? D[1] : DATE_ANY[i], best ? [{ t: D[2], main: 1, fn: () => end(110, '……今天是我最近最開心的一天。') }, { t: D[3], fn: () => end(50, '你真是的。不過，跟你在一起很開心。') }] : [{ t: '跟你一起，去哪裡都好', main: 1, fn: () => end(60, '嗯，我也這麼覺得。') }, { t: '下次換你選地方', fn: () => end(50, '說好了喔。') }], SPOT[i]);
+      UI.say(V.name, face, best ? D[1] : DATE_ANY[i], best ? [{ t: D[2], main: 1, fn: () => end(110, SAY[v].dt[0]) }, { t: D[3], fn: () => end(50, SAY[v].dt[1]) }] : [{ t: '跟你一起，去哪裡都好', main: 1, fn: () => end(60, '嗯，我也這麼覺得。') }, { t: '下次換你選地方', fn: () => end(50, '說好了喔。') }], SPOT[i]);
     } })).concat({ t: '再想想', fn: () => NPC.menu(v, '沒關係，慢慢想。') }), '約會');
   },
 /* 婚禮：誓言與最後一句每位伴侶不同 */
