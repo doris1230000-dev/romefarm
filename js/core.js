@@ -75,6 +75,8 @@ function petMake(p) {
 function petTake(p) { const b = p.bag || {}; for (const k in b) if (b[k]) { give(k, b[k]); UI.got(k, b[k]); } if (p.k === 'sheep' && bagN(p)) p.sh = S.day; p.bag = {}; }
 /* 帶在身邊的夥伴的本領 */
 const goPet = () => { const p = S.pets[S.go]; return p && p.job === 'go' ? MOBS[p.k].pet : ''; };
+/* 白天、沒下雨時，做農耕的魔物在田裡；其他時間都在小屋 */
+const petOut = p => p.job === 'farm' && p.f >= HELP[0][0] && S.min >= 6 * 60 && S.min < 18 * 60 && S.wx === 'sun';
 const PETMAX = 12, HELP = [[3, '澆水'], [5, '收成'], [7, '播種'], [9, '翻土除草']], helpOf = p => HELP.filter(h => p.f >= h[0]).map(h => h[1]), helpN = p => 2 + p.f;
 function petFarm(p, R) {
   let n = helpN(p); const did = [], each = (word, test, fn) => { let c = 0; for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) { const id = x + ',' + y; if (n > 0 && test(S.plots[id], id)) { fn(S.plots[id], id); n--; c++; } } if (c) { const o = did.findIndex(t => t.startsWith(word + ' ')); if (o < 0) did.push(`${word} ${c} 格`); else did[o] = `${word} ${parseInt(did[o].slice(word.length)) + c} 格`; } }, sd = q => 'seed_' + q.was;
@@ -109,7 +111,7 @@ function nextDay(faint) {
   let outs = 0; const more = (k, w) => S.pets.reduce((a, p) => a + (p.k === k && p.job !== 'go' ? p.f * w : 0), 0), crow = Math.min(.3, more('hen', .02));
   if (crow) { let c = 0; for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x && p.g < CROPS[p.c].days && Math.random() < crow) { p.g++; c++; if (p.g >= CROPS[p.c].days) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } } if (c) R.pets.push(`咕咕雞的啼叫讓 ${c} 格作物多長了一天`); }
   S.pets.forEach(p => { p.day = 0; p.fed = 0; if (p.job === 'farm' && p.f >= HELP[0][0]) petFarm(p, R); if (p.job !== 'go') { petMake(p); if (bagN(p)) outs++; } });
-  if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去農場點牠們`);
+  if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去魔物小屋收`);
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
   if (S.day % 30 === 1) R.notes.unshift(['春天到了，櫻花開了。草莓、小麥、小黃瓜正當季', '夏天到了，天氣變熱了。玉米、蕃茄、藍莓正當季', '秋天到了，葉子都變色了。南瓜、地瓜、藍莓正當季', '冬天到了，風鈴鎮下雪了。白蘿蔔、地瓜、小麥正當季'][seaOf()]);
