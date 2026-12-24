@@ -10,24 +10,16 @@ const WX = { sun: '晴天', rain: '雨天', storm: '颱風' };
 const CROPS = {
   potato: { name: '地瓜', days: 2, yield: 2, seed: 10 },
   wheat: { name: '小麥', days: 2, yield: 3, seed: 8 },
-  tomato: { name: '番茄', days: 3, yield: 2, seed: 25, regrow: 1 },
+  tomato: { name: '蕃茄', days: 3, yield: 2, seed: 25, regrow: 1 },
   cucumber: { name: '小黃瓜', days: 3, yield: 3, seed: 20, regrow: 1 },
   berry: { name: '藍莓', days: 4, yield: 2, seed: 45, regrow: 2 },
 };
 /* cat：出荷箱分類；hp/rp：吃了恢復多少 */
 const ITEMS = {
-  it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '番茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_cucumber: { name: '小黃瓜', cat: '作物', sell: 13, hp: 9, rp: 9 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
-  it_egg: { name: '雞蛋', cat: '素材', sell: 8, from: '雜貨攤有賣' }, it_mushroom: { name: '蘑菇', cat: '素材', sell: 12, from: '森林採集' }, it_herb: { name: '藥草', cat: '素材', sell: 10, hp: 15, from: '森林採集' },
+  it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '蕃茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_cucumber: { name: '小黃瓜', cat: '作物', sell: 13, hp: 9, rp: 9 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
+  it_egg: { name: '雞蛋', cat: '素材', sell: 8, from: '雜貨攤有賣' }, it_mushroom: { name: '蘑菇', cat: '素材', sell: 12, from: '森林採集' }, it_herb: { name: '草藥', cat: '素材', sell: 10, hp: 15, from: '森林採集' },
   it_wood: { name: '木材', cat: '素材', sell: 6, from: '森林樹樁' }, it_ore: { name: '鐵礦石', cat: '素材', sell: 12, from: '森林礦石' }, it_bless: { name: '祝福礦石', cat: '素材', sell: 150, from: '頭目或委託' },
-  it_gel: { name: '史萊姆凝膠', cat: '素材', sell: 10, from: '史萊姆' }, it_tusk: { name: '野豬牙', cat: '素材', sell: 18, from: '野豬' }, it_tail: { name: '狼尾巴', cat: '素材', sell: 16, from: '灰狼' },
-  dish_bakedpotato: { name: '烤地瓜', cat: '料理', price: 45, hp: 30, rp: 25 },
-  dish_salad: { name: '田園沙拉', cat: '料理', price: 75, hp: 42, rp: 34, buff: 'atk' },
-  dish_tomatoegg: { name: '番茄炒蛋', cat: '料理', price: 80, hp: 50, rp: 45 },
-  dish_soup: { name: '蘑菇濃湯', cat: '料理', price: 90, hp: 45, rp: 40, buff: 'def' },
-  dish_skewer: { name: '烤蘑菇串', cat: '料理', price: 60, hp: 32, rp: 26 },
-  dish_mushegg: { name: '蘑菇炒蛋', cat: '料理', price: 78, hp: 48, rp: 40 },
-  dish_stew: { name: '番茄蘑菇燉鍋', cat: '料理', price: 118, hp: 65, rp: 55, buff: 'atk' },
-  dish_pancake: { name: '藍莓鬆餅', cat: '料理', price: 135, hp: 70, rp: 70, buff: 'spd' },
+  it_gel: { name: '史萊姆膠', cat: '素材', sell: 10, from: '史萊姆' }, it_tusk: { name: '野豬牙', cat: '素材', sell: 18, from: '野豬' }, it_tail: { name: '狼尾巴', cat: '素材', sell: 16, from: '灰狼' },
   it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_pow: { name: '力量藥水', cat: '道具', sell: 45, hp: 30, buff: 'atk', bt: 180 }, it_grd: { name: '守護藥水', cat: '道具', sell: 45, hp: 30, buff: 'def', bt: 180 }, it_win: { name: '疾風藥水', cat: '道具', sell: 40, hp: 30, buff: 'spd', bt: 180 }, it_elx: { name: '萬能藥水', cat: '道具', sell: 80, hp: 150, rp: 100 },
   it_snack: { name: '寵物零食', cat: '道具', sell: 12 }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
@@ -38,16 +30,8 @@ const cropLv = c => Math.min(10, 1 + Math.floor(((S && S.cl && S.cl[c]) || 0) / 
 const TOOLS = { hoe: { name: '鋤頭' }, can: { name: '澆水壺' }, sic: { name: '鐮刀' }, seed: { name: '種子' } };
 const AREA = [[[0, 0]], [[-1, 0], [0, 0], [1, 0]], [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => [x, y])), [-1, 0, 1].flatMap(y => [-2, -1, 0, 1, 2].map(x => [x, y]))], AREA_T = ['1 格', '一排 3 格', '3×3 格', '5×3 格'];
 const toolUp = t => S.tl[t] >= 3 ? null : { need: S.tl[t] === 1 ? { it_ore: 3, it_wood: 4 } : { it_ore: 8, it_tusk: 3 }, coin: S.tl[t] === 1 ? 200 : 700 };
-const BUFFS = { atk: { name: '攻擊 +30%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 } };
+const BUFFS = { atk: { name: '攻擊 +30%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 }, regen: { name: 'HP 慢慢恢復', t: 90 }, all: { name: '攻擊、防禦、跑速都提升', t: 120 } };
 const RECIPES = [
-  { id: 'dish_bakedpotato', need: { it_potato: 1 }, lv: 0 },
-  { id: 'dish_skewer', need: { it_mushroom: 2 }, lv: 0 },
-  { id: 'dish_salad', need: { it_cucumber: 1, it_tomato: 1 }, lv: 1 },
-  { id: 'dish_tomatoegg', need: { it_tomato: 1, it_egg: 1 }, lv: 1 },
-  { id: 'dish_mushegg', need: { it_mushroom: 1, it_egg: 1 }, lv: 1 },
-  { id: 'dish_soup', need: { it_mushroom: 2, it_wheat: 1 }, lv: 2 },
-  { id: 'dish_stew', need: { it_mushroom: 2, it_tomato: 1 }, lv: 2 },
-  { id: 'dish_pancake', need: { it_wheat: 1, it_egg: 1, it_berry: 1 }, lv: 3 },
   { id: 'it_snack', need: { it_potato: 1, it_wheat: 1 }, lv: 1, n: 2 },
   /* 藥水：在鎮上的魔法屋或農場爐灶調製 */
   { id: 'it_red', need: { it_herb: 2, it_gel: 1 }, lv: 0, brew: 1 },
@@ -70,7 +54,7 @@ const GEAR = {
   gear_tusk: { name: '獠牙盾', def: .38, desc: '受到的傷害減少 38%', need: { it_tusk: 5, it_ore: 5 }, coin: 350 },
   gear_cloak: { name: '狼毛披風', acc: 1, desc: '跑速加快 12%', need: { it_tail: 6 }, coin: 220 },
   gear_charm: { name: '凝膠護符', acc: 1, desc: '做任何事少耗 15% RP', need: { it_gel: 8, it_ore: 2 }, coin: 220 },
-  gear_sachet: { name: '藥草香囊', acc: 1, desc: 'HP 會慢慢恢復', need: { it_herb: 6, it_mushroom: 3 }, coin: 220 },
+  gear_sachet: { name: '草藥香囊', acc: 1, desc: 'HP 會慢慢恢復', need: { it_herb: 6, it_mushroom: 3 }, coin: 220 },
   gear_shield: { name: '木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
 };
 const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
@@ -125,5 +109,5 @@ const QUESTS = [
 ];
 const newSave = () => ({
   v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 10 }, plots: {}, own: [], w: null, s: null, a: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
-  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {},
+  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {}, book: {}, full: 0, home: null, rest: 0,
 });

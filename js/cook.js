@@ -1,0 +1,53 @@
+/* 料理系統：料理資料表、食材比對、料理圖鑑。要加新料理，在 DISHES 加一列、放一張 assets/art/<id>.png 就好 */
+"use strict";
+/* 食材代號 → 遊戲裡的物品 id */
+const FOOD = { mushroom: 'it_mushroom', herb: 'it_herb', sweet_potato: 'it_potato', blueberry: 'it_berry', slime_gel: 'it_gel', wheat: 'it_wheat', cucumber: 'it_cucumber', tomato: 'it_tomato', egg: 'it_egg' };
+/* need 必要食材（各 1 份）、opt 可以多加的（成功率提高）、lv 難度、price 餐廳售價、hp／rp／full 恢復 HP／RP／飽食度、buff 效果（見 BUFFS）、bt 秒數。圖示是 assets/art/<id>.png */
+const DISHES = [
+  { id: 'dish_bakedpotato', name: '烤地瓜', need: ['sweet_potato'], opt: [], lv: 0, price: 45, hp: 30, rp: 25, full: 30 },
+  { id: 'dish_soup', name: '奶油蘑菇湯', need: ['mushroom', 'wheat'], opt: ['herb'], lv: 1, price: 80, hp: 45, rp: 40, full: 35, buff: 'def', bt: 90 },
+  { id: 'dish_toast', name: '藍莓果醬吐司', need: ['blueberry', 'wheat'], opt: [], lv: 1, price: 88, hp: 38, rp: 50, full: 35, buff: 'spd', bt: 90 },
+  { id: 'dish_garden', name: '田園蕃茄燉菜', need: ['tomato', 'mushroom', 'herb'], opt: ['cucumber', 'sweet_potato'], lv: 2, price: 118, hp: 75, rp: 50, full: 50, buff: 'atk', bt: 120 },
+  { id: 'dish_salad', name: '爽脆小黃瓜沙拉', need: ['cucumber', 'tomato'], opt: ['herb', 'egg'], lv: 1, price: 75, hp: 42, rp: 34, full: 25, buff: 'spd', bt: 90 },
+  { id: 'dish_tea', name: '草藥回春茶', need: ['herb'], opt: ['blueberry'], lv: 0, price: 40, hp: 25, rp: 30, full: 5, buff: 'regen', bt: 90 },
+  { id: 'dish_pie', name: '地瓜藍莓派', need: ['sweet_potato', 'blueberry', 'wheat'], opt: ['egg'], lv: 3, price: 145, hp: 70, rp: 80, full: 60, buff: 'spd', bt: 150 },
+  { id: 'dish_jelly', name: '史萊姆果凍布丁', need: ['slime_gel', 'blueberry'], opt: [], lv: 2, price: 98, hp: 40, rp: 65, full: 25, buff: 'def', bt: 120 },
+  { id: 'dish_pasta', name: '彈力蕃茄義大利麵', need: ['wheat', 'tomato', 'slime_gel'], opt: ['mushroom', 'herb'], lv: 3, price: 128, hp: 80, rp: 60, full: 65, buff: 'atk', bt: 150 },
+  { id: 'dish_medley', name: '秘傳草藥燉肉風雜燴', need: ['slime_gel', 'herb', 'sweet_potato', 'mushroom'], opt: [], lv: 4, price: 178, hp: 120, rp: 90, full: 80, buff: 'all', bt: 120 },
+  { id: 'dish_skewer', name: '烤蘑菇串', need: ['mushroom'], opt: [], lv: 0, price: 42, hp: 28, rp: 22, full: 20 },
+  { id: 'dish_tomatoegg', name: '蕃茄炒蛋', need: ['tomato', 'egg'], opt: [], lv: 1, price: 80, hp: 50, rp: 45, full: 40 },
+  { id: 'dish_mushegg', name: '蘑菇炒蛋', need: ['mushroom', 'egg'], opt: ['herb'], lv: 1, price: 78, hp: 48, rp: 40, full: 40 },
+  { id: 'dish_stew', name: '蕃茄蘑菇燉鍋', need: ['tomato', 'mushroom'], opt: [], lv: 1, price: 92, hp: 58, rp: 45, full: 45, buff: 'atk', bt: 90 },
+  { id: 'dish_pancake', name: '藍莓鬆餅', need: ['wheat', 'egg', 'blueberry'], opt: [], lv: 3, price: 135, hp: 70, rp: 70, full: 55, buff: 'spd', bt: 120 },
+];
+/* 失敗的東西：能吃但沒什麼用，不會出現在餐廳菜單 */
+Object.assign(ITEMS, {
+  dish_mystery: { name: '謎之料理', cat: '失敗品', sell: 1, hp: 5, full: 10 }, dish_fail: { name: '失敗料理', cat: '失敗品', sell: 1, hp: 3, full: 5 },
+});
+{
+  const L = DISHES.map(d => { const { id, name, price, hp, rp, full, buff, bt } = d; ITEMS[id] = { name, cat: '料理', price, hp, rp, full, buff, bt }; return { id, need: Object.fromEntries(d.need.map(k => [FOOD[k], 1])), opt: d.opt.map(k => FOOD[k]), lv: d.lv }; });
+  RECIPES.unshift(...L);
+}
+const COOK = {
+  fallback: 'dish_mystery',      // 沒登記的組合會做出什麼；設成 null 就是什麼都沒有
+  burnt: 'dish_fail',            // 登記過的料理煮失敗時得到的東西；同樣可以設成 null
+  kinds: 4, max: 8,              // 一鍋最多幾種、最多幾份食材
+  optUp: .12,                    // 每加一種可選食材，成功率提高多少
+  /* 放進鍋子的食材 → 會做出什麼。順序無關；可以給陣列（可重複、可用代號）或 { 物品: 數量 }
+     1. 種類剛好等於某道料理的必要食材　2. 必要食材都有，多出來的都在 opt 裡　3. 都不是 → fallback */
+  match(pot) {
+    const c = {}, add = (k, n) => { k = FOOD[k] || k; if (n > 0) c[k] = (c[k] || 0) + n; }; if (Array.isArray(pot)) pot.forEach(k => add(k, 1)); else for (const k in pot) add(k, pot[k]);
+    const ks = Object.keys(c); if (!ks.length) return null; let best = null;
+    RECIPES.forEach(r => {
+      if (r.brew) return; const N = Object.keys(r.need), extra = ks.filter(k => !r.need[k]); if (!N.every(k => c[k] >= r.need[k]) || !extra.every(k => (r.opt || []).includes(k))) return;
+      if (!best || N.length > best.kinds) best = { id: r.id, r, kinds: N.length, extra, n: Math.min(...N.map(k => Math.floor(c[k] / r.need[k]))) };
+    });
+    if (!best) return { id: this.fallback, r: null, n: 1, extra: [], use: c };
+    const use = {}; for (const k in best.r.need) use[k] = best.r.need[k] * best.n; best.extra.forEach(k => { use[k] = 1; }); best.use = use; return best;
+  },
+  /* 圖鑑：做過（或在餐廳端出去過）就解鎖 */
+  known: id => !!(S.book && S.book[id]),
+  learn(id, n = 1) { if (!DISHES.some(d => d.id === id)) return; const first = !S.book[id]; S.book[id] = (S.book[id] || 0) + n; if (first) UI.toast(`料理圖鑑新增：${ITEMS[id].name}`, 1); },
+  /* 舊存檔：背包或賣過的料理算做過 */
+  fix() { if (!S.book) S.book = {}; if (S.bv) return; S.bv = 1; for (const o of [S.inv, S.ship, S.box]) for (const k in o) if (DISHES.some(d => d.id === k)) S.book[k] = S.book[k] || o[k]; },
+};

@@ -35,7 +35,7 @@ function exp(k, n) {
 /* 行動耗 RP；RP 不夠時改扣 HP（雙倍）。回傳是否成功執行 */
 let warned = 0;
 function spend(n, k) {
-  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : 1)); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
+  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100)); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
   const lack = (n - S.rp) * 2; S.rp = 0; S.hp -= lack; UI.hud(); UI.flash(); if (S.hp <= 0) { S.hp = 0; WORLD.down('太勞累昏倒了'); return false; } return true;
 }
 const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07, .25, .99);           // 製作成功率
@@ -43,10 +43,10 @@ const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07, .25, .99);      
 function eat(k) {
   const it = ITEMS[k]; if (!it || !(it.hp || it.rp) || !has(k)) return false;
   if (S.hp >= S.mhp && (!it.rp || S.rp >= S.mrp) && !it.buff) { UI.toast('HP 和 RP 都是滿的，先留著吧'); return false; }
-  take(k); S.hp = Math.min(S.mhp, S.hp + (it.hp || 0)); S.rp = Math.min(S.mrp, S.rp + (it.rp || 0)); if (it.buff) S.buff = { k: it.buff, t: it.bt || BUFFS[it.buff].t };
+  take(k); S.hp = Math.min(S.mhp, S.hp + (it.hp || 0)); S.rp = Math.min(S.mrp, S.rp + (it.rp || 0)); S.full = Math.min(100, (S.full || 0) + (it.full || 0)); if (it.buff) S.buff = { k: it.buff, t: it.bt || BUFFS[it.buff].t };
   const po = it.cat === '道具'; SFX[po ? 'drink' : 'eat'](); UI.hud(); UI.toast(`${po ? '喝了' : '吃了'}${it.name}` + (it.hp ? `，HP +${it.hp}` : '') + (it.rp ? `，RP +${it.rp}` : '') + (it.buff ? `，${BUFFS[it.buff].name}` : '')); WORLD && WORLD.heal(); return true;
 }
-const buffed = k => S.buff && S.buff.k === k;
+const buffed = k => S.buff && (S.buff.k === k || (S.buff.k === 'all' && k !== 'regen'));
 const weapon = () => GEAR[S.w] || FIST;
 const cards = () => Object.keys(S.cards).length;
 const power = () => weapon().atk * (1 + (S.up[S.w] || 0) * .2) * (1 + (lv('fight') - 1) * .06) * (1 + cards() * .03) * (buffed('atk') ? 1.3 : 1);
@@ -68,7 +68,7 @@ function nextDay(faint) {
   for (const k in S.box) { R.pay += sellOf(k) * S.box[k]; S.ship[k] = (S.ship[k] || 0) + S.box[k]; } S.box = {}; S.coin += R.pay;
   // 作物成長
   for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x) { const d = CROPS[p.c].days; if (p.g < d) { if (p.w) { p.d = 0; p.g++; if (p.g >= d) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } else { p.d = (p.d || 0) + 1; if (p.d >= 2) { p.x = 1; R.dead++; } else R.dry++; } } } p.w = 0; }
-  S.day++; S.min = DAY_START; S.wx = S.wn; S.wn = rollWx(S.day + 1); S.buff = null; S.opened = 0; S.talk = {}; S.gift = {};
+  S.day++; S.min = DAY_START; S.wx = S.wn; S.wn = rollWx(S.day + 1); S.buff = null; S.full = 0; S.rest = restOf(); S.opened = 0; S.talk = {}; S.gift = {};
   if (S.wx === 'storm') for (const id in S.plots) if (S.plots[id].c && Math.random() < .28) { S.plots[id].c = null; S.plots[id].g = 0; S.plots[id].x = 0; R.lost++; }
   if (S.wx !== 'sun') for (const id in S.plots) S.plots[id].w = 1;
   // 沒翻的地會長雜草、掉樹枝

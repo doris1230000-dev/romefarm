@@ -7,7 +7,7 @@ class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
   create() {
-    WORLD = this; roomFix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M);
+    WORLD = this; RM = ROOMS[this.mapId] || ROOMS.shop; roomFix(); COOK.fix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M);
     for (const k in ART) if (!tx.exists(k)) tx.addCanvas(k, ART[k]);
     for (const k in SHEET) if (!tx.exists(k)) { const [w, h, c] = PACK.sheets[k]; if (c === 1) tx.addImage(k, SHEET[k]); else tx.addSpriteSheet(k, SHEET[k], { frameWidth: w, frameHeight: h }); }
     if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addCanvas('shade_', c); }
@@ -20,16 +20,16 @@ class World extends Phaser.Scene {
     this.glows = (M.glow || []).map(([x, y]) => this.add.image(x * T, y * T, 'fx_glow').setScale(1.3).setBlendMode('ADD').setDepth(90001).setAlpha(0));
     this.mark = this.add.graphics().setDepth(-700); this.warn = this.add.graphics().setDepth(-650); this.bars = this.add.graphics().setDepth(80001); this.wfx = this.add.graphics().setDepth(90002); this.dark = this.add.rectangle(0, 0, 10, 10, 0x141a44, 0).setOrigin(0).setDepth(90000);
     // 主角
-    const f = (M.from || {})[this.fromMap] || M.start; this.p = { x: f.x * T, y: f.y * T, face: ['forest', 'ruins', 'shop'].includes(this.fromMap) ? 0 : 1, flip: false, w: 0, path: null, inv: 1, act: 0, dash: 0, kx: 0, ky: 0 };
-    if (this.mapId === 'farm' && !this.fromMap) this.p.face = 0;
+    const f = (M.from || {})[this.fromMap] || M.start; this.p = { x: f.x * T, y: f.y * T, face: ['forest', 'ruins', 'shop', 'home'].includes(this.fromMap) ? 0 : 1, flip: false, w: 0, path: null, inv: 1, act: 0, dash: 0, kx: 0, ky: 0 };
+    if (this.mapId === 'farm' && !this.fromMap) this.p.face = 0; if (this.wake && this.mapId === 'home') { const q = this.bedside(); if (q) { this.p.x = q.x; this.p.y = q.y; this.p.face = 0; } } this.wake = 0;
     this.psh = this.add.image(0, 0, 'shade_'); this.ps = this.add.sprite(0, 0, 'c_novice', 0).setOrigin(.5, .955); this.look();
     // 居民、魔物、採集點、作物
     if (this.mapId === 'town') Object.keys(VIL).forEach(v => { if (v !== S.spouse && v !== S.mate) this.npc(v, VIL[v][S.min >= OPEN_AT ? 'eve' : 'day']); });
     if (this.mapId === 'farm') { if (S.spouse && S.spouse !== S.mate) this.npc(S.spouse, [7.2, 7.6]); this.add.rectangle(FIELD.x * T - 8, FIELD.y * T - 8, FIELD.w * T + 16, FIELD.h * T + 16, 0x6b4a2a, .2).setOrigin(0).setDepth(-950); for (const id in S.plots) this.cell(id); for (const id in S.junk) this.cell(id); }
     (M.mobs || []).forEach(([k, x, y]) => { if (!(MOBS[k].boss && S.gone[k] === S.day)) this.mobs.push(this.mkMob(k, x * T, y * T)); });
     (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day) return; const tex = { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
-    this.pets = []; S.pets.forEach((p, i) => { if (i === S.go) { if (this.mapId !== 'shop') this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); } else if (this.mapId === 'farm') this.pets.push(this.mkPet(p, (2.6 + (i % 4) * 1.4) * T, (9.7 + Math.floor(i / 4) * .8) * T, 0)); });
-    if (S.mate && this.mapId !== 'shop') this.mateOn(S.mate);
+    this.pets = []; S.pets.forEach((p, i) => { if (i === S.go) { if (!M.room) this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); } else if (this.mapId === 'farm') this.pets.push(this.mkPet(p, (2.6 + (i % 4) * 1.4) * T, (9.7 + Math.floor(i / 4) * .8) * T, 0)); });
+    if (S.mate && !M.room) this.mateOn(S.mate);
     if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
     this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 20, 18, 30); UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.skills(); this.last = 0; SFX.loop('sizzle', 0);
     if (S.wed && this.mapId === 'town') this.time.delayedCall(500, () => NPC.wedding());
@@ -116,7 +116,7 @@ class World extends Phaser.Scene {
   /* ---------- 每幀更新 ---------- */
   update(_, ms) {
     const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
-    if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.min >= DAY_END) return UI.lateNight(); }
+    if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.full > 0) S.full = Math.max(0, S.full - dt * MIN_PER_SEC / 6); if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam();
     this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); if (this.fog) this.see(); UI.mini(this); }
@@ -125,7 +125,7 @@ class World extends Phaser.Scene {
   dep(x, y) { return this.M.dep ? this.M.dep(x, y) : y; }
   shd(o) { const d = this.dep(o.x, o.y); return d < -500 ? d - 1 : -500; }
   player(dt) {
-    const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1) * (S.a === 'gear_cloak' ? 1.12 : 1); if (S.a === 'gear_sachet' && S.hp < S.mhp) { S.hp = Math.min(S.mhp, S.hp + dt * (.6 + S.mhp * .004)); if ((this.hpT = (this.hpT || 0) - dt) <= 0) { this.hpT = .5; UI.hud(); } }
+    const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1) * (S.a === 'gear_cloak' ? 1.12 : 1); const rg = (S.a === 'gear_sachet' ? .6 + S.mhp * .004 : 0) + (buffed('regen') ? 1 + S.mhp * .008 : 0); if (rg && S.hp < S.mhp) { S.hp = Math.min(S.mhp, S.hp + dt * rg); if ((this.hpT = (this.hpT || 0) - dt) <= 0) { this.hpT = .5; UI.hud(); } }
     this.charge(dt);
     if (p.dash > 0) { p.dash -= dt; vx = p.dx * 620; vy = p.dy * 620; if (Math.random() < .5) this.part('fx_puff', p.x, p.y - 4, 0, -8, .3, .16); if (p.hit) this.mobs.forEach(m => { if (!p.hit.has(m) && Math.hypot(m.x - p.x, m.y - p.y) < m.D.r + 46) { p.hit.add(m); this.hurtMob(m, power() * 1.8, p.dx, p.dy, 340); } }); if (p.dash <= 0) p.hit = null; }
     else {
@@ -325,7 +325,7 @@ class World extends Phaser.Scene {
   /* ---------- 鏡頭與換圖 ---------- */
   resize() { const c = this.cameras.main, w = c.width / GAME.dpr, h = c.height / GAME.dpr, tile = clamp(Math.min(w / 8.2, h / 11), 42, 78), M = this.M; let z = tile / T; if (M.indoor) z = clamp((h - 150) / (M.h * T), w > h ? .46 : .54, 1); c.setZoom(z * GAME.dpr); }
   cam(now) { const c = this.cameras.main, M = this.M, W = c.width / c.zoom, H = c.height / c.zoom, off = 24, tx = W >= M.w * T ? M.w * T / 2 : clamp(this.p.x, W / 2, M.w * T - W / 2), ty = H >= M.h * T ? M.h * T / 2 + (M.indoor ? 10 : 0) : clamp(this.p.y - 20, H / 2 - 40, M.h * T - H / 2 + 90 / c.zoom * GAME.dpr); if (now || !this.cx) { this.cx = tx; this.cy = ty; } else { this.cx += (tx - this.cx) * .14; this.cy += (ty - this.cy) * .14; } c.centerOn(this.cx, this.cy); }
-  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; const from = this.mapId; UI.boss(0); save(); SFX[to === 'shop' || from === 'shop' ? 'door' : 'roll'](); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
+  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; const from = this.mapId; UI.boss(0); save(); SFX[[to, from].some(k => MAPS[k].room) ? 'door' : 'roll'](); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
   /* ---------- 餐廳營業：客人進門→帶位→點餐→下廚→出餐→送餐→結帳 ---------- */
   startService() {
     const sv = this.sv = { t: 120, T: 120, next: .4, guests: [], tix: [], stove: [null, null], crew: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null), rep: 0, wage: 0 }; S.opened = S.day; this.wantT = null;
@@ -356,7 +356,7 @@ class World extends Phaser.Scene {
   }
   bring(g, t) {
     const sv = this.sv, own = g.tk; if (own !== t) { const o = t.g; own.g = o; if (o) o.tk = own; } g.tk = null; sv.tix.splice(sv.tix.indexOf(t), 1); if (t.im) { t.im.destroy(); t.im = null; } g.perf = t.perf; g.sat.push(g.pt / g.pm); g.st = 'eat'; g.t = 4; sv.ok++; sv.sold[g.want] = (sv.sold[g.want] || 0) + 1; if (VIL[g.v] && S.met[g.v]) love(g.v, 5);
-    g.food = this.add.image(g.tb.fx, g.tb.fy, g.want).setScale(DEFS[g.want].s / DEFS[g.want].res * .85).setDepth(g.tb.fd); SFX.plate(); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .5); exp('social', 1); count('serve'); UI.hot(); UI.svBar();
+    g.food = this.add.image(g.tb.fx, g.tb.fy, g.want).setScale(DEFS[g.want].s / DEFS[g.want].res * .85).setDepth(g.tb.fd); SFX.plate(); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .5); exp('social', 1); COOK.learn(g.want); count('serve'); UI.hot(); UI.svBar();
   }
   pay(g) { const sv = this.sv, f = g.sat.reduce((a, b) => a + b, 0) / g.sat.length, m = Math.round(ITEMS[g.want].price * (1 + .06 * (starOf() - 1))), tip = Math.round(m * .5 * f * (g.perf ? 1.6 : 1) * (1 + Math.min(60, charm()) / 100)); sv.money += m; sv.tip += tip; sv.rep += g.perf ? 2 : 1; S.coin += m + tip; SFX.register(); this.num(g.tb.fx, g.tb.fy - 40, '+' + (m + tip), '#ffe27a'); this.leave(g); UI.hud(); UI.svBar(); }
   leave(o, bad) {
