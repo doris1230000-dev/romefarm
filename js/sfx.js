@@ -1,12 +1,17 @@
 /* 音效與環境聲：全部即時合成，不需要音檔。SFX.名稱() 播一次；SFX.loop(名稱, 音量) 持續播放；SFX.amb() 由地圖每幀呼叫 */
 "use strict";
 const SFX = (() => {
-  let ac = null, out = null, nb = null; const on = () => S && S.sound && !document.hidden, loops = {}, last = {};
+  let ac = null, out = null, nb = null, touch = -1e9; const on = () => S && S.sound && !document.hidden, loops = {}, last = {};
+  /* iPhone 的靜音鍵會把網頁音效關掉；設成 playback 就跟影片一樣照常出聲 */
+  const session = () => { try { if (navigator.audioSession) navigator.audioSession.type = S && S.sound ? 'playback' : 'ambient'; } catch (e) {} };
   function ctx() {
-    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); out = ac.createGain(); out.gain.value = 2.2; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; out.connect(c).connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; }
-    if (ac.state === 'suspended' && !document.hidden) { const p = ac.resume(); p && p.catch && p.catch(() => {}); } return ac;
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); out = ac.createGain(); out.gain.value = 4; const c = ac.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 8; const lim = ac.createWaveShaper(); lim.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1, a = Math.abs(x); return a < .5 ? x : Math.sign(x) * (.5 + .45 * Math.tanh((a - .5) / .45)); }); out.connect(c).connect(lim).connect(ac.destination);   /* 太大聲時柔和壓住，不爆音 */ nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const q = nb.getChannelData(0); for (let i = 0; i < q.length; i++) q[i] = Math.random() * 2 - 1; }
+    if (ac.state !== 'running' && !document.hidden) { const p = ac.resume(); p && p.catch && p.catch(() => {}); } return ac;
   }
   document.addEventListener('visibilitychange', () => { if (!ac || !ac.suspend) return; const p = document.hidden ? ac.suspend() : ac.resume(); p && p.catch && p.catch(() => {}); });
+  /* 手機要在「手指放開」時才准許出聲，所以每次放開都確認一次；來電或切換 App 後也靠這裡恢復 */
+  const wake = () => { if (!S || !S.sound) return; touch = performance.now(); session(); ctx(); };
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(k => document.addEventListener(k, wake, { capture: true, passive: true }));
   /* 音高 f0→f1，長度 d 秒，音量 v，延遲 at，起音 a */
   function tone(f0, f1, d, type = 'sine', v = .05, at = 0, a = .004) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + d); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + .02); }
   /* 沙沙聲：濾波頻率 f→f1 */
@@ -35,7 +40,7 @@ const SFX = (() => {
   /* 場景聲：白天鳥叫、晚上蟲鳴、雨聲、雷聲、遺跡滴水 */
   let next = 2, bolt = 8;
   function amb(map, wx, min, indoor, dt) { const wet = wx === 'rain' || wx === 'storm', ruin = map === 'ruins'; loop('rain', wet && !ruin ? (wx === 'storm' ? .05 : .032) * (indoor ? .3 : 1) : 0); loop('wind', wx === 'storm' && !ruin ? (indoor ? .05 : .13) : ruin ? .05 : 0); next -= dt; bolt -= dt; if (wx === 'storm' && bolt <= 0) { bolt = r(9, 20); api.thunder(); } if (next > 0 || indoor) return; if (ruin) { next = r(1.5, 5); api.drip(); } else if (min > 18.4 * 60 || min < 5 * 60) { next = r(.7, 1.8); if (!/^(farm|town)$/.test(map) && Math.random() < .12) api.owl(); else if (!wet) api.cricket(); } else { next = r(1.6, 5.5); if (!wet && wx !== 'snow') api.bird(); } }
-  const api = { unlock: ctx, loop, amb };
-  for (const k in F) api[k] = n => { if (!on() || !ctx()) return; const t = performance.now(); if (t - (last[k] || -99) < 40) return; last[k] = t; F[k](n); };   // 同一個聲音太密集時只播一次
+  const api = { unlock: ctx, loop, amb, state: () => !ac ? 'none' : ac.state, session };
+  for (const k in F) api[k] = n => { if (!on() || !ctx()) return; const t = performance.now(); if (ac.state !== 'running' && t - touch > 500) return; if (t - (last[k] || -99) < 40) return; last[k] = t; F[k](n); };   // 同一個聲音太密集時只播一次
   return api;
 })();
