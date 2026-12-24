@@ -25,7 +25,7 @@ class World extends Phaser.Scene {
     this.psh = this.add.image(0, 0, 'shade_'); this.ps = this.add.sprite(0, 0, 'c_novice', 0).setOrigin(.5, .955); this.look();
     // 居民、魔物、採集點、作物
     if (this.mapId === 'town') Object.keys(VIL).forEach(v => { if (v !== S.spouse) this.npc(v, VIL[v][S.min >= OPEN_AT ? 'eve' : 'day']); });
-    if (this.mapId === 'farm') { if (S.spouse) this.npc(S.spouse, [7.2, 7.6]); for (const id in S.plots) this.cell(id); }
+    if (this.mapId === 'farm') { if (S.spouse) this.npc(S.spouse, [7.2, 7.6]); this.add.rectangle(FIELD.x * T - 8, FIELD.y * T - 8, FIELD.w * T + 16, FIELD.h * T + 16, 0x6b4a2a, .2).setOrigin(0).setDepth(-950); for (const id in S.plots) this.cell(id); for (const id in S.junk) this.cell(id); }
     (M.mobs || []).forEach(([k, x, y]) => { if (!(MOBS[k].boss && S.gone[k] === S.day)) this.mobs.push(this.mkMob(k, x * T, y * T)); });
     (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day) return; const tex = { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
     this.pets = []; S.pets.forEach((p, i) => { if (i === S.go) { if (this.mapId !== 'shop') this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); } else if (this.mapId === 'farm') this.pets.push(this.mkPet(p, (15.8 + (i % 4) * 1.3) * T, (9.8 + Math.floor(i / 4) * .9) * T, 0)); });
@@ -48,9 +48,13 @@ class World extends Phaser.Scene {
   mkMob(k, x, y) { const D = MOBS[k], o = { k, D, x, y, hx: x, hy: y, hp: D.hp, st: 'idle', t: rnd(0, 2), a: rnd(0, 6), fr: rnd(0, 4), fl: x > this.p.x, kx: 0, ky: 0, slow: 0, cd: rnd(.4, 1.2), n: 0 }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 26); o.spr = this.add.sprite(x, y, 'm_' + k, 0).setOrigin(.5, .96).setScale(D.s); return o; }
   mkPet(p, x, y, go) { const D = MOBS[p.k], o = { p, D, x, y, hx: x, hy: y, go, fr: 0, cd: 1, a: 0, t: rnd(0, 2) }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 30); o.spr = this.add.sprite(x, y, 'm_' + p.k, 0).setOrigin(.5, .96).setScale(D.s * .85); return o; }
   cell(id) {
-    const [x, y] = id.split(',').map(Number), p = S.plots[id]; let o = this.cells[id]; if (!o) o = this.cells[id] = {}; if (o.s) o.s.destroy(); if (o.c) o.c.destroy(); o.s = o.c = null; if (!p) return;
-    const X = (x + .5) * T, Y = (y + .5) * T; o.s = this.add.image(X, Y, p.w ? 'soil_wet' : 'soil_dry').setDisplaySize(T, T).setDepth(-900);
-    if (p.c && p.g < 1 && !p.r && !this.up_(p)) o.c = this.add.image(X, Y, 'crop_seeds').setDisplaySize(T, T).setDepth(-890); else if (p.c) { const C = CROPS[p.c], st = p.g >= C.days ? 'ripe' : p.g < (C.days > 2 ? 2 : 1) && !p.r ? 'sprout' : 'grow', wk = `crop_${p.c}_${st}${p.w ? '_wet' : ''}`, k = ART[wk] ? wk : st === 'sprout' ? 'crop_sprout' : `crop_${p.c}_${st}`; o.c = this.put(k, X, Y + (ART[wk] ? 30 : 24)); if (ART[wk]) return; o.c.setScale(o.c.scale * (p.g < 1 && !p.r ? .8 : .96)); }
+    const [x, y] = id.split(',').map(Number), p = S.plots[id]; let o = this.cells[id]; if (!o) o = this.cells[id] = {}; if (o.s) o.s.destroy(); if (o.c) o.c.destroy(); o.s = o.c = null; const X = (x + .5) * T, Y = (y + .5) * T;
+    if (!p) { if (S.junk[id]) o.c = this.put('j_' + S.junk[id], X, Y + 22); return; }
+    o.s = this.add.image(X, Y, p.w ? 'soil_wet' : 'soil_dry').setDisplaySize(T, T).setDepth(-900); if (!p.c) return;
+    if (p.x) { o.c = this.put('crop_dead', X, Y + 24); return; }
+    const st = this.stage(p); if (st === 'seeds') { o.c = this.add.image(X, Y, 'crop_seeds').setDisplaySize(T, T).setDepth(-890); return; }
+    /* 沒有土堆，直接長在格子裡：嫩芽、長葉、開花、結果 */
+    const k = `crop_${p.c}_${st === 'bud' || st === 'small' ? 'sprout' : st}`, im = o.c = this.put(k, X, Y + 25), w = { bud: p.c === 'wheat' ? 44 : 28, small: p.c === 'wheat' ? 58 : 46, grow: 60, ripe: 64 }[st], z = Math.min(w / im.width, (st === 'ripe' ? 80 : st === 'grow' ? 72 : 56) / im.height); im.setScale(z);
   }
   /* ---------- 尋路：半格一個節點 ---------- */
   grid(M) {
@@ -77,12 +81,16 @@ class World extends Phaser.Scene {
   down1(sx, sy) {
     if (UI.busy() || this.leaving) return; const w = this.toWorld(sx, sy), now = performance.now(), p = this.p; if (this.fish) return this.fishTap();
     const dbl = now - (this.tapT || 0) < 300 && Math.hypot(sx - this.tapX, sy - this.tapY) < 46; this.tapT = now; this.tapX = sx; this.tapY = sy; const t = this.pick(w);
-    if (t) { if (t.k === 'cell') { this.paintSet = new Set(); this.queue = []; this.addCell(t); } else { this.cmd = t; this.cmd.tries = 0; p.path = null; } this.ping(t.x, t.y, t.k === 'mob' ? 0xe5533f : 0xffd84a, t.k === 'mob' ? t.m.D.r + 8 : 22); return; }
+    if (t) { if (t.k === 'cell') { this.paintSet = new Set(); this.queue = []; this.addCell(t); const n = this.todo(t.id); this.chg = this.cmd && this.cmd.id === t.id && ['till', 'sow', 'water'].includes(n) ? { c: t, n, t: 0, s: 0 } : null; } else { this.cmd = t; this.cmd.tries = 0; p.path = null; } this.ping(t.x, t.y, t.k === 'mob' ? 0xe5533f : 0xffd84a, t.k === 'mob' ? t.m.D.r + 8 : 22); return; }
     if (dbl) { this.dash(w.x - p.x, w.y - p.y); return; }
     this.follow = true; this.fw = { sx, sy }; this.walk(w.x, w.y); this.ping(w.x, w.y, 0xffffff, 16);
   }
-  move1(sx, sy) { if (this.paintSet) { const w = this.toWorld(sx, sy), c = this.fieldCell(w); if (c) this.addCell(c); } else if (this.follow) this.fw = { sx, sy }; }
-  up1() { this.follow = false; this.paintSet = null; }
+  move1(sx, sy) { if (this.paintSet) { const w = this.toWorld(sx, sy), c = this.fieldCell(w); if (c) { if (this.chg && this.chg.c.id !== c.id) this.chg = null; this.addCell(c); } } else if (this.follow) this.fw = { sx, sy }; }
+  up1() { this.follow = false; this.paintSet = null; const h = this.chg; this.chg = null; if (h && h.s && this.cmd && this.cmd.id === h.c.id) this.cmd.area = this.areaOf(h); }
+  /* 按住不放蓄力：範圍越來越大，放開時一次做完 */
+  areaOf(h) { return AREA[h.s].map(([a, b]) => this.fieldCell({ x: h.c.x + a * T, y: h.c.y + b * T })).filter(c => c && this.todo(c.id) === h.n); }
+  charge(dt) { const h = this.chg; if (!h) return; h.t += dt; const m = S.tool === 'seed' ? 2 : S.tl[S.tool] || 1, s = Math.min(m, h.t > 1.35 ? 3 : h.t > .85 ? 2 : h.t > .4 ? 1 : 0); if (s > h.s) { h.s = s; SFX.pick(); this.ping(this.p.x, this.p.y - 30, 0xffe27a, 34 + s * 8); } }
+  doAct() { if (this.faceC && !this.cmd) { this.cmd = this.faceC; this.cmd.tries = 0; this.p.path = null; } }
   walk(x, y) { this.cmd = null; this.queue = null; const M = this.M; x = clamp(x, 6, M.w * T - 6); y = clamp(y, 6, M.h * T - 6); this.p.path = this.route(this.p.x, this.p.y, x, y); }
   ping(x, y, c, r) { this.pg = { x, y, c, r, t: .4 }; }
   pick(w) {
@@ -97,11 +105,12 @@ class World extends Phaser.Scene {
     return null;
   }
   fieldCell(w) { if (this.mapId !== 'farm') return null; const x = Math.floor(w.x / T), y = Math.floor(w.y / T), F = FIELD; return x >= F.x && y >= F.y && x < F.x + F.w && y < F.y + F.h ? { k: 'cell', id: x + ',' + y, x: (x + .5) * T, y: (y + .5) * T, r: .95 * T } : null; }
+  stage(p) { const d = CROPS[p.c].days; return p.g >= d ? 'ripe' : p.r ? 'grow' : p.g < 1 ? (this.up_(p) ? 'bud' : 'seeds') : p.g / d < .5 ? 'small' : 'grow'; }
   /* 這格現在需要做什麼 */
-  need(id) { const p = S.plots[id]; if (!p) return 'till'; if (!p.c) return has(S.seed) ? 'sow' : ''; if (p.g >= CROPS[p.c].days) return 'pick'; return p.w ? '' : 'water'; }
+  need(id) { const p = S.plots[id]; if (S.junk[id] || (p && p.c && p.x)) return 'clear'; if (!p) return 'till'; if (!p.c) return has(S.seed) ? 'sow' : ''; if (p.g >= CROPS[p.c].days) return 'pick'; return p.w ? '' : 'water'; }
   /* 手上的工具能對這格做什麼。成熟的作物拿什麼工具都能直接收 */
   up_(p) { return p.s != null && S.min - p.s >= 150; }                 // 澆水後過兩個半小時冒芽
-  todo(id) { const n = this.need(id), p = S.plots[id]; if (n === 'pick') return n; if (S.tool === 'can') return p && !p.w ? 'water' : ''; return n === { hoe: 'till', seed: 'sow' }[S.tool] ? n : ''; }
+  todo(id) { const n = this.need(id), p = S.plots[id]; if (n === 'clear') return n; if (n === 'pick') return S.tool === 'sic' ? 'cut' : n; if (S.tool === 'can') return p && !p.w ? 'water' : ''; return n === { hoe: 'till', seed: 'sow' }[S.tool] ? n : ''; }
   hint(n) { const t = { till: ['hoe', '這格要先用鋤頭翻土'], sow: ['seed', '土翻好了，選種子來播種'], water: ['can', '種好了，換澆水壺澆水'] }[n], w = performance.now(); if (!t) return; UI.nudge(t[0]); if (w - (this.hT || -9e9) > 5000) { this.hT = w; UI.toast(t[1]); } }
   addCell(c) { if (this.paintSet.has(c.id) || !this.todo(c.id)) return; this.paintSet.add(c.id); (this.queue = this.queue || []).push(c); if (!this.cmd || this.cmd.k !== 'cell') { this.cmd = this.queue.shift(); this.cmd.tries = 0; this.p.path = null; } }
   /* ---------- 每幀更新 ---------- */
@@ -114,6 +123,7 @@ class World extends Phaser.Scene {
   }
   player(dt) {
     const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1);
+    this.charge(dt);
     if (this.fish) this.fishUp(dt);
     else if (p.dash > 0) { p.dash -= dt; vx = p.dx * 620; vy = p.dy * 620; if (Math.random() < .5) this.part('fx_puff', p.x, p.y - 4, 0, -8, .3, .16); if (p.hit) this.mobs.forEach(m => { if (!p.hit.has(m) && Math.hypot(m.x - p.x, m.y - p.y) < m.D.r + 46) { p.hit.add(m); this.hurtMob(m, power() * 1.8, p.dx, p.dy, 340); } }); if (p.dash <= 0) p.hit = null; }
     else {
@@ -136,18 +146,27 @@ class World extends Phaser.Scene {
     if (p.act > 0) return; const d = Math.hypot(c.x - p.x, c.y - p.y);
     if (d > c.r && c.tries < 3) { if (!p.path || !p.path.length) { c.tries++; p.path = this.route(p.x, p.y, c.x, c.y, c.r * .8); if (!p.path.length) c.tries = 3; } return; }
     if (d > c.r * 1.5) { this.cmd = null; p.path = null; return; } p.path = null; this.turn(c.x, c.y);
-    if (c.k === 'cell') return this.farm(c); if (c.k === 'node') return this.gather(c); this.cmd = null; p.w = 0;
+    if (c.k === 'cell') { if (this.chg && this.chg.c.id === c.id) { p.w = 0; return; } return this.farm(c); } if (c.k === 'node') return this.gather(c); this.cmd = null; p.w = 0;
     if (c.k === 'act') c.a.fn(); else if (c.k === 'npc') { SFX.ok(); NPC.open(c.o.v); } else if (c.k === 'pet') UI.barn(); else if (c.k === 'guest') this.serve(c.g); else if (c.k === 'fish') this.fishStart(c);
   }
   pose(t) { const p = this.p; p.act = p.actT = t; p.fr = null; }
   farm(c) {
-    const n = this.todo(c.id), pl = S.plots[c.id], next = () => { this.cmd = (this.queue && this.queue.shift()) || null; if (this.cmd) this.cmd.tries = 0; }; if (!n) return next();
-    if (n === 'till') { if (!spend(COST.till, 'farm')) return; S.plots[c.id] = { c: null, g: 0, w: S.wx !== 'sun' ? 1 : 0 }; this.pose(.34); SFX.dig(); exp('farm', 1); for (let i = 0; i < 4; i++) this.part('fx_puff', c.x + rnd(-18, 18), c.y + rnd(-6, 12), rnd(-30, 30), -40, .35, .13, 0xb98850); this.swing('ui_hoe'); }
-    else if (n === 'sow') { const s = S.seed; take(s); pl.c = ITEMS[s].seed; pl.up = 0; pl.g = 0; pl.r = 0; pl.s = pl.w ? S.min : null; this.pose(.22); SFX.step(); exp('farm', 1); count('sow'); if (!has(s)) { this.queue = null; UI.toast(`${CROPS[ITEMS[s].seed].name}的種子用完了`); UI.hot(); UI.hud(); } }
-    else if (n === 'water') { if (!spend(COST.water, 'farm')) return; pl.w = 1; if (pl.c && pl.s == null) pl.s = S.min; this.pose(.34); this.swing('ui_can'); SFX.water(); exp('farm', 1); for (let i = 0; i < 5; i++) this.part('fx_puff', c.x + rnd(-20, 20), c.y - 26, 0, 90, .3, .08, 0x7cc4ea); }
-    else if (n === 'pick') { const C = CROPS[pl.c], k = 'it_' + pl.c, q = C.yield + (Math.random() < lv('farm') * .04 ? 1 : 0); if (C.regrow) { pl.g = C.days - C.regrow; pl.r = 1; } else S.plots[c.id] = { c: null, g: 0, w: pl.w }; give(k, q); UI.got(k, q); S.rp = Math.min(S.mrp, S.rp + 3); UI.hud(); this.pose(.24); SFX.pick(); exp('farm', 3); count('harvest'); this.part('fx_leaf', c.x, c.y - 20, 30, -60, .6, .6); this.pop(k, c.x, c.y - 20); }
-    this.cell(c.id); next();
+    const next = () => { this.cmd = (this.queue && this.queue.shift()) || null; if (this.cmd) this.cmd.tries = 0; }, n = this.todo(c.id); if (!n) return next();
+    const L = c.area && c.area.length ? c.area : [c], cost = { till: COST.till, water: COST.water, cut: 1 }[n] || 0; if (cost && !spend(L.length > 1 ? Math.max(1, Math.round(cost * L.length * .7)) : cost, 'farm')) return;
+    this.pose(.34); if (n !== 'sow' && n !== 'pick' && n !== 'clear') this.swing('ui_' + S.tool); ({ till: SFX.dig, sow: SFX.step, water: SFX.water, pick: SFX.pick, cut: SFX.swing, clear: SFX.dig })[n]();
+    for (const q of L) { this.work(q, n); this.cell(q.id); } next();
   }
+  work(c, n) {
+    const pl = S.plots[c.id], puff = (m, col, dy) => { for (let i = 0; i < m; i++) this.part('fx_puff', c.x + rnd(-20, 20), c.y + (dy < 0 ? rnd(-6, 12) : -26), dy < 0 ? rnd(-30, 30) : 0, dy, .33, dy < 0 ? .13 : .08, col); };
+    if (n === 'till') { S.plots[c.id] = { c: null, g: 0, w: S.wx !== 'sun' ? 1 : 0 }; exp('farm', 1); puff(4, 0xb98850, -40); }
+    else if (n === 'sow') { const s = S.seed; if (!has(s)) return; take(s); Object.assign(pl, { c: ITEMS[s].seed, up: 0, g: 0, r: 0, d: 0, x: 0, s: pl.w ? S.min : null }); exp('farm', 1); count('sow'); if (!has(s)) { this.queue = null; UI.toast(`${CROPS[ITEMS[s].seed].name}的種子用完了`); UI.hot(); UI.hud(); } }
+    else if (n === 'water') { pl.w = 1; if (pl.c && pl.s == null) pl.s = S.min; exp('farm', 1); puff(5, 0x7cc4ea, 90); }
+    else if (n === 'pick') { const C = CROPS[pl.c], k = 'it_' + pl.c, q = C.yield + (Math.random() < lv('farm') * .04 ? 1 : 0); if (C.regrow) { pl.g = C.days - C.regrow; pl.r = 1; } else S.plots[c.id] = { c: null, g: 0, w: pl.w }; give(k, q); UI.got(k, q); S.rp = Math.min(S.mrp, S.rp + 3); UI.hud(); exp('farm', 3); count('harvest'); this.part('fx_leaf', c.x, c.y - 20, 30, -60, .6, .6); this.lift(k, c); }
+    else if (n === 'cut') { const k = pl.c, a = cropLv(k); S.plots[c.id] = { c: null, g: 0, w: pl.w }; S.cl[k] = (S.cl[k] || 0) + 1; give('seed_' + k, 2); UI.got('seed_' + k, 2); exp('farm', 2); count('harvest'); this.part('fx_leaf', c.x, c.y - 20, 50, -70, .6, .6); this.part('fx_leaf', c.x, c.y - 20, -50, -70, .6, .6); if (cropLv(k) > a) { SFX.win(); UI.toast(`${CROPS[k].name}升到 ${cropLv(k)} 級，賣得更貴了！`, 1); } }
+    else if (n === 'clear') { const j = S.junk[c.id]; if (j) { delete S.junk[c.id]; const k = j === 'twig' ? 'it_wood' : Math.random() < .4 ? 'it_herb' : ''; if (k) { give(k); UI.got(k, 1); this.lift(k, c); } } else S.plots[c.id] = { c: null, g: 0, w: pl.w }; this.part('fx_leaf', c.x, c.y - 16, 40, -60, .5, .5); }
+  }
+  /* 拿起來舉過頭，再收進背包 */
+  lift(k, c) { const d = DEFS[k], z = d.s / d.res, o = this.add.image(c.x, c.y - 12, k).setScale(z).setDepth(c.y + 220); this.tweens.add({ targets: o, x: this.p.x, y: this.p.y - 112, scale: z * 1.15, duration: 190, ease: 'Quad.easeOut', onComplete: () => this.tweens.add({ targets: o, y: this.p.y - 60, scale: z * .3, alpha: .4, delay: 230, duration: 150, onComplete: () => o.destroy() }) }); }
   /* 揮鋤頭、倒水的小動畫 */
   swing(k) { const p = this.p, d = p.face === 2 ? (p.flip ? 1 : -1) : 1, can = k === 'ui_can', o = this.add.image(p.x + d * 24, p.y - (can ? 34 : 46), k).setScale(DEFS[k].s / DEFS[k].res * 1.05).setFlipX(can ? d > 0 : d < 0).setDepth(p.y + (p.face === 1 ? -1 : 2)).setAngle(can ? 0 : -60 * d); this.tweens.add({ targets: o, angle: can ? (d > 0 ? 32 : -32) : 55 * d, y: o.y + (can ? 0 : 18), duration: 210, ease: 'Quad.easeIn', onComplete: () => this.time.delayedCall(90, () => o.destroy()) }); }
   gather(c) {
@@ -281,11 +300,13 @@ class World extends Phaser.Scene {
   marks(dt) {
     const g = this.mark, q = this.pg; if (q) { q.t -= dt; if (q.t <= 0) this.pg = null; else { const f = 1 - q.t / .4; g.lineStyle(4, q.c, 1 - f).strokeEllipse(q.x, q.y, q.r * 2 * (1.5 - f * .5), q.r * 1.3 * (1.5 - f * .5)); } }
     if (this.mapId === 'farm') {
-      const mt = Math.floor(S.min / 10); if (mt !== this.mt) { this.mt = mt; for (const id in S.plots) { const q = S.plots[id]; if (q.c && q.g < 1 && !q.up && this.up_(q)) { q.up = 1; this.cell(id); } } }
+      const mt = Math.floor(S.min / 10); if (mt !== this.mt) { this.mt = mt; for (const id in S.plots) { const q = S.plots[id]; if (q.c && !q.x && q.g < 1 && !q.up && this.up_(q)) { q.up = 1; this.cell(id); } } }
       const p = this.p, F = FIELD, sq = (x, y, a) => g.fillStyle(0x8e3a22, a).fillRect(x * T, y * T, T, T);
       if (p.y > (F.y - 3) * T) { g.lineStyle(2, 0x7a5230, .13); for (let j = 0; j < F.h; j++) for (let i = 0; i < F.w; i++) if (!S.plots[(F.x + i) + ',' + (F.y + j)]) g.strokeRect((F.x + i) * T, (F.y + j) * T, T, T); }
+      if (this.chg && this.chg.s) this.areaOf(this.chg).forEach(c => sq(c.x / T - .5, c.y / T - .5, .55)); let act = null;
       const L = (this.queue || []).concat(this.cmd && this.cmd.k === 'cell' ? [this.cmd] : []); L.forEach(c => sq(c.x / T - .5, c.y / T - .5, .5));
-      if (!L.length) { const c = this.fieldCell({ x: p.x + (p.face === 2 ? (p.flip ? 1 : -1) * T * .8 : 0), y: p.y - 4 + (p.face === 0 ? 1 : p.face === 1 ? -1 : 0) * T * .8 }); if (c) sq(c.x / T - .5, c.y / T - .5, .42); }
+      if (!L.length) { const c = this.fieldCell({ x: p.x + (p.face === 2 ? (p.flip ? 1 : -1) * T * .8 : 0), y: p.y - 4 + (p.face === 0 ? 1 : p.face === 1 ? -1 : 0) * T * .8 }); if (c) { sq(c.x / T - .5, c.y / T - .5, .42); if (this.todo(c.id)) act = c; } }
+      this.faceC = act; UI.act(act ? this.todo(act.id) : '');
     }
     const P = this.p.path; if (P && P.length && !this.follow) { const e = P[P.length - 1]; g.fillStyle(0xffffff, .5).fillEllipse(e.x, e.y, 14, 9); }
   }

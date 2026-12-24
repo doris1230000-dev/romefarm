@@ -60,17 +60,19 @@ function checkQuest() {
 const dateText = d => SEASON[Math.floor((d - 1) / 30) % 4] + ' ' + ((d - 1) % 30 + 1) + ' 日';
 function rollWx(day) { if (day < 3) return 'sun'; if (day === 3) return 'rain'; const r = Math.random(); return r < .6 ? 'sun' : r < .9 ? 'rain' : 'storm'; }
 function nextDay(faint) {
-  const R = { ripe: {}, dry: 0, lost: 0, pay: 0, pets: [], notes: [] };
+  const R = { ripe: {}, dead: 0, dry: 0, lost: 0, pay: 0, pets: [], notes: [] };
   // 出荷箱結帳
   for (const k in S.box) { R.pay += sellOf(k) * S.box[k]; S.ship[k] = (S.ship[k] || 0) + S.box[k]; } S.box = {}; S.coin += R.pay;
   // 作物成長
-  for (const id in S.plots) { const p = S.plots[id]; if (p.c) { const d = CROPS[p.c].days; if (p.g < d) { if (p.w) { p.g++; if (p.g >= d) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } else R.dry++; } } p.w = 0; }
+  for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x) { const d = CROPS[p.c].days; if (p.g < d) { if (p.w) { p.d = 0; p.g++; if (p.g >= d) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } else { p.d = (p.d || 0) + 1; if (p.d >= 2) { p.x = 1; R.dead++; } else R.dry++; } } } p.w = 0; }
   S.day++; S.min = DAY_START; S.wx = S.wn; S.wn = rollWx(S.day + 1); S.buff = null; S.opened = 0; S.talk = {}; S.gift = {};
-  if (S.wx === 'storm') for (const id in S.plots) if (S.plots[id].c && Math.random() < .28) { S.plots[id].c = null; S.plots[id].g = 0; R.lost++; }
+  if (S.wx === 'storm') for (const id in S.plots) if (S.plots[id].c && Math.random() < .28) { S.plots[id].c = null; S.plots[id].g = 0; S.plots[id].x = 0; R.lost++; }
   if (S.wx !== 'sun') for (const id in S.plots) S.plots[id].w = 1;
+  // 沒翻的地會長雜草、掉樹枝
+  let jn = Object.keys(S.junk).length; for (let i = 0; i < 3 && jn < 8; i++) { const id = rint(FIELD.x, FIELD.x + FIELD.w - 1) + ',' + rint(FIELD.y, FIELD.y + FIELD.h - 1); if (!S.plots[id] && !S.junk[id] && Math.random() < .6) { S.junk[id] = Math.random() < .65 ? 'weed' : 'twig'; jn++; } }
   // 魔物夥伴
   S.pets.forEach((p, i) => {
-    p.day = 0; if (p.job === 'farm') { let n = 0; for (const id in S.plots) if (S.plots[id].c && !S.plots[id].w && n < 8) { S.plots[id].w = 1; n++; } if (n) R.pets.push(`${p.n}幫忙澆了 ${n} 格`); }
+    p.day = 0; if (p.job === 'farm') { let n = 0; for (const id in S.plots) if (S.plots[id].c && !S.plots[id].x && !S.plots[id].w && n < 8) { S.plots[id].w = 1; n++; } if (n) R.pets.push(`${p.n}幫忙澆了 ${n} 格`); }
     else if (p.job === 'rest') { const k = { slime: 'it_gel', lava: 'it_gel', wolf: 'it_tail', snow: 'it_tail', boar: 'it_mushroom', iron: 'it_ore' }[p.k]; give(k, 1 + Math.floor(p.f / 5)); R.pets.push(`${p.n}送來${itemName(k)}`); }
   });
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }

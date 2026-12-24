@@ -71,9 +71,19 @@ function berryBush(c, ripe) {
 def('crop_berry_grow', 96, 112, .62, c => berryBush(c, 0));
 def('crop_berry_ripe', 96, 112, .62, c => berryBush(c, 1));
 /* 翻過的土：方格相連、淡淡的犁溝；種子是一格四點 */
-const furrow = (base, dk, hi) => c => { c.fillStyle = base; c.fillRect(0, 0, 80, 80); for (let i = 0; i < 4; i++) { const y = 10 + i * 20; ln(c, [[5, y + 5], [24, y + 1, 40, y + 5], [58, y + 8, 75, y + 4]], dk, 6); ln(c, [[6, y - 2], [24, y - 6, 40, y - 2], [58, y + 1, 74, y - 3]], hi, 2.5); } c.strokeStyle = dk; c.lineWidth = 2; c.strokeRect(1, 1, 78, 78); };
-def('soil_dry', 80, 80, .8, furrow('#ab7a48', '#94663a', '#c08f59'));
-def('soil_wet', 80, 80, .8, furrow('#6f4a2e', '#5a3a23', '#82593a'));
+const patch = (base, dk, hi) => c => { c.fillStyle = dk; c.globalAlpha = .45; c.fill(mk(rr(2, 2, 76, 76, 12))); c.globalAlpha = 1; c.fillStyle = base; c.fill(mk(rr(5, 5, 70, 70, 9))); for (let i = 0; i < 4; i++) { const y = 15 + i * 17; ln(c, [[11, y + 3], [26, y, 40, y + 3], [56, y + 6, 69, y + 3]], dk, 4); ln(c, [[12, y - 2], [26, y - 5, 40, y - 2], [56, y + 1, 68, y - 2]], hi, 1.6); } };
+def('soil_dry', 80, 80, .8, patch('#916439', '#7b522d', '#a67846'));
+def('soil_wet', 80, 80, .8, patch('#5b3c25', '#48301d', '#6b4a30'));
+/* 小黃瓜、枯掉的作物、雜草、樹枝 */
+const cuke = (c, x, y, r, z = 1) => { c.save(); c.translate(x, y); c.rotate(r); c.scale(z, z); ln(c, [[0, -17], [5, 0, 0, 17]], INK, 17); ln(c, [[0, -17], [5, 0, 0, 17]], '#4f9a3a', 11); ln(c, [[-2, -14], [2, 0, -2, 12]], '#93d36a', 3); c.restore(); };
+const flower5 = (c, x, y, r) => { sh(c, star(x, y, r, .5), '#ffd63f', { lw: 4, ink: '#a8741a' }); sh(c, el(x, y, r * .26, r * .26), '#f39a2c', { lw: 0 }); };
+const vine = (c, n) => { [[70, -2.5, 30], [66, -.65, 30], [46, -2.15, 32], [42, -1, 30], [24, -1.6, 24]].slice(0, n).forEach(([y, r, l], i) => leaf(c, 48, y + 14, l + 6, 26, r, i % 2 ? '#5fae45' : '#74c255', '#3f8332')); };
+def('crop_cucumber_sprout', 96, 70, .5, c => { ln(c, [[48, 66], [48, 40]], INK, 9); ln(c, [[48, 66], [48, 40]], '#5fae45', 5); leaf(c, 48, 44, 34, 20, -2.6, '#8bd467', '#4f9a3a'); leaf(c, 48, 44, 34, 20, -.55, '#8bd467', '#4f9a3a'); });
+def('crop_cucumber_grow', 96, 96, .64, c => { vine(c, 5); flower5(c, 30, 52, 12); flower5(c, 62, 38, 13); flower5(c, 66, 72, 10); });
+def('crop_cucumber_ripe', 96, 96, .64, c => { vine(c, 5); cuke(c, 26, 66, .25); cuke(c, 68, 62, -.3); cuke(c, 50, 42, .1, .8); flower5(c, 74, 34, 8); });
+def('crop_dead', 96, 80, .6, c => { [[-22, -.5], [18, .45], [0, 0]].forEach(([x, r]) => { ln(c, [[48, 74], [48 + x * .4, 44], [48 + x, 28]], INK, 9); ln(c, [[48, 74], [48 + x * .4, 44], [48 + x, 28]], '#9a7b4c', 4); leaf(c, 48 + x, 34, 26, 13, 1.4 + r * 2, '#b3935a', '#7f6237'); }); });
+def('j_weed', 96, 80, .6, c => { [[-26, -2.5], [26, -.6], [-14, -2.05], [14, -1.1], [0, -1.57]].forEach(([x, r], i) => leaf(c, 48 + x * .2, 74, 46, 15, r, i % 2 ? '#e79a4a' : '#d97c33', '#a85622')); });
+def('j_twig', 96, 60, .6, c => { ln(c, [[10, 46], [84, 24]], INK, 14); ln(c, [[10, 46], [84, 24]], '#a07045', 7); ln(c, [[46, 36], [58, 10]], INK, 11); ln(c, [[46, 36], [58, 10]], '#a07045', 5); leaf(c, 58, 12, 20, 11, -.4, '#7dbb57', '#4d8a38'); });
 def('crop_seeds', 80, 80, .8, c => { [[22, 23], [58, 23], [22, 59], [58, 59]].forEach(([x, y]) => { sh(c, el(x, y + 3, 11, 9), 'rgba(50,28,12,.45)', { lw: 0 }); sh(c, el(x, y, 9.5, 9), '#efd08a', { lw: 3, ink: '#8a6230', sh: ['#cfa759', el(x + 3, y + 5, 9, 5)], hi: ['#fff3c8', el(x - 3, y - 3, 3.2, 2.6)] }); }); });
 
 /* ---------- 道具圖示 ---------- */
@@ -103,6 +113,8 @@ I('wx_sun', c => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ln(c
 const cloud = (c, k) => sh(c, [el(32, 46, 19, 16), el(62, 46, 21, 17), el(46, 34, 20, 18)], k, { lw: 7 });
 I('wx_rain', c => { cloud(c, '#dfe8f2'); [[28, 68], [48, 72], [68, 68]].forEach(([x, y]) => ln(c, [[x + 4, y], [x - 3, y + 16]], '#4f9ede', 6)); }); I('wx_storm', c => { cloud(c, '#9aa4b8'); sh(c, poly([[50, 56], [36, 78], [48, 78], [42, 94], [64, 70], [52, 70], [58, 56]]), '#ffd84a', { lw: 5 }); });
 I('ui_hoe', c => { ln(c, [[22, 86], [66, 22]], INK, 15); ln(c, [[22, 86], [66, 22]], '#a8683a', 7); sh(c, poly([[46, 10], [76, 16], [90, 46], [78, 52], [66, 32], [48, 26]]), '#b9c3cf', { lw: 6, sh: ['#8b97a6', poly([[66, 32], [92, 40], [80, 54]])], hi: ['#e8eef4', poly([[50, 14], [70, 18], [66, 22], [52, 20]])] }); });
+I('ui_sic', c => { ln(c, [[20, 88], [44, 54]], INK, 16); ln(c, [[20, 88], [44, 54]], '#a8683a', 8); sh(c, p => { p.moveTo(38, 58); p.bezierCurveTo(26, 22, 54, 4, 90, 18); p.bezierCurveTo(62, 20, 48, 34, 52, 56); p.closePath(); }, '#c3cdd8', { lw: 6, sh: ['#93a0af', p => { p.moveTo(46, 60); p.bezierCurveTo(42, 32, 58, 20, 92, 18); p.bezierCurveTo(62, 22, 50, 36, 54, 60); p.closePath(); }] }); });
+I('it_cucumber', c => cuke(c, 47, 48, .8, 1.75));
 I('ui_can', c => { ln(c, [[62, 40], [92, 26, 84, 66], [70, 72]], INK, 14); ln(c, [[62, 40], [92, 26, 84, 66], [70, 72]], '#4f86b8', 6); ln(c, [[34, 66], [12, 34]], INK, 18); ln(c, [[34, 66], [12, 34]], '#5f9bd0', 9); sh(c, el(12, 30, 11, 7, -.7), '#d9b356', { lw: 6 }); sh(c, rr(30, 40, 42, 44, 9), '#5f9bd0', { sh: ['#41739f', rr(56, 38, 24, 50, 0)], hi: ['#a9d2f3', rr(37, 48, 7, 26, 3)] }); sh(c, el(51, 41, 21, 8), '#8fc3ec', { lw: 6 }); });
 I('ui_bag', c => { ln(c, [[34, 30], [48, 4, 62, 30]], INK, 12); ln(c, [[34, 30], [48, 4, 62, 30]], '#8f5a30', 5); sh(c, rr(16, 28, 64, 58, 14), '#b9783f', { sh: ['#96592a', rr(60, 24, 30, 70, 0)] }); sh(c, p => { p.moveTo(16, 34); p.quadraticCurveTo(48, 72, 80, 34); p.lineTo(74, 26); p.lineTo(22, 26); p.closePath(); }, '#d1935a', { lw: 6 }); sh(c, rr(41, 46, 14, 14, 3), '#ecc552', { lw: 5 }); });
 def('o_board', 130, 120, .72, c => { shadow(c, 65, 112, 52, 7); [18, 100].forEach(x => sh(c, rr(x, 26, 12, 86, 3), '#8f5a30', { lw: 7 })); sh(c, rr(8, 18, 114, 62, 5), '#b9783f', { sh: ['#96592a', rr(8, 68, 114, 14, 0)] }); [[18, 28, -.06, '#fff8e4'], [54, 26, .05, '#f7e9c4'], [88, 30, -.04, '#fff8e4']].forEach(([x, y, r, k]) => { c.save(); c.translate(x, y); c.rotate(r); sh(c, rr(0, 0, 26, 34, 1), k, { lw: 3 }); [8, 15, 22].forEach(v => ln(c, [[5, v], [21, v]], '#b99b70', 2)); sh(c, el(13, 1, 3), '#c0504a', { lw: 0 }); c.restore(); }); sh(c, poly([[0, 20], [65, 0], [130, 20], [122, 26], [65, 8], [8, 26]]), '#c4573d', { lw: 6 }); });
@@ -186,7 +198,7 @@ def('fx_glow', 128, 128, 1, c => { const g = c.createRadialGradient(64, 64, 0, 6
 const PHOTOS = { it_potato: 'assets/food/potato.png', it_berry: 'assets/food/berry.png', it_egg: 'assets/food/egg.png', d_table: 'assets/shop/table.png', d_register: 'assets/shop/register.png', d_plant: 'assets/shop/plant.png', d_art: 'assets/shop/art.png', d_clock: 'assets/shop/clock.png' };
 def('it_potato', 96, 96, .42); def('it_berry', 96, 96, .42); def('it_egg', 96, 96, .42);
 def('d_table', 200, 150, .62); def('d_register', 150, 114, .62); def('d_plant', 130, 140, .6); def('d_art', 120, 120, .56); def('d_clock', 100, 100, .56);
-['potato', 'tomato', 'wheat', 'berry'].forEach(k => def('seed_' + k, 96, 96, .42, packet('it_' + k)));
+['potato', 'tomato', 'wheat', 'berry', 'cucumber'].forEach(k => def('seed_' + k, 96, 96, .42, packet('it_' + k)));
 /* 素材包裡的圖示 -> 遊戲用代號 */
 const PACK_ICON = { items: { it_gel: '史萊姆凝膠', it_snack: '寵物零食', it_tail: '狼尾巴', gear_shield: '盾牌', it_bless: '祝福礦石', it_red: '紅色藥水', it_blue: '藍色藥水', it_tusk: '野豬牙', ui_gold: '金幣袋', gear_sword: '鐵劍' }, faces: { f_novice: '初心者', f_sword: '劍士', f_bow: '弓箭手', f_mace: '服事', f_staff: '法師' }, skills: { sk_slash: '強力斬', sk_rush: '衝鋒', sk_double: '二連矢', sk_rain: '箭雨', sk_fire: '火球術', sk_bolt: '雷暴術', sk_heal: '治癒術', sk_holy: '聖光彈', fx_arrow: '射術修練' }, fx: { fx_fire: '火球', fx_ice: '冰球' }, cards: { cd_slime: '史萊姆卡片', cd_wolf: '灰狼卡片', cd_boar: '野豬卡片', cd_lava: '熔岩史萊姆卡片', cd_snow: '雪狼卡片', cd_iron: '鐵甲野豬卡片', cd_king: '野豬王卡片', cd_shade: '暗影狼王卡片' } };
 const SHEET = {}, TILE = {};     // 人物怪物動畫圖、地圖磚塊

@@ -11,11 +11,12 @@ const CROPS = {
   potato: { name: '地瓜', days: 2, yield: 2, seed: 10 },
   wheat: { name: '小麥', days: 2, yield: 3, seed: 8 },
   tomato: { name: '番茄', days: 3, yield: 2, seed: 25, regrow: 1 },
+  cucumber: { name: '小黃瓜', days: 3, yield: 3, seed: 20, regrow: 1 },
   berry: { name: '藍莓', days: 4, yield: 2, seed: 45, regrow: 2 },
 };
 /* cat：出荷箱分類；hp/rp：吃了恢復多少 */
 const ITEMS = {
-  it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '番茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
+  it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '番茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_cucumber: { name: '小黃瓜', cat: '作物', sell: 13, hp: 9, rp: 9 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
   it_carp: { name: '小鯽魚', cat: '魚類', sell: 18 }, it_trout: { name: '溪鱒', cat: '魚類', sell: 32 }, it_rainbow: { name: '彩虹魚', cat: '魚類', sell: 90 },
   it_egg: { name: '雞蛋', cat: '素材', sell: 8, from: '雜貨攤有賣' }, it_mushroom: { name: '蘑菇', cat: '素材', sell: 12, from: '森林採集' }, it_herb: { name: '藥草', cat: '素材', sell: 10, hp: 15, from: '森林採集' },
   it_wood: { name: '木材', cat: '素材', sell: 6, from: '森林樹樁' }, it_ore: { name: '鐵礦石', cat: '素材', sell: 12, from: '森林礦石' }, it_bless: { name: '祝福礦石', cat: '素材', sell: 150, from: '頭目或委託' },
@@ -28,7 +29,12 @@ const ITEMS = {
   it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_snack: { name: '寵物零食', cat: '道具', sell: 12 }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
 Object.keys(CROPS).forEach(k => { ITEMS['seed_' + k] = { name: CROPS[k].name + '種子', cat: '種子', seed: k, sell: Math.floor(CROPS[k].seed / 2) }; });
-const isDish = k => ITEMS[k].cat === '料理', sellOf = k => ITEMS[k].sell == null ? Math.round(ITEMS[k].price * .6) : ITEMS[k].sell;
+const isDish = k => ITEMS[k].cat === '料理', sellOf = k => ITEMS[k].sell == null ? Math.round(ITEMS[k].price * .6) : ITEMS[k].cat === '作物' ? Math.round(ITEMS[k].sell * (1 + (cropLv(k.slice(3)) - 1) * .15)) : ITEMS[k].sell;
+/* 用鐮刀留種會提升作物等級，等級越高賣得越貴。農具等級決定蓄力能做多大範圍 */
+const cropLv = c => Math.min(10, 1 + Math.floor(((S && S.cl && S.cl[c]) || 0) / 3));
+const TOOLS = { hoe: { name: '鋤頭' }, can: { name: '澆水壺' }, sic: { name: '鐮刀' }, seed: { name: '種子' } };
+const AREA = [[[0, 0]], [[-1, 0], [0, 0], [1, 0]], [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => [x, y])), [-1, 0, 1].flatMap(y => [-2, -1, 0, 1, 2].map(x => [x, y]))], AREA_T = ['1 格', '一排 3 格', '3×3 格', '5×3 格'];
+const toolUp = t => S.tl[t] >= 3 ? null : { need: S.tl[t] === 1 ? { it_ore: 3, it_wood: 4 } : { it_ore: 8, it_tusk: 3 }, coin: S.tl[t] === 1 ? 200 : 700 };
 const BUFFS = { atk: { name: '攻擊 +30%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 } };
 const RECIPES = [
   { id: 'dish_bakedpotato', need: { it_potato: 1 }, lv: 0 },
@@ -71,7 +77,7 @@ const MOBS = {
   shade: { name: '暗影狼王', hp: 1500, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1]], boss: 1, exp: 60 },
 };
 const FISH = [['it_carp', 50], ['it_trout', 26], ['it_can', 14], ['it_rainbow', 4]];
-const GOODS = [['seed_potato'], ['seed_wheat'], ['seed_tomato'], ['seed_berry'], ['it_egg', 15], ['it_red', 45], ['it_blue', 45], ['it_snack', 30]];
+const GOODS = [['seed_potato'], ['seed_wheat'], ['seed_cucumber'], ['seed_tomato'], ['seed_berry'], ['it_egg', 15], ['it_red', 45], ['it_blue', 45], ['it_snack', 30]];
 const priceOf = g => g[1] || CROPS[ITEMS[g[0]].seed].seed;
 const QUESTS = [
   { t: '用鋤頭翻土，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },
@@ -88,6 +94,6 @@ const QUESTS = [
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
 const newSave = () => ({
-  v: 2, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
+  v: 2, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
   sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {},
 });
