@@ -11,17 +11,18 @@ const SFX = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (soft) soft.hide(); if (!ac || !ac.suspend) return; const p = document.hidden ? ac.suspend() : ac.resume(); p && p.catch && p.catch(() => {}); });
   /* 手機要在「手指放開」時才准許出聲，所以每次放開都確認一次；來電或切換 App 後也靠這裡恢復 */
-  const wake = () => { if (!S || !S.sound) return; touch = performance.now(); session(); ctx(); };
+  const wake = () => { touch = performance.now(); if (!S || !S.sound) return; session(); ctx(); };
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(k => document.addEventListener(k, wake, { capture: true, passive: true }));
+  /* 備用播放時沒有腳步聲：這些手機每播一次聲音畫面就頓一下，走路不能碰播放器 */
   /* 備用播放：iPhone 的封閉模式會關掉 Web Audio，也不收 WAV。這時改播預先做好的音檔（assets/sfx，由 tools/build_sfx.js 產生） */
   const soft = window.AudioContext || window.webkitAudioContext || !window.Audio ? null : (() => {
-    const N = 8, loops = {}; let pool = null, ok = 0, bad = '', turn = 0, warm = 0, tried = {}; const can = t => { try { return new Audio().canPlayType(t); } catch (e) { return ''; } };
+    const N = 8, loops = {}; let pool = null, ok = 0, bad = '', turn = 0, warm = 0, made = -1e9, tried = {}; const can = t => { try { return new Audio().canPlayType(t); } catch (e) { return ''; } };
     let ext = can('audio/mp4; codecs="mp4a.40.2"') || !can('audio/mpeg') ? 'm4a' : 'mp3'; const url = n => `assets/sfx/${n}.${ext}`;
     const make = () => { const a = new Audio(); a.preload = 'auto'; a.setAttribute('playsinline', ''); return a; };
     /* 播放器全部丟掉，下次手指放開時重新準備 */
     const reset = () => { if (pool) pool.forEach(a => a.pause()); pool = null; for (const k in loops) { if (loops[k].a) loops[k].a.pause(); loops[k].a = null; loops[k].f = ''; } };
     function start(a, n) {
-      const e0 = ext; a.at = ++turn; try { if (a.f === n + ext) a.currentTime = 0; else { a.f = n + ext; a.src = url(n); } const p = a.play(); if (p && p.then) p.then(() => { if (e0 !== ext) return; ok = 1; bad = ''; }, e => {
+      const e0 = ext; a.at = ++turn; try { if (a.f === n + ext) { if (!a.ended) a.currentTime = 0; } else { a.f = n + ext; a.src = url(n); } const p = a.play(); if (p && p.then) p.then(() => { if (e0 !== ext) return; ok = 1; bad = ''; }, e => {
         if (!e || e.name === 'AbortError' || e0 !== ext) return; bad = e.name; a.f = ''; if (bad === 'NotAllowedError') return reset();
         if (bad === 'NotSupportedError' && !ok) { tried[ext] = 1; const o = ext === 'm4a' ? 'mp3' : 'm4a'; if (!tried[o]) { ext = o; bad = 'NotAllowedError'; reset(); } }   /* 這種格式不能播就換另一種，下次碰螢幕時再試 */
       }); } catch (e) { bad = e.name || 'error'; }
@@ -30,8 +31,8 @@ const SFX = (() => {
     return {
       /* 每個播放器都要在手指放開時先播過一次，之後才能自動出聲 */
       wake() {
-        if (!pool && performance.now() - touch < 500) { pool = Array.from({ length: N }, make); pool.forEach(a => start(a, 'none')); for (const k in SFX_LEVEL) { const l = loops[k] || (loops[k] = { v: 0 }); l.a = make(); l.v = 0; start(l.a, 'none'); } }
-        if (ok && !warm && window.fetch) { warm = 1; const q = Object.keys(SFX_LIST).flatMap(k => Array.from({ length: SFX_LIST[k] }, (_, i) => k + '-' + i)).concat(['walk_grass-1', 'walk_dirt-1', 'walk_stone-1']), go = () => { const n = q.shift(); if (n) fetch(url(n)).then(r => r.arrayBuffer()).then(go, go); }; go(); go(); }   /* 先把音檔抓下來，播的時候才不會慢半拍 */
+        if (!pool && performance.now() - touch < 500 && performance.now() - made > (ok ? 1e4 : 0)) { made = performance.now(); pool = Array.from({ length: N }, make); pool.forEach(a => start(a, 'none')); for (const k in LOOP) { const l = loops[k] || (loops[k] = { v: 0 }); l.a = make(); l.v = 0; start(l.a, 'none'); } }
+        if (ok && !warm && window.fetch) { warm = 1; const q = Object.keys(SFX_LIST).flatMap(k => Array.from({ length: SFX_LIST[k] }, (_, i) => k + '-' + i)), go = () => { const n = q.shift(); if (n) fetch(url(n)).then(r => r.arrayBuffer()).then(go, go); }; go(); go(); }   /* 先把音檔抓下來，播的時候才不會慢半拍 */
         return pool;
       },
       play(k, n) { if (!pool) return; const q = id(k, n), c = SFX_LIST[q]; if (!c) return; const f = q + '-' + Math.floor(Math.random() * c), free = pool.filter(a => a.ended || a.paused), l = free.length ? free : pool; start(l.find(a => a.f === f + ext) || l.reduce((a, b) => b.at < a.at ? b : a), f); },
@@ -68,10 +69,7 @@ const SFX = (() => {
   /* 場景聲：雨聲、風聲、雷聲、遺跡滴水、野外夜裡偶爾的貓頭鷹。鳥叫和蟲鳴太尖太吵，已拿掉 */
   let next = 2, bolt = 8;
   function amb(map, wx, min, indoor, dt) { const wet = wx === 'rain' || wx === 'storm', ruin = map === 'ruins'; loop('rain', wet && !ruin ? (wx === 'storm' ? .05 : .032) * (indoor ? .3 : 1) : 0); loop('wind', wx === 'storm' && !ruin ? (indoor ? .05 : .13) : ruin ? .05 : 0); next -= dt; bolt -= dt; if (wx === 'storm' && bolt <= 0) { bolt = r(9, 20); api.thunder(); } if (next > 0 || indoor) return; if (ruin) { next = r(1.5, 5); api.drip(); } else { next = r(9, 18); if ((min > 18.4 * 60 || min < 5 * 60) && !wet && !/^(farm|town)$/.test(map)) api.owl(); } }
-  /* 備用播放的腳步聲：整段連續播，不用每一步都叫手機重播一次（iPhone 會頓）。g：腳下的地面，空字串是站著 */
-  let wk = '', rest = 0;
-  function walk(g, dt) { if (!soft) return; if (!on()) g = ''; if (g === wk) { rest = 0; if (g) soft.loop('walk_' + g, 1); return; } rest += dt; if (rest < (g && !wk ? 0 : .16)) return; if (wk) soft.loop('walk_' + wk, 0); if (g) soft.loop('walk_' + g, 1); wk = g; rest = 0; }
-  const api = { unlock: ctx, loop, amb, walk, soft, F, state: () => soft ? soft.state() : !ac ? 'none' : ac.state, session };
+  const api = { unlock: ctx, loop, amb, soft, F, state: () => soft ? soft.state() : !ac ? 'none' : ac.state, session };
   for (const k in F) api[k] = n => { if (!on() || !ctx()) return; const t = performance.now(); if (ac && ac.state !== 'running' && t - touch > 500) return; if (t - (last[k] || -99) < 40) return; last[k] = t; soft ? soft.play(k, n) : F[k](n); };   // 同一個聲音太密集時只播一次
   return api;
 })();
