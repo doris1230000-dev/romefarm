@@ -2,8 +2,10 @@
 "use strict";
 const T = 64;                       // 一格的世界單位
 const SAVE_KEY = 'chef_farm_save';
-const MIN_PER_SEC = 3;              // 現實 1 秒 = 遊戲 3 分鐘（一天約 6 分鐘）
+const MIN_PER_SEC = 2.2;            // 現實 1 秒 = 遊戲 2.2 分鐘（一天約 8 分鐘，開面板時暫停）
 const OPEN_AT = 17 * 60, DAY_START = 6 * 60, DAY_END = 24 * 60;
+const SEASON = ['春', '夏', '秋', '冬'];
+const WX = { sun: '晴天', rain: '雨天', storm: '颱風' };
 
 const CROPS = {
   potato: { name: '地瓜', days: 2, yield: 2, seed: 10 },
@@ -11,46 +13,81 @@ const CROPS = {
   tomato: { name: '番茄', days: 3, yield: 2, seed: 25, regrow: 1 },
   berry: { name: '藍莓', days: 4, yield: 2, seed: 45, regrow: 2 },
 };
+/* cat：出荷箱分類；hp/rp：吃了恢復多少 */
 const ITEMS = {
-  it_potato: { name: '地瓜', sell: 20, eat: 8 }, it_wheat: { name: '小麥', sell: 10 }, it_tomato: { name: '番茄', sell: 18, eat: 10 }, it_berry: { name: '藍莓', sell: 25, eat: 12 },
-  it_egg: { name: '雞蛋', sell: 12, from: '布丁史萊姆' }, it_mushroom: { name: '蘑菇', sell: 12, from: '搗蛋蘑菇' }, it_chili: { name: '辣椒', sell: 15, from: '辣椒仔' },
-  it_jelly: { name: '布丁凍', sell: 10, from: '布丁史萊姆' }, it_wood: { name: '木材', sell: 6, from: '森林的樹樁' }, it_ore: { name: '鐵礦石', sell: 12, from: '森林的礦石' }, it_butter: { name: '黃金奶油', sell: 200, from: '焦黑吐司王' },
-  dish_bakedpotato: { name: '烤地瓜', dish: 1, price: 45, eat: 30 },
-  dish_tomatoegg: { name: '番茄炒蛋', dish: 1, price: 80, eat: 50 },
-  dish_soup: { name: '蘑菇濃湯', dish: 1, price: 85, eat: 45, buff: 'def' },
-  dish_spicyfries: { name: '麻辣地瓜條', dish: 1, price: 80, eat: 35, buff: 'atk' },
-  dish_pancake: { name: '藍莓鬆餅', dish: 1, price: 130, eat: 70, buff: 'spd' },
+  it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '番茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
+  it_carp: { name: '小鯽魚', cat: '魚類', sell: 18 }, it_trout: { name: '溪鱒', cat: '魚類', sell: 32 }, it_rainbow: { name: '彩虹魚', cat: '魚類', sell: 90 },
+  it_egg: { name: '雞蛋', cat: '素材', sell: 8, from: '雜貨攤有賣' }, it_mushroom: { name: '蘑菇', cat: '素材', sell: 12, from: '森林採集' }, it_herb: { name: '藥草', cat: '素材', sell: 10, hp: 15, from: '森林採集' },
+  it_wood: { name: '木材', cat: '素材', sell: 6, from: '森林樹樁' }, it_ore: { name: '鐵礦石', cat: '素材', sell: 12, from: '森林礦石' }, it_bless: { name: '祝福礦石', cat: '素材', sell: 150, from: '頭目或委託' },
+  it_gel: { name: '史萊姆凝膠', cat: '素材', sell: 10, from: '史萊姆' }, it_tusk: { name: '野豬牙', cat: '素材', sell: 18, from: '野豬' }, it_tail: { name: '狼尾巴', cat: '素材', sell: 16, from: '灰狼' }, it_can: { name: '空罐子', cat: '素材', sell: 1 },
+  dish_bakedpotato: { name: '烤地瓜', cat: '料理', price: 45, hp: 30, rp: 25 },
+  dish_fish: { name: '香煎魚', cat: '料理', price: 70, hp: 40, rp: 30, buff: 'atk' },
+  dish_tomatoegg: { name: '番茄炒蛋', cat: '料理', price: 80, hp: 50, rp: 45 },
+  dish_soup: { name: '蘑菇濃湯', cat: '料理', price: 90, hp: 45, rp: 40, buff: 'def' },
+  dish_pancake: { name: '藍莓鬆餅', cat: '料理', price: 135, hp: 70, rp: 70, buff: 'spd' },
+  it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_snack: { name: '寵物零食', cat: '道具', sell: 12 }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
-Object.keys(CROPS).forEach(k => { ITEMS['seed_' + k] = { name: CROPS[k].name + '種子', seed: k, sell: Math.floor(CROPS[k].seed / 2) }; });
-const BUFFS = { atk: { name: '攻擊 +40%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 } };
+Object.keys(CROPS).forEach(k => { ITEMS['seed_' + k] = { name: CROPS[k].name + '種子', cat: '種子', seed: k, sell: Math.floor(CROPS[k].seed / 2) }; });
+const isDish = k => ITEMS[k].cat === '料理', sellOf = k => ITEMS[k].sell == null ? Math.round(ITEMS[k].price * .6) : ITEMS[k].sell;
+const BUFFS = { atk: { name: '攻擊 +30%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 } };
 const RECIPES = [
-  { id: 'dish_bakedpotato', need: { it_potato: 1 } },
-  { id: 'dish_tomatoegg', need: { it_tomato: 1, it_egg: 1 } },
-  { id: 'dish_soup', need: { it_mushroom: 2, it_wheat: 1 } },
-  { id: 'dish_spicyfries', need: { it_potato: 1, it_chili: 1 } },
-  { id: 'dish_pancake', need: { it_wheat: 1, it_egg: 1, it_berry: 1 } },
+  { id: 'dish_bakedpotato', need: { it_potato: 1 }, lv: 0 },
+  { id: 'dish_fish', need: { it_carp: 1 }, or: ['it_trout'], lv: 1 },
+  { id: 'dish_tomatoegg', need: { it_tomato: 1, it_egg: 1 }, lv: 1 },
+  { id: 'dish_soup', need: { it_mushroom: 2, it_wheat: 1 }, lv: 2 },
+  { id: 'dish_pancake', need: { it_wheat: 1, it_egg: 1, it_berry: 1 }, lv: 3 },
+  { id: 'it_snack', need: { it_potato: 1, it_wheat: 1 }, lv: 1, n: 2 },
 ];
+/* 武器決定主角的造型、攻擊方式與兩個招式 */
 const GEAR = {
-  gear_spoon: { name: '木湯匙', slot: 'w', atk: 5, reach: 1.3, cd: .36, kb: 210, desc: '主廚的第一把武器' },
-  gear_pan: { name: '平底鍋', slot: 'w', atk: 10, reach: 1.35, cd: .46, kb: 380, desc: '又重又痛，能把怪打飛', need: { it_ore: 5, it_wood: 2 } },
-  gear_pin: { name: '桿麵棍', slot: 'w', atk: 7, reach: 1.8, cd: .28, kb: 170, desc: '揮得快、打得遠', need: { it_wood: 6, it_jelly: 3 } },
-  gear_shield: { name: '鍋蓋盾', slot: 's', def: .3, desc: '受到的傷害減少 30%', need: { it_ore: 4, it_jelly: 4 } },
+  gear_sword: { name: '鐵劍', look: 'sword', job: '劍士', atk: 9, reach: 1.25, cd: .5, kb: 260, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '近身連斬' },
+  gear_bow: { name: '獵弓', look: 'bow', job: '弓箭手', atk: 7, reach: 4.6, cd: .62, kb: 120, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '遠距離射擊', need: { it_wood: 6, it_tail: 3 }, coin: 150 },
+  gear_staff: { name: '星辰法杖', look: 'staff', job: '法師', atk: 8, reach: 4.2, cd: .8, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt'], desc: '冰彈會讓怪變慢', need: { it_wood: 4, it_gel: 5 }, coin: 200 },
+  gear_mace: { name: '聖光權杖', look: 'mace', job: '服事', atk: 8, reach: 1.25, cd: .56, kb: 240, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '能打也能補血', need: { it_ore: 5, it_tusk: 2 }, coin: 180 },
+  gear_shield: { name: '木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
 };
-const COST = { till: 2, water: 1, attack: 1, spin: 4, dodge: 2, cook: 3, craft: 4 };
+const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
+const SKILLS = {
+  sk_slash: { name: '強力斬', rp: 8, cd: 3 }, sk_rush: { name: '衝鋒', rp: 10, cd: 5 }, sk_double: { name: '二連矢', rp: 8, cd: 3 }, sk_rain: { name: '箭雨', rp: 15, cd: 7 },
+  sk_fire: { name: '火球術', rp: 10, cd: 3 }, sk_bolt: { name: '雷暴術', rp: 18, cd: 8 }, sk_heal: { name: '治癒術', rp: 14, cd: 5 }, sk_holy: { name: '聖光彈', rp: 9, cd: 3 },
+};
+const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, craft: 6, fish: 3, gather: 2, school: 6 };
+/* 能力：體技省 RP、頭腦提高製作成功率、特殊系影響交流與收服 */
+const ABI = {
+  farm: { name: '農耕', g: '體技' }, fight: { name: '戰鬥', g: '體技' }, gather: { name: '採集', g: '體技' }, fish: { name: '釣魚', g: '體技' },
+  cook: { name: '料理', g: '頭腦' }, forge: { name: '鍛造', g: '頭腦' },
+  social: { name: '交際', g: '特殊系' }, tame: { name: '訓獸', g: '特殊系' },
+};
+const ABG = { 體技: '等級越高，消耗的 RP 越少', 頭腦: '等級越高，製作越容易成功', 特殊系: '等級越高，好感與收服率越好' };
+const expNeed = l => 8 + l * 7;
 const MOBS = {
-  mob_slime: { name: '布丁史萊姆', hp: 15, dmg: 8, r: 24, see: 5.5, coin: [3, 6], drop: [['it_egg', .75], ['it_jelly', .6]] },
-  mob_mushroom: { name: '搗蛋蘑菇', hp: 20, dmg: 10, r: 24, see: 6.5, coin: [5, 9], drop: [['it_mushroom', 1], ['it_mushroom', .5]] },
-  mob_chili: { name: '辣椒仔', hp: 26, dmg: 14, r: 22, see: 5.5, coin: [7, 12], drop: [['it_chili', 1], ['it_chili', .3]] },
-  boss_toast: { name: '焦黑吐司王', hp: 170, dmg: 18, r: 56, see: 99, coin: [300, 300], drop: [['it_butter', 1]] },
+  slime: { name: '史萊姆', hp: 22, dmg: 7, spd: 62, see: 5, ai: 'hop', s: .56, cols: 5, die: 4, r: 24, coin: [3, 6], drop: [['it_gel', .8]], tame: .5, exp: 2 },
+  wolf: { name: '灰狼', hp: 34, dmg: 11, spd: 118, see: 6, ai: 'pounce', s: .62, cols: 4, die: 4, r: 28, coin: [5, 10], drop: [['it_tail', .7]], tame: .32, exp: 3 },
+  boar: { name: '野豬', hp: 46, dmg: 14, spd: 78, see: 6, ai: 'charge', s: .62, cols: 4, die: 3, r: 32, coin: [7, 12], drop: [['it_tusk', .7]], tame: .28, exp: 4 },
+  lava: { name: '熔岩史萊姆', hp: 60, dmg: 14, spd: 66, see: 6, ai: 'spit', shot: 'fx_fire', s: .62, cols: 5, die: 4, r: 26, coin: [10, 16], drop: [['it_gel', 1], ['it_ore', .5]], tame: .25, exp: 6 },
+  snow: { name: '雪狼', hp: 78, dmg: 18, spd: 128, see: 6.5, ai: 'pounce', s: .66, cols: 4, die: 4, r: 30, coin: [12, 20], drop: [['it_tail', 1]], tame: .2, exp: 7 },
+  iron: { name: '鐵甲野豬', hp: 110, dmg: 21, spd: 80, see: 6.5, ai: 'charge', s: .68, cols: 4, die: 3, r: 34, coin: [15, 25], drop: [['it_tusk', 1], ['it_ore', .8]], tame: .16, exp: 9 },
+  king: { name: '野豬王', hp: 300, dmg: 18, spd: 86, see: 7, ai: 'king', s: .82, cols: 4, die: 3, r: 52, coin: [300, 300], drop: [['it_bless', 1], ['it_tusk', 1], ['it_tusk', 1]], boss: 1, exp: 30 },
+  shade: { name: '暗影狼王', hp: 620, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1]], boss: 1, exp: 60 },
 };
+const FISH = [['it_carp', 50], ['it_trout', 26], ['it_can', 14], ['it_rainbow', 4]];
+const GOODS = [['seed_potato'], ['seed_wheat'], ['seed_tomato'], ['seed_berry'], ['it_egg', 15], ['it_red', 45], ['it_blue', 45], ['it_snack', 30]];
+const priceOf = g => g[1] || CROPS[ITEMS[g[0]].seed].seed;
 const QUESTS = [
-  { t: '到農地鋤地，播下 3 顆種子', k: 'sow', n: 3, gift: { coin: 30 } },
-  { t: '幫剛種下的作物澆水', k: 'water', n: 3, gift: { it_egg: 2 } },
-  { t: '到爐灶做 1 道料理', k: 'cook', n: 1, gift: { seed_tomato: 3 } },
-  { t: '從右上角進森林，打倒 3 隻怪', k: 'kill', n: 3, gift: { coin: 50 } },
-  { t: '17:00 後開店，送出 3 道料理', k: 'serve', n: 3, gift: { coin: 80 } },
-  { t: '收集木材和礦石，在工坊做 1 件裝備', k: 'craft', n: 1, gift: { seed_berry: 2 } },
-  { t: '收成 5 株作物', k: 'harvest', n: 5, gift: { dish_pancake: 1 } },
-  { t: '打敗森林深處的焦黑吐司王', k: 'boss', n: 1, gift: { coin: 200 } },
+  { t: '點農地，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },
+  { t: '往東走到小鎮，認識 3 位居民', k: 'meet', n: 3, gift: { it_snack: 2 } },
+  { t: '找學校前的教官里昂拿武器', k: 'weapon', n: 1, gift: { it_red: 2 } },
+  { t: '從農場北邊進森林，打倒 3 隻怪', k: 'kill', n: 3, gift: { coin: 60 } },
+  { t: '在農場爐灶做 1 道料理', k: 'cook', n: 1, gift: { it_egg: 2 } },
+  { t: '看小鎮告示板，完成 1 件委託', k: 'req', n: 1, gift: { seed_tomato: 3 } },
+  { t: '17:00 後到餐廳開店，送出 3 道料理', k: 'serve', n: 3, gift: { coin: 80 } },
+  { t: '用寵物零食收服 1 隻魔物', k: 'tame', n: 1, gift: { it_snack: 2 } },
+  { t: '白天到學校上 1 堂課', k: 'class', n: 1, gift: { it_blue: 2 } },
+  { t: '找鐵匠杜恩打造 1 件裝備', k: 'craft', n: 1, gift: { seed_berry: 3 } },
+  { t: '打敗森林最深處的野豬王', k: 'king', n: 1, gift: { coin: 200 } },
+  { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
-const newSave = () => ({ v: 1, day: 1, min: DAY_START, st: 100, max: 100, coin: 120, inv: { seed_potato: 4, seed_wheat: 3, it_potato: 4 }, plots: {}, own: ['gear_spoon'], w: 'gear_spoon', s: null, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1 });
+const newSave = () => ({
+  v: 2, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 4 }, plots: {}, own: [], w: null, s: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
+  sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {},
+});

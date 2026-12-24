@@ -1,136 +1,198 @@
-/* 介面：上方資訊、快捷列、各種面板、標題畫面 */
+/* 介面：上方資訊、快捷列、招式、小地圖、各種面板、標題畫面 */
 "use strict";
 const UI = (() => {
   let open = false, onClose = null, map = 'farm', raf = 0, last = {};
-  const panel = $('#panel'), box = $('#box');
+  const panel = $('#panel'), box = $('#box'), acts = {};
   const btn = (t, a, c = '', dis = 0) => `<button class="b ${c}" data-a="${a}" ${dis ? 'disabled' : ''}>${t}</button>`;
   const head = (t, x = 1) => `<header><h2>${t}</h2>${x ? '<button class="x" data-a="close" aria-label="關閉">✕</button>' : ''}</header>`;
-  function show(h, o = {}) { cancelAnimationFrame(raf); const top = o.keep ? box.scrollTop : 0; open = true; box.className = o.cls || ''; box.innerHTML = h; panel.hidden = false; onClose = o.onClose || null; panel.dataset.lock = o.lock ? 1 : ''; box.scrollTop = top; IN.keys = {}; IN.a = false; }
-  function close(force) { if (!open || (panel.dataset.lock && force !== 1)) return; cancelAnimationFrame(raf); open = false; panel.hidden = true; box.innerHTML = ''; const f = onClose; onClose = null; save(); f && f(); hud(); hot(); }
-  const acts = {};
-  panel.addEventListener('click', e => { if (e.target === panel) return close(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...v] = b.dataset.a.split(':'); SFX.unlock(); if (a === 'close') close(1); else acts[a] && acts[a](...v); });
+  const tabs = (l, cur, a, r = '') => `<div class="tabs">${l.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-a="${a}:${k}">${n}</button>`).join('')}${r}</div>`;
+  const coin = () => `<span class="cn">${ico('fx_coin')}${S.coin}</span>`;
+  const li = (pic, n, t, s, r = '') => `<div class="li"><div class="pic">${ico(pic)}${n === '' ? '' : `<i>${n}</i>`}</div><div class="tx"><b>${t}</b>${s}</div>${r}</div>`, sm = t => `<small>${t}</small>`;
+  function show(h, o = {}) { cancelAnimationFrame(raf); const top = o.keep ? box.scrollTop : 0; open = true; box.className = o.cls || ''; box.innerHTML = h; panel.hidden = false; panel.className = o.cls === 'say' ? 'talk' : ''; onClose = o.onClose || null; panel.dataset.lock = o.lock ? 1 : ''; box.scrollTop = top; if (WORLD && WORLD.up1) WORLD.up1(); }
+  function close(force) { if (!open || (panel.dataset.lock && force !== 1)) return; cancelAnimationFrame(raf); open = false; panel.hidden = true; box.innerHTML = ''; const f = onClose; onClose = null; save(); f && f(); hud(); hot(); quest(); }
+  let opened = 0; panel.addEventListener('click', e => { if (performance.now() - opened < 120) return; if (e.target === panel) return close(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...v] = b.dataset.a.split(':'); SFX.unlock(); if (a === 'close') close(1); else acts[a] && acts[a](...v); });
 
   /* ---------- 上方資訊 ---------- */
   function set(id, v) { if (last[id] !== v) { last[id] = v; const e = $(id); if (e) e.textContent = v; } }
-  function hud() { if (!S) return; set('#coin', S.coin); const p = clamp(S.st / S.max, 0, 1); $('#stf').style.width = p * 100 + '%'; $('#stf').className = p < .25 ? 'low' : ''; set('#stn', Math.ceil(S.st)); tick(1); }
-  function tick() { if (!S) return; const m = Math.floor(S.min / 10) * 10; set('#clock', `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); set('#day', `第 ${S.day} 天`); const n = S.min >= OPEN_AT ? 'eve' : ''; if (last.sun !== n) { last.sun = n; $('#sun').className = n; } const b = S.buff ? `${BUFFS[S.buff.k].name} ${Math.ceil(S.buff.t)}秒` : ''; if (last.buff !== b) { last.buff = b; $('#buff').textContent = b; $('#buff').hidden = !b; } }
-  function quest() { const q = QUESTS[S.q], e = $('#quest'); if (!q) { e.hidden = true; return; } e.hidden = false; e.innerHTML = `<b>目標</b>${q.t}<i>${Math.min(S.stat[q.k] || 0, q.n)}/${q.n}</i>`; }
-  function toast(t, big) { const e = $('#toast'), o = document.createElement('p'); o.textContent = t; if (big) o.className = 'big'; while (e.children.length > 1) e.firstChild.remove(); e.append(o); setTimeout(() => o.remove(), big ? 3600 : 2000); }
+  function meter(id, v, m) { const p = clamp(v / m, 0, 1); $(id + 'f').style.width = p * 100 + '%'; $(id + 'f').classList.toggle('low', p < .25); set(id + 'n', Math.ceil(v)); }
+  function hud() { if (!S) return; set('#coin', S.coin); meter('#hp', S.hp, S.mhp); meter('#rp', S.rp, S.mrp); const f = 'f_' + weapon().look; if (last.face !== f) { last.face = f; $('#face').src = iconURL(f); } tick(); }
+  function tick() { if (!S) return; const m = Math.floor(S.min / 10) * 10; set('#clock', `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`); set('#day', dateText(S.day)); if (last.wx !== S.wx) { last.wx = S.wx; $('#wx').src = iconURL('wx_' + S.wx); $('#wx').alt = WX[S.wx]; } const b = S.buff ? `${BUFFS[S.buff.k].name} ${Math.ceil(S.buff.t)}秒` : ''; if (last.buff !== b) { last.buff = b; $('#buff').textContent = b; $('#buff').hidden = !b; } if (WORLD && WORLD.cool) for (const k of weapon().sk) { const e = document.querySelector(`#skills [data-k=${k}] u`), c = WORLD.cool[k] || 0; if (e) e.style.height = clamp(c / SKILLS[k].cd, 0, 1) * 100 + '%'; } }
+  function quest() { const q = QUESTS[S.q], e = $('#quest'), n = S.rq.filter(reqReady).length; e.hidden = !q && !n; e.innerHTML = q ? `<b>目標</b>${q.t}${q.n > 1 ? `<i>${Math.min(S.stat[q.k] || 0, q.n)}/${q.n}</i>` : ''}` : `<b>委託</b>有 ${n} 件可以交付`; }
+  function toast(t, big) { const e = $('#toast'), o = document.createElement('p'); o.textContent = t; if (big) o.className = 'big'; [...e.children].forEach(c => { if (c.textContent === t) c.remove(); }); while (e.children.length > 1) e.firstChild.remove(); e.append(o); setTimeout(() => o.remove(), big ? 3600 : 2200); }
   const gots = {}; function got(k, n) { const g = $('#got'); let o = gots[k]; if (!o) { o = gots[k] = { n: 0, e: document.createElement('p') }; g.append(o.e); } o.n += n; o.e.innerHTML = ico(k === 'coin' ? 'fx_coin' : k) + '+' + o.n; clearTimeout(o.t); o.t = setTimeout(() => { o.e.remove(); delete gots[k]; }, 1600); }
-  function action(l, k) { if (last.act !== l + k) { last.act = l + k; $('#bA').firstElementChild.textContent = l; $('#bA').dataset.k = k; } }
-  function boss(v) { $('#boss').hidden = !(v > 0); if (v > 0) $('#bossf').style.width = v * 100 + '%'; }
+  function boss(v, n) { $('#boss').hidden = !(v > 0); if (v > 0) { $('#bossf').style.width = v * 100 + '%'; if (n) set('#bossn', n); } }
   function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  function mode(m) { map = m; $('#app').dataset.map = m; $('#mini').hidden = !(MAPS[m].dungeon || MAPS[m].mini); last.mini = ''; svBar(); set('#place', MAPS[m].name); const p = $('#place'); p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
 
-  /* ---------- 快捷列 ---------- */
-  function hotList() { if (!S) return []; const ks = Object.keys(ITEMS).filter(k => has(k) || (WORLD && WORLD.hold && WORLD.hold.includes(k))); if (map === 'farm') return ks.filter(k => ITEMS[k].seed); if (map === 'shop') return ks.filter(k => ITEMS[k].dish); return ks.filter(k => ITEMS[k].eat).sort((a, b) => ITEMS[b].eat - ITEMS[a].eat); }
+  /* ---------- 小地圖 ---------- */
+  const COL = { '.': '#7fb35a', d: '#d8b27c', w: '#5aa5cf', s: '#b9b3a6', c: '#9d978c', '#': '#2a2735' };
+  function mini(W) {
+    const e = $('#mini'); if (e.hidden) return; const M = W.M, k = M.dungeon ? 4 : 3; if (last.mini !== W.mapId) { last.mini = W.mapId; e.width = M.w * k; e.height = M.h * k; } const c = e.getContext('2d'); c.fillStyle = '#2a2735'; c.fillRect(0, 0, e.width, e.height); const fw = Math.ceil(M.w / 2);
+    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { if (W.fog && W.fog[(y >> 1) * fw + (x >> 1)] === '0') continue; if (M.wall(x, y)) { if (M.dungeon) continue; c.fillStyle = '#4d7a3e'; } else c.fillStyle = COL[M.g[y][x]]; c.fillRect(x * k, y * k, k, k); }
+    const dot = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x / T * k, y / T * k, r, 0, 7); c.fill(); }, vis = (x, y) => !W.fog || W.fog[(Math.floor(y / T) >> 1) * fw + (Math.floor(x / T) >> 1)] === '1';
+    if (!M.dungeon) { c.fillStyle = '#c4573d'; M.solid.forEach(([x, y, w, h]) => { if (w > 3) c.fillRect(x * k, y * k, w * k, h * k); }); W.npcs.forEach(o => dot(o.x, o.y, 2.6, NPC.mark(o.v) ? '#ffd84a' : '#fff')); } else { W.nodes.forEach(o => vis(o.x, o.y) && dot(o.x, o.y, 1.6, '#f3e08a')); W.mobs.forEach(m => m.st !== 'die' && vis(m.x, m.y) && dot(m.x, m.y, m.D.boss ? 5 : 2.4, '#e5533f')); }
+    dot(W.p.x, W.p.y, 4.2, '#fff'); dot(W.p.x, W.p.y, 3, '#3f6ea8');
+  }
+
+  /* ---------- 快捷列與招式 ---------- */
+  function hotList() {
+    if (!S) return []; const h = WORLD && WORLD.hold || [], ks = Object.keys(ITEMS).filter(k => has(k) || h.includes(k)); if (map === 'farm') return ks.filter(k => ITEMS[k].seed); if (map === 'shop') return ks.filter(isDish);
+    return ks.filter(k => k === 'it_snack' ? MAPS[map].dungeon : (ITEMS[k].hp || ITEMS[k].rp)).sort((a, b) => (b === 'it_snack') - (a === 'it_snack') || (isDish(b) || ITEMS[b].cat === '道具') - (isDish(a) || ITEMS[a].cat === '道具') || (ITEMS[b].hp || 0) - (ITEMS[a].hp || 0));
+  }
   function hot() {
-    if (!S) return; const l = hotList(); if (map === 'farm' && !has(S.seed) && l.length) S.seed = l[0];
-    const e = $('#hot'), tip = map === 'farm' ? '沒有種子了，去雜貨攤買' : map === 'shop' ? '沒有料理，先到爐灶下廚' : '沒有食物可以補體力';
-    e.innerHTML = `<span>${map === 'farm' ? '種子' : map === 'shop' ? '料理' : '吃'}</span>` + (l.length ? l.map((k, i) => `<button data-i="${i}" class="${map === 'farm' && k === S.seed ? 'sel' : ''}" aria-label="${ITEMS[k].name}">${ico(k)}<b>${has(k)}</b></button>`).join('') : `<em>${tip}</em>`);
+    if (!S) return; const l = hotList(); if (map === 'farm' && !has(S.seed) && l.length) S.seed = l[0]; const tip = { farm: '沒有種子，去鎮上雜貨攤買', shop: '沒有料理，先到農場爐灶下廚' }[map] || '沒有能吃的東西';
+    $('#hot').innerHTML = l.length ? l.map(k => `<button data-k="${k}" class="${map === 'farm' && k === S.seed ? 'sel' : ''}" aria-label="${ITEMS[k].name}">${ico(k)}<b>${has(k)}</b></button>`).join('') : `<em>${tip}</em>`;
   }
-  function hotPick(i) { const k = hotList()[i]; if (!k || busy()) return; if (map === 'farm') { S.seed = k; SFX.pick(); toast(`選了${ITEMS[k].name}`); hot(); } else if (map === 'shop') { if (WORLD.sv) WORLD.pickDish(k); else toast('到櫃台開店後才能端料理'); } else eat(k); }
-  $('#hot').addEventListener('click', e => { const b = e.target.closest('button'); if (b) hotPick(+b.dataset.i); });
+  $('#hot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || open || !WORLD || WORLD.leaving) return; const k = b.dataset.k; SFX.unlock(); if (map === 'farm') { S.seed = k; SFX.pick(); toast(`要種${CROPS[ITEMS[k].seed].name}`); hot(); } else if (map === 'shop') { if (WORLD.sv) WORLD.pickDish(k); else toast('點櫃台開店後才能端料理'); } else if (k === 'it_snack') WORLD.snack(); else eat(k); });
+  function skills() { const d = MAPS[map] && MAPS[map].dungeon, l = d ? weapon().sk : []; $('#skills').innerHTML = l.map(k => `<button data-k="${k}" aria-label="${SKILLS[k].name}">${ico(k)}<u></u><b>${SKILLS[k].name}</b></button>`).join(''); }
+  $('#skills').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !open && WORLD) { e.preventDefault(); SFX.unlock(); WORLD.skill(b.dataset.k); } });
 
-  /* ---------- 背包 ---------- */
-  let pick = null;
-  function bag() {
-    if (busy() || !S || (WORLD && WORLD.sv)) return; pick = null; drawBag();
+  /* ---------- 對話 ---------- */
+  let ch = [];
+  function say(name, face, text, choices, sub) { ch = choices || [{ t: '好', fn: () => close(1) }]; show(`<div class="who"><img src="${iconURL(face)}" alt=""></div><div class="nm"><b>${name}</b>${sub ? `<span>${sub}</span>` : ''}</div><p class="ln">${text}</p><div class="ch">${ch.map((c, i) => `<button class="${c.main ? 'main' : ''}" data-a="say:${i}" ${c.off ? 'disabled' : ''}>${c.t}</button>`).join('')}</div>`, { cls: 'say', lock: 1 }); opened = performance.now(); SFX.step(); }
+  acts.say = i => { const c = ch[+i]; if (c) c.fn(); };
+  let gv = null;
+  function giftPick(v) { gv = v; const ks = Object.keys(ITEMS).filter(k => has(k) && !ITEMS[k].seed && k !== 'it_ring'); show(head(`送什麼給${VIL[v].name}？`) + (ks.length ? `<div class="slots">${ks.map(k => `<button class="slot" data-a="gv:${k}" aria-label="${ITEMS[k].name}">${ico(k)}<b>${has(k)}</b></button>`).join('')}</div><p class="mut">每人每天送一次。送到喜歡的東西，好感會多很多。</p>` : '<p class="mut">背包裡沒有可以送的東西。</p>') + `<div class="row">${btn('不送了', 'gb')}</div>`); }
+  acts.gv = k => NPC.gift(gv, k); acts.gb = () => NPC.menu(gv, '怎麼了嗎？');
+
+  /* ---------- 手冊：背包、裝備、能力、居民、委託 ---------- */
+  let pick = null, bt = 'bag';
+  const eff = it => [it.hp ? `HP +${it.hp}` : '', it.rp ? `RP +${it.rp}` : '', it.buff ? `${BUFFS[it.buff].name} ${BUFFS[it.buff].t} 秒` : ''].filter(Boolean).join('、');
+  function bag() { if (open || !S || (WORLD && WORLD.sv)) return; pick = null; bt = 'bag'; draw(); }
+  function draw(keep) {
+    let h = ''; const it = pick && has(pick) ? ITEMS[pick] : null;
+    if (bt === 'bag') { const ks = Object.keys(ITEMS).filter(has); h = `<div class="slots">${ks.map(k => `<button class="slot ${k === pick ? 'sel' : ''}" data-a="pick:${k}" aria-label="${ITEMS[k].name}">${ico(k)}<b>${has(k)}</b></button>`).join('') || '<p class="mut">空空的。</p>'}</div><div class="info">${it ? `${ico(pick)}<p><b>${it.name}</b><br>${[eff(it), it.price ? `餐廳售價 ${it.price}` : '', `出荷 ${sellOf(pick)}`].filter(Boolean).join('，')}</p>${it.hp || it.rp ? btn('吃掉', 'eat:' + pick, 'g') : ''}` : '<p class="mut">點一樣東西看說明。</p>'}</div>`; }
+    else if (bt === 'gear') h = `<div class="stat"><img src="${iconURL('f_' + weapon().look)}" alt=""><p><b>${weapon().job}</b><br>攻擊 ${power().toFixed(1)}，防護 ${S.s ? '減傷 25%' : '無'}</p></div><div class="list">${S.own.map(g => { const G = GEAR[g], on = S.w === g || S.s === g; return li(g, G.atk ? '+' + (S.up[g] || 0) : '', G.name, sm(G.atk ? `${G.job}，${G.desc}` : G.desc) + (G.sk ? sm('招式：' + G.sk.map(k => SKILLS[k].name).join('、')) : ''), btn(on ? '裝備中' : '換上', 'equip:' + g, on ? '' : 'g', on && !!G.atk)); }).join('') || '<p class="mut">還沒有裝備。去鎮上找教官里昂拿鐵劍，或請鐵匠杜恩打造。</p>'}</div>` + (cards() ? `<h3>魔物卡片（每張攻擊 +3%）</h3><div class="slots">${Object.keys(S.cards).map(k => `<div class="slot card">${ico('cd_' + k)}</div>`).join('')}</div>` : '');
+    else if (bt === 'abi') h = ['體技', '頭腦', '特殊系'].map(g => `<h3>${g}<small>${ABG[g]}</small></h3><div class="abi">${Object.keys(ABI).filter(k => ABI[k].g === g).map(k => { const o = S.sk[k] || { l: 1, x: 0 }; return `<div><b>${ABI[k].name}</b><em>Lv ${o.l}</em><span class="bar"><i style="width:${o.x / expNeed(o.l) * 100}%"></i></span></div>`; }).join('')}</div>`).join('');
+    else if (bt === 'ppl') h = `<div class="list">${Object.keys(VIL).map(v => S.met[v] ? li('face_' + v, '', VIL[v].name + sm2(S.spouse === v ? '伴侶' : VIL[v].job), `<span class="ht">${'♥'.repeat(hearts(v))}<s>${'♥'.repeat(10 - hearts(v))}</s></span>` + sm(`依賴 ${Math.min(3, S.rd[v] || 0)}/3　${S.gift[v] ? '今天送過禮' : '今天還沒送禮'}`)) : li('face_' + v, '', '？？？', sm('還不認識，到風鈴鎮打招呼吧'))).join('')}</div><p class="mut">好感 7 顆心、完成 3 件專屬依賴，再準備訂婚戒指，就能求婚。</p>`;
+    else h = reqList();
+    show(head('手冊') + tabs([['bag', '背包'], ['gear', '裝備'], ['abi', '能力'], ['ppl', '居民'], ['req', '委託']], bt, 'bt') + h + `<div class="row">${MAPS[map].dungeon ? btn('回農場', 'home', 'o') : ''}${btn('設定與存檔', 'set')}</div>`, { keep, onClose: null });
   }
-  function drawBag(keep) {
-    const ks = Object.keys(ITEMS).filter(has); if (pick && !has(pick)) pick = null; const it = pick && ITEMS[pick];
-    show(head('背包') + `<div class="slots">${ks.map(k => `<button class="slot ${k === pick ? 'sel' : ''}" data-a="pick:${k}">${ico(k)}<b>${has(k)}</b></button>`).join('') || '<p class="mut">空空的。</p>'}</div>`
-      + `<div class="info">${it ? `<div>${ico(pick)}</div><p><b>${it.name}</b><br>${[it.eat ? `吃了體力 +${it.eat}` : '', it.buff ? BUFFS[it.buff].name + ` ${BUFFS[it.buff].t} 秒` : '', it.price ? `餐廳售價 ${it.price}` : '', it.sell ? `收購價 ${it.sell}` : ''].filter(Boolean).join('，')}</p>${it.eat ? btn('吃掉', 'eat:' + pick, 'g') : ''}` : '<p class="mut">點一樣東西看說明。</p>'}</div>`
-      + `<h3>裝備</h3><div class="gear">${S.own.map(g => `<button class="gr ${S.w === g || S.s === g ? 'sel' : ''}" data-a="equip:${g}">${ico(g)}<span><b>${GEAR[g].name}</b><small>${GEAR[g].atk ? '攻擊 ' + GEAR[g].atk : '減傷 ' + GEAR[g].def * 100 + '%'}</small></span></button>`).join('')}</div>`
-      + `<div class="row">${map === 'forest' ? btn('回農場', 'home', 'o') : ''}${btn('設定與存檔', 'set')}</div>`, { keep });
-  }
-  acts.pick = k => { pick = k; SFX.pick(); drawBag(1); }; acts.eat = k => { eat(k); drawBag(1); };
-  acts.equip = g => { if (GEAR[g].slot === 'w') S.w = g; else S.s = S.s === g ? null : g; SFX.ok(); drawBag(1); };
-  acts.home = () => { close(1); WORLD.gate = null; WORLD.go('farm'); };
+  const sm2 = t => `<em class="jb">${t}</em>`;
+  const reqList = () => S.rq.length ? `<div class="list">${S.rq.map(r => li('face_' + r.v, '', r.t, sm(`${VIL[r.v].name}：${r.x}`) + `<span class="gl ${reqReady(r) ? 'ok' : ''}">${reqGoal(r)}（${reqNow(r)}/${r.n}）</span>`)).join('')}</div>` : '<p class="mut">目前沒有接委託。看鎮上的告示板，或直接問居民有什麼要幫忙。</p>';
+  acts.bt = t => { bt = t; SFX.step(); draw(); }; acts.pick = k => { pick = k; SFX.pick(); draw(1); }; acts.eat = k => { eat(k); draw(1); };
+  acts.equip = g => { if (GEAR[g].atk) S.w = g; else S.s = S.s === g ? null : g; SFX.ok(); WORLD.look(); draw(1); }; acts.home = () => { close(1); WORLD.go('farm'); };
 
   /* ---------- 設定 ---------- */
-  acts.set = (m) => show(head('設定與存檔') + `<div class="row">${btn('音效：' + (S.sound ? '開' : '關'), 'snd')}</div><p>遊戲會自動存在這個瀏覽器。${saveOK ? '' : '<b class="bad">目前瀏覽器不允許存檔，請用存檔碼保留進度。</b>'}換手機或想保險一點，可以把存檔碼複製起來。</p><textarea id="code" rows="3" spellcheck="false" aria-label="存檔碼">${esc(saveCode())}</textarea><p class="mut" id="cmsg">${m || '要讀取別的進度，把存檔碼貼進上面的框，再按「讀取」。'}</p><div class="row">${btn('複製存檔碼', 'copy', 'g')}${btn('讀取', 'loadc')}</div><div class="row">${btn('重新開始遊戲', 'reset', 'r')}</div>`);
+  acts.set = m => show(head('設定與存檔') + `<div class="row">${btn('音效：' + (S.sound ? '開' : '關'), 'snd')}</div><p>遊戲會自動存在這個瀏覽器。${saveOK ? '' : '<b class="bad">目前瀏覽器不允許存檔，請用存檔碼保留進度。</b>'}換手機時，把存檔碼複製過去就能接著玩。</p><textarea id="code" rows="3" spellcheck="false" aria-label="存檔碼">${esc(saveCode())}</textarea><p class="mut" id="cmsg">${m || '要讀取別的進度，把存檔碼貼進上面的框，再按「讀取」。'}</p><div class="row">${btn('複製存檔碼', 'copy', 'g')}${btn('讀取', 'loadc')}</div><div class="row">${btn('重新開始遊戲', 'reset', 'r')}</div>`);
   acts.snd = () => { S.sound = S.sound ? 0 : 1; SFX.ok(); acts.set(); };
   acts.copy = async () => { const t = $('#code'), m = $('#cmsg'); try { await navigator.clipboard.writeText(t.value); m.textContent = '已複製。'; } catch (e) { t.focus(); t.select(); m.textContent = '已全選，請按複製。'; } };
   acts.loadc = () => { const j = readCode($('#code').value); if (!j) { $('#cmsg').textContent = '這串存檔碼讀不出來，請確認有完整貼上。'; return SFX.no(); } S = j; save(); close(1); WORLD.go('farm'); };
   acts.reset = () => show(head('重新開始？') + `<p>目前第 ${S.day} 天的進度會全部清掉，沒辦法復原。</p><div class="row">${btn('不要', 'close')}${btn('清掉重來', 'reset2', 'r')}</div>`);
-  acts.reset2 = () => { S = newSave(); save(); close(1); WORLD.go('farm'); };
+  acts.reset2 = () => { S = newSave(); save(); close(1); last = {}; WORLD.go('farm'); };
 
-  /* ---------- 爐灶 ---------- */
+  /* ---------- 製作：時機小遊戲＋能力決定成功率 ---------- */
   const needs = n => Object.keys(n).map(k => `<span class="nd ${has(k) >= n[k] ? '' : 'no'}">${ico(k)}${has(k)}/${n[k]}</span>`).join('');
-  function kitchen(keep) {
-    show(head('爐灶') + `<p class="mut">選一道菜，看準時機起鍋。落在綠色區就多做一份。每次耗 ${COST.cook} 體力。</p><div class="list">` + RECIPES.map(r => { const it = ITEMS[r.id], miss = Object.keys(r.need).filter(k => has(k) < r.need[k]); return `<div class="li"><div class="pic">${ico(r.id)}<i>${has(r.id)}</i></div><div class="tx"><b>${it.name}</b><small>體力 +${it.eat}${it.buff ? '，' + BUFFS[it.buff].name : ''}，售價 ${it.price}</small><div class="nds">${needs(r.need)}</div>${miss.length ? `<small class="how">缺${miss.map(k => ITEMS[k].name + '（' + (ITEMS[k].from || '自己種') + '）').join('、')}</small>` : ''}</div>${btn('下廚', 'cook:' + r.id, 'g', miss.length)}</div>`; }).join('') + '</div>', { keep: keep === 1 });
-  }
+  const pct = v => Math.round(v * 100) + '%';
+  function kitchen(keep) { show(head('爐灶') + `<p class="mut">料理 Lv ${lv('cook')}。指針停在綠色區一定成功，還會多一份；沒停準就看成功率。</p><div class="list">` + RECIPES.map(r => { const it = ITEMS[r.id], ok = canMake(r); return li(r.id, has(r.id), it.name, sm(`${eff(it) || '收服魔物用'}${it.price ? `，售價 ${it.price}` : ''}，成功率 ${pct(rate('cook', r.lv))}`) + `<div class="nds">${needs(r.need)}</div>`, btn('下廚', 'cook:' + r.id, 'g', !ok)); }).join('') + '</div>', { keep: keep === 1 }); }
   let ck = null;
-  acts.cook = id => {
-    const r = RECIPES.find(q => q.id === id); if (!canMake(r.need)) return; if (!spend(COST.cook)) return; payFor(r.need); const w = 20, x = rnd(30, 74); ck = { id, x, w, v: 0, t0: performance.now(), done: 0 };
-    show(head(ITEMS[id].name, 0) + `<div class="cook"><div class="big">${ico(id)}</div><div class="gauge"><i style="left:${x}%;width:${w}%"></i><u id="ndl"></u></div><p id="cres">指針進到綠色區時按下去！</p><div class="row" id="cbtn">${btn('起鍋！', 'done', 'o xl')}</div></div>`, { lock: 1 });
+  function gauge(o) {
+    const w = clamp(15 + lv(o.k) * 1.6, 16, 42), x = rnd(24, 92 - w); ck = { ...o, x, w, v: 0, t0: performance.now(), done: 0 };
+    show(head(o.title, 0) + `<div class="cook"><div class="big">${ico(o.icon)}</div><div class="gauge"><i style="left:${x}%;width:${w}%"></i><u id="ndl"></u></div><p id="cres">指針進到綠色區時按下去！</p><div class="row" id="cbtn">${btn(o.verb, 'done', 'o xl')}</div></div>`, { lock: 1 });
     const go = t => { if (!ck || ck.done) return; const q = ((t - ck.t0) / 1150) % 2; ck.v = (q > 1 ? 2 - q : q) * 100; const n = $('#ndl'); if (n) n.style.left = ck.v + '%'; raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
-  };
-  acts.done = () => { if (!ck || ck.done) return; ck.done = 1; const hit = ck.v >= ck.x - 1 && ck.v <= ck.x + ck.w + 1, n = hit ? 2 : 1, r = RECIPES.find(q => q.id === ck.id); give(ck.id, n); count('cook'); hit ? SFX.win() : SFX.ok(); $('#cres').innerHTML = hit ? '<b class="good">完美！多做出一份</b>' : '做好了，得到一份'; $('#cbtn').innerHTML = btn('回菜單', 'kit') + btn('再煮一份', 'cook:' + ck.id, 'g', !canMake(r.need)); };
-  acts.kit = () => kitchen();
-
-  /* ---------- 工坊 ---------- */
-  function bench() { show(head('工坊') + `<p class="mut">木材敲樹樁，鐵礦石敲礦石，都在森林裡。</p><div class="list">` + Object.keys(GEAR).filter(g => GEAR[g].need).map(g => { const it = GEAR[g], own = S.own.includes(g); return `<div class="li"><div class="pic">${ico(g)}</div><div class="tx"><b>${it.name}</b><small>${it.atk ? `攻擊 ${it.atk}（現在 ${GEAR[S.w].atk}），` : ''}${it.desc}</small><div class="nds">${own ? '' : needs(it.need)}</div></div>${own ? '<span class="own">已擁有</span>' : btn('打造', 'make:' + g, 'g', !canMake(it.need))}</div>`; }).join('') + '</div>'); }
-  acts.make = g => { const it = GEAR[g]; if (!canMake(it.need) || S.own.includes(g) || !spend(COST.craft)) return; payFor(it.need); S.own.push(g); if (it.slot === 'w') S.w = g; else S.s = g; SFX.win(); toast(`做出${it.name}，已經裝備好了`, 1); count('craft'); bench(); };
-
-  /* ---------- 雜貨攤 ---------- */
-  let tab = 'buy';
-  function shop(keep) {
-    const sells = Object.keys(ITEMS).filter(k => has(k) && !ITEMS[k].seed), pr = k => ITEMS[k].sell || Math.round(ITEMS[k].price * .5);
-    show(head('雜貨攤') + `<div class="tabs"><button class="${tab === 'buy' ? 'on' : ''}" data-a="tab:buy">買種子</button><button class="${tab === 'sell' ? 'on' : ''}" data-a="tab:sell">賣東西</button><span class="cn">${ico('fx_coin')}${S.coin}</span></div><div class="list">` + (tab === 'buy' ? Object.keys(CROPS).map(c => { const C = CROPS[c], k = 'seed_' + c; return `<div class="li"><div class="pic">${ico(k)}<i>${has(k)}</i></div><div class="tx"><b>${ITEMS[k].name}</b><small>${C.days} 天成熟，一次收 ${C.yield} 個${C.regrow ? `，之後每 ${C.regrow} 天再收` : ''}</small></div><div class="two">${btn(C.seed + ' 元', `buy:${c}:1`, 'g', S.coin < C.seed)}${btn('買 5 包', `buy:${c}:5`, '', S.coin < C.seed * 5)}</div></div>`; }).join('') : sells.map(k => `<div class="li"><div class="pic">${ico(k)}<i>${has(k)}</i></div><div class="tx"><b>${ITEMS[k].name}</b><small>${ITEMS[k].dish ? '在餐廳賣可以賣到 ' + ITEMS[k].price : '一個 ' + pr(k) + ' 元'}</small></div><div class="two">${btn('賣 ' + pr(k), `sell:${k}:1`, 'g')}${btn('全賣', `sell:${k}:${has(k)}`)}</div></div>`).join('') || '<p class="mut">沒有可以賣的東西。</p>') + '</div>', { keep });
   }
-  acts.tab = t => { tab = t; SFX.ok(); shop(); };
-  acts.buy = (c, n) => { n = +n; const p = CROPS[c].seed * n; if (S.coin < p) return SFX.no(); S.coin -= p; give('seed_' + c, n); SFX.coin(); shop(1); };
-  acts.sell = (k, n) => { n = Math.min(+n, has(k)); if (n < 1) return; const p = ITEMS[k].sell || Math.round(ITEMS[k].price * .5); take(k, n); give('coin', p * n); SFX.coin(); shop(1); };
+  acts.done = () => { if (!ck || ck.done) return; ck.done = 1; const hit = ck.v >= ck.x - 1 && ck.v <= ck.x + ck.w + 1, ok = hit || Math.random() < ck.rate; exp(ck.k, ok ? 5 : 3); ck.end(ok, hit); };
+  acts.cook = id => { const r = RECIPES.find(q => q.id === id); if (!canMake(r)) return; if (!spend(COST.cook, 'cook')) return; payFor(r); gauge({ k: 'cook', rate: rate('cook', r.lv), title: ITEMS[id].name, icon: id, verb: '起鍋！', end(ok, hit) { const n = (r.n || 1) + (hit ? 1 : 0); if (ok) { give(id, n); if (isDish(id)) count('cook'); hit ? SFX.win() : SFX.ok(); } else SFX.no(); $('#cres').innerHTML = hit ? `<b class="good">完美！得到 ${n} 份</b>` : ok ? `做好了，得到 ${n} 份` : '燒焦了……材料沒了，多練習就會進步'; $('#cbtn').innerHTML = btn('回菜單', 'kit') + btn('再做一次', 'cook:' + id, 'g', !canMake(r)); } }); };
+  acts.kit = () => kitchen();
+  const upNeed = g => { const n = (S.up[g] || 0) + 1; return { need: { it_ore: n * 2, ...(n > 2 ? { it_tusk: n - 1 } : { it_gel: n }) }, coin: n * 80 }; };
+  function bench(keep) {
+    if (!S.met.dune) return NPC.open('dune'); const L = Object.keys(GEAR).filter(g => GEAR[g].need && !S.own.includes(g)), U = S.own.filter(g => GEAR[g].atk);
+    show(head('鐵匠鋪') + `<div class="tabs"><span>鍛造 Lv ${lv('forge')}，沒停準的成功率 ${pct(rate('forge', 2))}</span>${coin()}</div><div class="list">` + L.map(g => { const G = GEAR[g]; return li(g, '', G.name, sm(G.atk ? `${G.job}，攻擊 ${G.atk}，${G.desc}` : G.desc) + `<div class="nds">${needs(G.need)}<span class="nd ${S.coin < G.coin ? 'no' : ''}">${ico('fx_coin')}${G.coin}</span></div>`, btn('打造', 'make:' + g, 'g', !canMake(G) || S.coin < G.coin)); }).join('') + U.map(g => { const n = S.up[g] || 0, u = upNeed(g); return li(g, '+' + n, '強化' + GEAR[g].name, n >= 5 ? sm('已經強化到最高') : sm(`攻擊再加 ${(GEAR[g].atk * .2).toFixed(1)}`) + `<div class="nds">${needs(u.need)}<span class="nd ${S.coin < u.coin ? 'no' : ''}">${ico('fx_coin')}${u.coin}</span></div>`, n >= 5 ? '' : btn('強化', 'upg:' + g, 'g', !canMake(u) || S.coin < u.coin)); }).join('')
+      + (has('it_ring') || S.spouse || S.wed ? '' : li('it_ring', '', '訂婚戒指', sm('送給好感 7 顆心、完成 3 件依賴的人') + `<div class="nds">${needs({ it_bless: 1 })}<span class="nd ${S.coin < 500 ? 'no' : ''}">${ico('fx_coin')}500</span></div>`, btn('打造', 'ring', 'g', !has('it_bless') || S.coin < 500))) + '</div>', { keep: keep === 1 });
+  }
+  const forge = (g, u, title, win) => { if (!canMake(u) || S.coin < u.coin || !spend(COST.craft, 'forge')) return; payFor(u); S.coin -= u.coin; gauge({ k: 'forge', rate: rate('forge', 2), title, icon: g, verb: '敲下去！', end(ok, hit) { if (ok) { win(); SFX.win(); } else { SFX.no(); for (const k in u.need) give(k, Math.floor(u.need[k] / 2)); S.coin += Math.floor(u.coin / 2); } $('#cres').innerHTML = ok ? `<b class="good">${hit ? '完美一擊！' : ''}${title}完成</b>` : '失敗了，拿回一半的材料和錢'; $('#cbtn').innerHTML = btn('好', 'bench', 'g'); hud(); } }); };
+  acts.make = g => forge(g, GEAR[g], GEAR[g].name, () => { S.own.push(g); if (GEAR[g].atk) S.w = g; else S.s = g; WORLD.look(); count('craft'); }); acts.upg = g => forge(g, upNeed(g), '強化' + GEAR[g].name, () => { S.up[g] = (S.up[g] || 0) + 1; count('craft'); }); acts.bench = () => bench();
+  acts.ring = () => { if (!has('it_bless') || S.coin < 500) return; take('it_bless'); S.coin -= 500; give('it_ring'); SFX.win(); toast('戒指打好了，祝你順利', 1); bench(); };
+
+  /* ---------- 雜貨攤、出荷箱 ---------- */
+  function shop(keep) { if (!S.met.popo) return NPC.open('popo'); show(head('雜貨攤') + `<div class="tabs"><span>東西要賣的話，請放進農場的出荷箱。</span>${coin()}</div><div class="list">` + GOODS.map(g => { const k = g[0], it = ITEMS[k], p = priceOf(g), C = it.seed && CROPS[it.seed]; return li(k, has(k), it.name, sm(C ? `${C.days} 天成熟，一次收 ${C.yield} 個${C.regrow ? `，之後每 ${C.regrow} 天再收` : ''}` : eff(it) || (k === 'it_egg' ? '料理材料' : '收服魔物用')), `<div class="two">${btn(p + ' 元', `buy:${k}:1`, 'g', S.coin < p)}${btn('買 5 個', `buy:${k}:5`, '', S.coin < p * 5)}</div>`); }).join('') + '</div>', { keep }); }
+  acts.buy = (k, n) => { n = +n; const p = priceOf(GOODS.find(g => g[0] === k)) * n; if (S.coin < p) return SFX.no(); S.coin -= p; give(k, n); SFX.coin(); shop(1); };
+  let bc = '作物'; const CATS = ['作物', '料理', '魚類', '素材', '道具'];
+  function boxUI(keep) {
+    const all = Object.keys(ITEMS).filter(k => ITEMS[k].cat === bc && k !== 'it_ring'), ks = all.filter(k => has(k) || S.box[k]), sum = Object.keys(S.box).reduce((a, k) => a + sellOf(k) * S.box[k], 0), rec = all.filter(k => S.ship[k]).length;
+    show(head('出荷箱') + tabs(CATS.map(c => [c, c]), bc, 'bc') + `<div class="list">${ks.map(k => li(k, has(k), ITEMS[k].name, sm(`單價 ${sellOf(k)}${S.box[k] ? `，箱裡 ${S.box[k]} 個` : ''}`), `<div class="two h">${btn('放 1', `ship:${k}:1`, 'g', !has(k))}${btn('全放', `ship:${k}:99`, '', !has(k))}${S.box[k] ? btn('拿回', 'unship:' + k) : ''}</div>`)).join('') || `<p class="mut">沒有${bc}可以放。</p>`}</div><div class="info"><p>明天早上會收到 <b class="sumc">${sum}</b> 元</p></div><p class="mut">${bc}圖鑑：出荷過 ${rec}/${all.length} 種${rec ? `（${all.filter(k => S.ship[k]).map(k => ITEMS[k].name).join('、')}）` : ''}</p>`, { keep });
+  }
+  acts.bc = c => { bc = c; SFX.step(); boxUI(); }; acts.ship = (k, n) => { n = Math.min(+n, has(k)); if (!n) return; take(k, n); S.box[k] = (S.box[k] || 0) + n; SFX.pick(); boxUI(1); }; acts.unship = k => { give(k, S.box[k]); delete S.box[k]; SFX.pick(); boxUI(1); };
+
+  /* ---------- 告示板 ---------- */
+  let offers = [];
+  function board() { offers = Object.keys(VIL).map(reqOf).filter(Boolean); show(head('告示板') + `<h3>手上的委託 ${S.rq.length}/4</h3>${reqList()}<h3>徵求幫忙</h3><div class="list">${offers.map((r, i) => li('face_' + r.v, '', r.t, sm(`${VIL[r.v].name}：${r.x}`) + `<span class="gl">${reqGoal(r)}</span>` + sm(`謝禮：${giftText(r.gift)}`), btn('接下', 'acc:' + i, 'g', S.rq.length >= 4))).join('') || '<p class="mut">今天沒有新的委託，明天再來看看。</p>'}</div>`, { keep: 1 }); }
+  acts.acc = i => { acceptReq(offers[+i]); board(); };
+
+  /* ---------- 學校 ---------- */
+  let qz = null;
+  function school() {
+    if (!S.met.leon) return NPC.open('leon'); const why = S.school === S.day ? '今天的課上完了，明天再來。' : S.min >= OPEN_AT ? '放學了，17:00 以前再來。' : '';
+    show(head('風鈴鎮學校') + `<p>${why || `選一門課，答對小考能力升更多。一天一堂，耗 ${COST.school} RP 和 2 小時。`}</p><div class="cls">${['體技', '頭腦', '特殊系'].map(g => `<button data-a="cls:${g}" ${why ? 'disabled' : ''}><b>${g}課</b><small>${Object.keys(ABI).filter(k => ABI[k].g === g).map(k => ABI[k].name).join('、')}</small><small>${ABG[g]}</small></button>`).join('')}</div>`);
+  }
+  acts.cls = g => { if (S.school === S.day || !spend(COST.school, 'social')) return; S.school = S.day; S.min += 120; const i = rint(0, QUIZ.length - 1), Q = QUIZ[i], o = [0, 1, 2].sort(() => Math.random() - .5); qz = { g, a: Q[2] }; SFX.bell(); say('里昂', 'face_leon', `今天是${g}課。小考：${Q[0]}`, o.map(n => ({ t: Q[1][n], fn: () => { const ok = n === Q[2], ks = Object.keys(ABI).filter(k => ABI[k].g === g); ks.forEach(k => exp(k, ok ? 9 : 5)); love('leon', ok ? 12 : 6); SFX[ok ? 'win' : 'ok'](); count('class'); say('里昂', 'face_leon', ok ? `答對了！${ks.map(k => ABI[k].name).join('、')}的經驗 +9。` : `可惜，答案是「${Q[1][Q[2]]}」。沒關係，經驗還是 +5。`, [{ t: '下課', fn: () => close(1) }], '下課了'); } })), g + '課'); };
+
+  /* ---------- 天氣祭壇、診所、魔物小屋 ---------- */
+  function weather() {
+    if (!S.met.vera) return NPC.open('vera'); const h = hearts('vera'), p = Math.max(1, 3 - Math.floor(h / 3));
+    show(head('天氣祭壇') + `<div class="wxr"><div>${ico('wx_' + S.wx)}<p>今天<br><b>${WX[S.wx]}</b></p></div><div>${ico('wx_' + S.wn)}<p>明天<br><b>${WX[S.wn]}</b></p></div></div><p>雨天和颱風天不用澆水。颱風會吹走部分作物，種了很多東西時可以先改掉。</p><p class="mut">改變天氣要獻上史萊姆凝膠 ${p} 個（你有 ${has('it_gel')} 個）。和薇拉越熟，需要的越少。</p><div class="row">${['sun', 'rain'].filter(w => w !== S.wn).map(w => btn(`明天改成${WX[w]}`, `wx:${w}:${p}`, 'g', has('it_gel') < p)).join('')}</div>`);
+  }
+  acts.wx = (w, p) => { if (has('it_gel') < +p) return; take('it_gel', +p); S.wn = w; SFX.magic(); toast(`祭壇發光了，明天會是${WX[w]}`, 1); weather(); };
+  function clinic() { if (!S.met.ceres) return NPC.open('ceres'); const n = Math.ceil((S.mhp - S.hp) * .6); show(head('診所') + `<p>${n > 0 ? `賽絲可以把你的 HP 補滿，診療費 ${n} 元。` : '你很健康，不需要治療。'}</p><p class="mut">在外面倒下時，也會被送來這裡。</p><div class="row">${btn('離開', 'close')}${btn('治療', 'cure:' + n, 'g', n <= 0 || S.coin < n)}</div>`); }
+  acts.cure = n => { if (S.coin < +n) return; S.coin -= +n; S.hp = S.mhp; SFX.love(); hud(); clinic(); };
+  const JOB = { farm: '幫忙澆水', go: '一起冒險', rest: '休息送禮' };
+  function barn() { show(head('魔物小屋') + (S.pets.length ? `<p class="mut">澆水：每天早上澆 8 格。冒險：跟著你戰鬥，一次一隻。休息：每天送你素材。</p><div class="list">${S.pets.map((p, i) => li('mob_' + p.k, '', p.n, `<span class="ht">${'♥'.repeat(Math.min(10, p.f))}<s>${'♥'.repeat(Math.max(0, 10 - p.f))}</s></span><div class="seg">${Object.keys(JOB).map(j => `<button class="${p.job === j ? 'on' : ''}" data-a="job:${i}:${j}">${JOB[j]}</button>`).join('')}</div>`, btn(p.day ? '摸過了' : '摸摸', 'pet:' + i, p.day ? '' : 'g', !!p.day))).join('')}</div>` : '<p>還沒有魔物夥伴。到森林把魔物打累，再點下方的寵物零食丟給牠，就有機會收服。</p>') + `<p class="mut">${S.pets.length}/8 隻</p>`, { keep: 1, onClose: () => { if (barn.ch) { barn.ch = 0; WORLD.go('farm'); } } }); }
+  acts.job = (i, j) => { const p = S.pets[+i]; if (j === 'go') { S.pets.forEach(q => { if (q.job === 'go') q.job = 'farm'; }); S.go = +i; } else if (S.go === +i) S.go = -1; p.job = j; barn.ch = map === 'farm'; SFX.ok(); barn(); }; acts.pet = i => { const p = S.pets[+i]; if (p.day) return; p.day = 1; p.f = Math.min(10, p.f + 1); exp('tame', 3); SFX.love(); barn(); };
 
   /* ---------- 睡覺、換日 ---------- */
-  function sleep() { const dry = Object.values(S.plots).filter(p => p.c && !p.w && p.g < CROPS[p.c].days).length; show(head('要睡到明天嗎？') + `<p>體力會全滿，遊戲會存檔。${dry ? `<br><b class="bad">還有 ${dry} 格作物沒澆水，今天不會長大。</b>` : ''}${S.min < OPEN_AT && S.opened !== S.day ? '<br>今天還沒開店，17:00 後可以營業。' : ''}</p><div class="row">${btn('再忙一下', 'close')}${btn('睡覺', 'zzz', 'g')}</div>`); }
-  function morning(r, msg) { const g = Object.keys(r.ripe).map(c => `${CROPS[c].name} ${r.ripe[c]} 格`).join('、'); show(`<div class="dawn"><h2>第 ${S.day} 天</h2><p>${msg}</p><ul>${g ? `<li>${g}可以收成了</li>` : ''}${r.dry ? `<li>${r.dry} 格沒澆水，沒有長大</li>` : ''}<li>森林的怪物和礦石都回來了</li></ul><div class="row">${btn('起床', 'wake', 'g xl')}</div></div>`, { lock: 1 }); }
-  acts.zzz = () => { SFX.bell(); morning(nextDay(), '睡得很飽，體力全滿。'); }; acts.wake = () => { close(1); WORLD.go('farm'); };
-  function lateNight() { morning(nextDay(), '忙到半夜睡著了，被雜貨攤老闆扛回家。'); }
-  function faint() { WORLD.sv = null; morning(nextDay(1), '體力用完昏倒了，被送回家休息，體力只恢復六成。東西都還在。'); }
+  function sleep() { const dry = Object.values(S.plots).filter(p => p.c && !p.w && p.g < CROPS[p.c].days).length; show(head('要睡到明天嗎？') + `<p>HP 和 RP 會全滿，遊戲會存檔。明天的天氣：${WX[S.wn]}。${dry ? `<br><b class="bad">還有 ${dry} 格作物沒澆水，今天不會長大。</b>` : ''}</p><div class="row">${btn('再忙一下', 'close')}${btn('睡覺', 'zzz', 'g')}</div>`); }
+  function morning(r, msg) { const g = Object.keys(r.ripe).map(c => `${CROPS[c].name} ${r.ripe[c]} 格`).join('、'); show(`<div class="dawn">${ico('wx_' + S.wx, 'w')}<h2>${dateText(S.day)}</h2><p>${msg}</p><ul>${r.pay ? `<li>${ico('fx_coin')}出荷收入 ${r.pay} 元</li>` : ''}${g ? `<li>${g}可以收成了</li>` : ''}${r.dry ? `<li>${r.dry} 格沒澆水，沒有長大</li>` : ''}${r.lost ? `<li class="bad">颱風吹走了 ${r.lost} 格作物</li>` : ''}${r.pets.concat(r.notes).map(t => `<li>${t}</li>`).join('')}${S.wx !== 'sun' ? '<li>今天不用澆水</li>' : ''}${S.wed ? `<li>今天是和${VIL[S.wed].name}的婚禮，到風鈴鎮去吧</li>` : ''}</ul><div class="row">${btn('起床', 'wake', 'g xl')}</div></div>`, { lock: 1 }); }
+  acts.zzz = () => { SFX.bell(); morning(nextDay(), '睡得很飽，精神全滿。'); }; acts.wake = () => { close(1); WORLD.go('farm'); };
+  function lateNight() { morning(nextDay(), '忙到半夜睡著了，被里昂背回家。'); }
+  function faint(m) { morning(nextDay(1), `${m}，賽絲把你帶回家照顧。HP 和 RP 只恢復一半，東西都還在。`); }
 
   /* ---------- 餐廳 ---------- */
   function openShop() {
-    const ds = Object.keys(ITEMS).filter(k => ITEMS[k].dish && has(k)), n = ds.reduce((a, k) => a + has(k), 0), why = S.opened === S.day ? '今天已經營業過了，明天再開。' : S.min < OPEN_AT ? '17:00 才有客人，先去種菜或冒險吧。' : !n ? '還沒有料理，先到爐灶下廚。' : '';
-    show(head('準備開店') + `<p>${why || `今晚可以賣 ${n} 份。客人點了什麼，就來櫃台拿，再端到桌邊。送得越快小費越多，一次最多端兩份。`}</p><div class="slots">${ds.map(k => `<div class="slot">${ico(k)}<b>${has(k)}</b><small>${ITEMS[k].price} 元</small></div>`).join('')}</div>${S.best ? `<p class="mut">單日最高營業額：${S.best}</p>` : ''}<div class="row">${why && S.min < OPEN_AT && S.opened !== S.day ? btn('休息到 17:00', 'wait') : ''}${btn('開始營業', 'open', 'g', !!why)}</div>`);
+    const ds = Object.keys(ITEMS).filter(k => isDish(k) && has(k)), n = ds.reduce((a, k) => a + has(k), 0), early = S.min < OPEN_AT && S.opened !== S.day, why = S.opened === S.day ? '今天已經營業過了，明天再開。' : early ? '17:00 才有客人，先去種菜或冒險吧。' : !n ? '還沒有料理，先到農場的爐灶下廚。' : '';
+    show(head('準備開店') + `<p>${why || `今晚可以賣 ${n} 份。客人坐下後，點櫃台拿料理，再點客人送上。送得越快小費越多，一次最多端兩份。`}</p><div class="slots">${ds.map(k => `<div class="slot pr">${ico(k)}<b>${has(k)}</b><small>${ITEMS[k].price} 元</small></div>`).join('')}</div>${S.best ? `<p class="mut">單日最高營業額：${S.best}</p>` : ''}<div class="row">${early ? btn('休息到 17:00', 'wait') : ''}${btn('開始營業', 'open', 'g', !!why)}</div>`);
   }
   acts.wait = () => { S.min = OPEN_AT; SFX.bell(); tick(); openShop(); }; acts.open = () => { close(1); WORLD.startService(); };
-  function svBar() { const v = WORLD && WORLD.sv; $('#sv').hidden = !v; $('#quest').classList.toggle('off', !!v); if (v) { set('#svm', v.money + v.tip); set('#svo', v.ok); } }
+  function svBar() { const v = WORLD && WORLD.sv; $('#sv').hidden = !v; $('#app').classList.toggle('sv', !!v); if (v) { set('#svm', v.money + v.tip); set('#svo', v.ok); } }
   function svTime(t) { $('#svf').style.width = clamp(t / 90, 0, 1) * 100 + '%'; }
   function serviceEnd(v, rec) { SFX.win(); show(`<div class="dawn"><h2>${rec ? '新紀錄！' : '今晚打烊'}</h2><p class="sum">${v.money + v.tip}<small>元</small></p><ul>${Object.keys(v.sold).map(k => `<li>${ico(k)}${ITEMS[k].name} ×${v.sold[k]}</li>`).join('')}<li>料理 ${v.money} 元，小費 ${v.tip} 元</li><li>${v.miss ? `${v.miss} 位客人等不及走了` : '每位客人都很滿意'}</li></ul><div class="row">${btn('收店', 'close', 'g xl')}</div></div>`, { lock: 1 }); }
-  function clear() { show(`<div class="dawn"><h2>試玩版完成！</h2><div class="big">${ico('it_butter')}</div><p>你在第 ${S.day} 天打敗焦黑吐司王，帶回黃金奶油。</p><ul><li>收成 ${S.stat.harvest || 0} 次，下廚 ${S.stat.cook || 0} 次</li><li>打倒 ${S.stat.kill || 0} 隻怪，服務 ${S.stat.serve || 0} 位客人</li><li>單日最高營業額 ${S.best || 0} 元</li></ul><p class="mut">可以繼續玩，吐司王每天都會回來。</p><div class="row">${btn('繼續玩', 'close', 'g xl')}</div></div>`, { lock: 1 }); }
+  function clear(k) { const s = k === 'shade'; if (S.ev['c' + k]) return; S.ev['c' + k] = 1; show(`<div class="dawn"><div class="big">${ico('mob_' + k)}</div><h2>打敗${MOBS[k].name}！</h2><p>${s ? '遺跡恢復平靜，試玩版的冒險到這裡告一段落。' : '森林安靜下來了。風鈴鎮北邊的遺跡解開了封印。'}</p><ul><li>得到祝福礦石，可以打造訂婚戒指</li><li>${dateText(S.day)}，打倒 ${S.stat.kill || 0} 隻魔物</li>${s ? `<li>服務 ${S.stat.serve || 0} 位客人，完成 ${S.stat.req || 0} 件委託</li>` : ''}</ul><div class="row">${btn('繼續玩', 'close', 'g xl')}</div></div>`, { lock: 1 }); }
 
   /* ---------- 標題 ---------- */
+  let pg = null;
   function poster() {
-    const cv = $('#poster'), d = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight; cv.width = W * d; cv.height = H * d; const c = cv.getContext('2d'); c.scale(d, d); const u = Math.min(W / 400, H / 560), gy = H * .66;
-    c.fillStyle = lg(c, 0, gy, '#5fc3ee', '#d9f4ff'); c.fillRect(0, 0, W, H); c.globalAlpha = .9; [[.16, .3, 1], [.86, .24, 1.2], [.6, .4, .7]].forEach(([x, y, s]) => sh(c, [el(W * x, H * y, 44 * s * u, 15 * s * u), el(W * x - 14 * u * s, H * y - 11 * u * s, 20 * s * u, 15 * s * u), el(W * x + 14 * u * s, H * y - 15 * u * s, 24 * s * u, 19 * s * u)], '#fff', { lw: 0 })); c.globalAlpha = 1;
-    sh(c, [el(W * .1, gy + 40 * u, W * .5, 110 * u), el(W * .85, gy + 50 * u, W * .55, 140 * u)], '#9ed8b4', { lw: 0 }); sh(c, [el(W * .5, gy + 90 * u, W * .8, 130 * u)], '#8ccf74', { lw: 0 }); c.fillStyle = lg(c, gy, H, '#a9d86c', '#7fbe4e'); c.fillRect(0, gy + 30 * u, W, H);
-    const put = (k, x, y, w) => { const a = ART[k], h = w * a.height / a.width; c.drawImage(a, x - w / 2, y - h * .95, w, h); };
-    const X = W / 2; for (let i = -6; i < 7; i++) if (Math.abs(i) > 1) put(i % 2 ? 'o_pine' : 'o_tree_dark', X + i * 62 * u, gy + 22 * u + (i % 3) * 5, 84 * u);
-    put('b_shop', X + 88 * u, gy + 66 * u, 216 * u); put('b_house', X - 112 * u, gy + 62 * u, 176 * u); put('o_tree_fruit', X - 218 * u, gy + 82 * u, 116 * u); put('o_tree', X + 226 * u, gy + 88 * u, 116 * u);
-    ln(c, [[X + 30 * u, gy + 70 * u], [X + 10 * u, gy + 110 * u, X + 40 * u, H + 40]], '#d6b172', 74 * u); ln(c, [[X + 30 * u, gy + 70 * u], [X + 10 * u, gy + 110 * u, X + 40 * u, H + 40]], '#f0d59d', 64 * u);
-    [['crop_wheat_ripe', -186], ['crop_tomato_ripe', -140], ['crop_potato_ripe', -94]].forEach(([k, x]) => { put('soil_wet', X + x * u, gy + 122 * u, 48 * u); put(k, X + x * u, gy + 110 * u, 48 * u); });
-    put('hero_down', X + 18 * u, gy + 138 * u, 112 * u); put('mob_slime', X + 112 * u, gy + 126 * u, 66 * u); put('mob_mushroom', X + 172 * u, gy + 112 * u, 62 * u); put('mob_chili', X - 34 * u - 14, gy + 96 * u, 34 * u);
+    const cv = $('#poster'), d = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight; if (!W) return; cv.width = W * d; cv.height = H * d; const c = cv.getContext('2d'), u = clamp(Math.min(W / 420, H / 700), .7, 1.5) * d, t = 56 * u; c.imageSmoothingQuality = 'high'; const cw = Math.ceil(W * d / t / 2) * 2 + 2, chh = Math.ceil(H * d / t) + 1, ox = W * d / 2 - cw / 2 * t, base = Math.round(H * d * .6 / t);
+    if (!pg || pg.w !== cw || pg.h !== chh) { const g = mkGrid(cw, chh), m = cw / 2; fill(g, 'd', [0, base + 1, cw, 2], [m - 1, base - 1, 2, chh]); fill(g, 'd', [0, base + 5, m - 1, chh]); const q = canvas(cw * GP, chh * GP); paintTiles(q.getContext('2d'), g); pg = { w: cw, h: chh, q }; }
+    c.drawImage(pg.q, ox, 0, cw * t, chh * t); const X = W * d / 2, put = (k, x, y, s = 1) => { const a = ART[k], e = DEFS[k], w = a.width * e.s / e.res / T * t * s, h = w * a.height / a.width; c.drawImage(a, X + x * t - w / 2, y * t - h, w, h); }, spr = (k, f, x, y, s = .74, fl) => { const [w, h, cs] = PACK.sheets[k], z = s / T * t; c.save(); c.translate(X + x * t, y * t); if (fl) c.scale(-1, 1); c.fillStyle = 'rgba(30,25,40,.28)'; c.beginPath(); c.ellipse(0, -3, w * z * .19, h * z * .06, 0, 0, 7); c.fill(); c.drawImage(SHEET[k], f % cs * w, Math.floor(f / cs) * h, w, h, -w * z / 2, -h * z * .955, w * z, h * z); c.restore(); };
+    const R = rng(5); for (let y = 0; y < base - 1; y++) for (let x = -cw / 2; x < cw / 2; x++) if ((x + y) % 2 === 0) put('p_樹' + Math.floor(R() * 3), x + .5, y + 1.4, 1.15);
+    put('b_school', -2.6, base + .9, .92); put('b_shop', 2.6, base + .9, .9); put('b_magic', 7.6, base + .9, .92); put('b_flower', -7.4, base + .9, .92); put('p_灌木0', 5.2, base + 1); put('p_灌木1', -5, base + 1);
+    [['wheat', -3.9], ['tomato', -2.9], ['potato', -1.9]].forEach(([k, x]) => [0, 1, 2].forEach(j => { put('soil_wet', x, base + 6.9 + j); put(`crop_${k}_ripe`, x, base + 6.6 + j); }));
+    spr('n_leon', 0, -2.9, base + 2.6); spr('n_vera', 0, -1.6, base + 2.3); spr('c_sword', 0, .1, base + 3.6, 1); spr('n_liv', 0, 1.9, base + 2.4); spr('n_ceres', 0, 3.2, base + 2.7); spr('m_slime', 6, 2.5, base + 4.4, .7, 1); spr('m_wolf', 4, -6.4, base + 2.8, .7); spr('m_boar', 0, 6.6, base + 3, .7, 1); const gr = c.createLinearGradient(0, 0, 0, H * d * .5); gr.addColorStop(0, 'rgba(24,38,66,.82)'); gr.addColorStop(1, 'rgba(24,38,66,0)'); c.fillStyle = gr; c.fillRect(0, 0, W * d, H * d);
   }
-  function title(sv) { $('#load').hidden = true; poster(); $('#tb').innerHTML = (sv ? `<button class="b g xl" id="go1">繼續第 ${sv.day} 天</button><button class="b" id="go0">新遊戲</button>` : '<button class="b g xl" id="go0">開始遊戲</button>'); addEventListener('resize', poster);
-    const start = s => { S = s; save(); removeEventListener('resize', poster); $('#title').hidden = true; $('#app').hidden = false; SFX.unlock(); SFX.win(); boot(); };
-    $('#go0').onclick = () => { if (sv && !$('#go0').dataset.sure) { $('#go0').dataset.sure = 1; $('#go0').textContent = '會清掉舊進度，再按一次確定'; return; } start(newSave()); }; if (sv) $('#go1').onclick = () => start(sv); }
-  const busy = () => open;
-  function mode(m) { map = m; last.act = ''; $('#app').dataset.map = m; svBar(); }
-  return { busy, close: () => close(), toast, hud, tick, hot, hotPick, quest, got, action, boss, flash, mode, bag, kitchen, bench, shop, sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title };
+  function title(sv) {
+    $('#load').hidden = true; poster(); $('#tb').innerHTML = (sv ? `<button class="b g xl" id="go1">繼續：${dateText(sv.day)}</button><button class="b" id="go0">新遊戲</button>` : '<button class="b g xl" id="go0">開始遊戲</button>'); addEventListener('resize', poster);
+    const start = (s, fresh) => { S = s; save(); removeEventListener('resize', poster); $('#title').hidden = true; $('#app').hidden = false; SFX.unlock(); SFX.win(); boot(); if (fresh) setTimeout(intro, 700); };
+    $('#go0').onclick = () => { if (sv && !$('#go0').dataset.sure) { $('#go0').dataset.sure = 1; $('#go0').textContent = '會清掉舊進度，再按一次確定'; return; } start(newSave(), 1); }; if (sv) $('#go1').onclick = () => start(sv);
+  }
+  function intro() { say('旁白', 'f_novice', '你在風鈴鎮旁邊接手了一座荒廢的農場。種菜、下廚、冒險、開餐廳，日子要怎麼過由你決定。', [{ t: '怎麼操作？', main: 1, fn: () => say('旁白', 'f_novice', '點地面就會走過去，按住可以一直走。點人、建築、魔物，會自己走過去互動或攻擊。快速點兩下是閃避。', [{ t: '種田呢？', fn: () => say('旁白', 'f_novice', '點農地的格子，會依序鋤地、播種、澆水。在農地上滑過去，可以一次排好很多格。', [{ t: '開始吧', main: 1, fn: () => close(1) }]) }]) }, { t: '我會玩，直接開始', fn: () => close(1) }]); }
+  $('#bBag').addEventListener('click', bag);
+  return { busy: () => open, close: () => close(1), toast, hud, tick, hot, quest, got, boss, flash, mode, mini, skills, say, giftPick, bag, kitchen, bench, shop, box: () => boxUI(), board, school, weather, clinic, barn: () => barn(), sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title, _acts: acts };
 })();
 
 /* ---------- 啟動 ---------- */
 function boot() {
-  initInput(); const st = $('#cv'), dpr = Math.min(window.devicePixelRatio || 1, 2);
-  GAME = new Phaser.Game({ type: Phaser.AUTO, parent: 'cv', backgroundColor: '#7fb84f', banner: false, disableContextMenu: true, scale: { mode: Phaser.Scale.NONE, width: Math.max(1, st.clientWidth * dpr), height: Math.max(1, st.clientHeight * dpr), zoom: 1 / dpr }, input: { keyboard: false, mouse: false, touch: false, gamepad: false }, audio: { noAudio: true }, render: { antialias: true, powerPreference: 'default' }, scene: World });
+  const st = $('#cv'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  GAME = new Phaser.Game({ type: Phaser.AUTO, parent: 'cv', backgroundColor: '#5d8a45', banner: false, disableContextMenu: true, scale: { mode: Phaser.Scale.NONE, width: Math.max(1, st.clientWidth * dpr), height: Math.max(1, st.clientHeight * dpr), zoom: 1 / dpr }, input: { keyboard: false, mouse: false, touch: false, gamepad: false }, audio: { noAudio: true }, render: { antialias: true, powerPreference: 'default' }, scene: World });
   GAME.dpr = dpr;
+  // 觸碰（滑鼠也通用）：點、按住、滑動
+  let id = null; const xy = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  st.addEventListener('pointerdown', e => { if (id !== null || !WORLD || !WORLD.p || e.button > 0) return; e.preventDefault(); id = e.pointerId; try { st.setPointerCapture(id); } catch (x) {} SFX.unlock(); WORLD.down1(...xy(e)); });
+  st.addEventListener('pointermove', e => { if (e.pointerId === id && WORLD) WORLD.move1(...xy(e)); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => st.addEventListener(n, e => { if (e.pointerId === id) { id = null; if (WORLD && WORLD.up1) WORLD.up1(); } }));
   const fit = () => { const w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; GAME.scale.resize(w * dpr, h * dpr); GAME.canvas.style.width = w + 'px'; GAME.canvas.style.height = h + 'px'; if (WORLD && WORLD.cameras && WORLD.p) { WORLD.resize(); WORLD.cam(1); } };
-  const ro = new ResizeObserver(fit); ro.observe(st); GAME.events.once('ready', fit); document.addEventListener('visibilitychange', () => { if (document.hidden && !(WORLD && WORLD.sv)) save(); });
+  new ResizeObserver(fit).observe(st); GAME.events.once('ready', fit); document.addEventListener('visibilitychange', () => { if (document.hidden && !(WORLD && WORLD.sv)) save(); }); setInterval(() => { if (!(WORLD && WORLD.sv)) save(); }, 15000);
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ save: S }));
 }
 (async () => {
-  const bar = $('#loadf'); await Promise.all([buildArt(v => { bar.style.width = v * 100 + '%'; }), document.fonts ? Promise.race([document.fonts.load('20px Huninn', '主廚'), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]);
-  let h = null; try { const c = window.claude && window.claude.hot; h = c && c.data && c.data.save; } catch (e) {} UI.title(readSave() || (validSave(h) ? h : null));
+  const bar = $('#loadf'), msg = $('#loadm');
+  try { await Promise.all([buildArt(v => { bar.style.width = v * 100 + '%'; }), document.fonts ? Promise.race([Promise.all([document.fonts.load('700 20px "LXGW WenKai TC"', '風鈴鎮農場')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); } catch (e) { msg.textContent = '圖片沒有載入完整，請檢查網路後重新整理。'; return; }
+  $('#bagi').src = iconURL('ui_bag'); let h = null; try { const c = window.claude && window.claude.hot; h = c && c.data && c.data.save; } catch (e) {} UI.title(readSave() || (validSave(h) ? Object.assign(newSave(), h) : null));
 })();

@@ -1,275 +1,313 @@
-/* 遊戲世界：移動、種田、戰鬥、餐廳營業（Phaser 場景） */
+/* 遊戲世界（Phaser 場景）：觸碰移動、種田、釣魚、戰鬥、收服、餐廳營業 */
 "use strict";
 let WORLD = null, GAME = null;
-const FONT = '"Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+const FONT = '"LXGW WenKai TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+const HV = { hero: .74, npc: .74 };
 class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
   create() {
-    WORLD = this; const M = this.M = MAPS[this.mapId];
-    for (const k in ART) if (k !== 'pics' && !this.textures.exists(k)) this.textures.addCanvas(k, ART[k]);
-    if (!this.textures.exists('o_rock_plain')) this.textures.addCanvas('o_rock_plain', ART.o_rock);
-    const gk = 'ground_' + this.mapId;
-    if (!this.textures.exists(gk)) { const c = document.createElement('canvas'); c.width = M.w * GP; c.height = M.h * GP; M.paint(c.getContext('2d')); this.textures.addCanvas(gk, c); }
-    this.add.image(0, 0, gk).setOrigin(0).setScale(T / GP).setDepth(-1000);
-    this.cameras.main.setBackgroundColor(M.bg);
-    this.solids = M.solid.map(r => r.map(v => v * T)); this.mobs = []; this.nodes = []; this.shots = []; this.picks = []; this.fx = []; this.plots = {}; this.hold = []; this.sv = null; this.busy = false; this.stop = 0; this.gate = null;
-    M.props.forEach(([k, x, y, z]) => { const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? y * T + z * T : z); if (k === 'b_house' || k === 'b_shop') (this.wins = this.wins || []).push(o); });
-    // 夜晚窗光
-    this.glow = []; if (this.mapId === 'farm') [[3.78, 4.6], [6.22, 4.6], [11.6, 4.3], [14.4, 4.3], [8, 5.7]].forEach(([x, y]) => this.glow.push(this.add.image(x * T, y * T, 'fx_glow').setScale(1.5).setBlendMode('ADD').setDepth(90001)));
-    // 名牌
-    M.acts.forEach(a => { a.tag = this.add.text(a.x * T, (a.y + (a.ny || .75)) * T, a.name, { fontFamily: FONT, fontSize: '20px', color: '#5a3318', backgroundColor: '#fff6e0', padding: { x: 9, y: 4 } }).setOrigin(.5).setDepth(80000).setResolution(3).setScale(.85); });
-    this.mark = this.add.graphics().setDepth(-500); this.arc = this.add.graphics().setDepth(70000); this.bars = this.add.graphics().setDepth(80001);
-    this.night = this.add.rectangle(0, 0, 10, 10, 0x17204d, 1).setDepth(90000).setAlpha(0);
+    WORLD = this; const M = this.M = MAPS[this.mapId], tx = this.textures;
+    for (const k in ART) if (!tx.exists(k)) tx.addCanvas(k, ART[k]);
+    for (const k in SHEET) if (!tx.exists(k)) { const [w, h, c] = PACK.sheets[k]; if (c === 1) tx.addImage(k, SHEET[k]); else tx.addSpriteSheet(k, SHEET[k], { frameWidth: w, frameHeight: h }); }
+    if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addCanvas('shade_', c); }
+    const gk = 'g_' + this.mapId; if (!tx.exists(gk)) tx.addCanvas(gk, this.ground(M));
+    this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); this.cameras.main.setBackgroundColor(M.bg);
+    Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, fish: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0 });
+    this.grid(M);
+    M.props.forEach(([k, x, y, z]) => { const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
+    M.acts.forEach(a => { if (a.name) this.tag(a.x * T, (a.ty || a.y + 1) * T, a.name).setDepth(this.M.indoor ? 79000 : -480); });
+    this.glows = (M.glow || []).map(([x, y]) => this.add.image(x * T, y * T, 'fx_glow').setScale(1.3).setBlendMode('ADD').setDepth(90001).setAlpha(0));
+    this.mark = this.add.graphics().setDepth(-700); this.warn = this.add.graphics().setDepth(-650); this.bars = this.add.graphics().setDepth(80001); this.wfx = this.add.graphics().setDepth(90002); this.dark = this.add.rectangle(0, 0, 10, 10, 0x141a44, 0).setOrigin(0).setDepth(90000);
     // 主角
-    const s = (M.from && M.from[this.fromMap]) || M.start;
-    this.p = { x: s.x * T, y: s.y * T, r: 15, fx: 0, fy: this.mapId === 'farm' ? 1 : -1, dir: this.mapId === 'farm' ? 'down' : 'up', left: 1, walk: 0, inv: 0, dodge: 0, dcd: 0, atk: null, acd: 0, ch: 0, kx: 0, ky: 0 };
-    this.p.spr = this.put('hero_down', this.p.x, this.p.y); this.wpn = this.add.image(0, 0, S.w).setOrigin(.5, .92).setVisible(false);
-    if (this.mapId === 'farm') this.syncPlots();
-    if (this.mapId === 'forest') { M.mobs.forEach(m => this.addMob(...m)); this.addMob('boss_toast', 8, 6.4); M.nodes.forEach(([k, x, y]) => { const o = { k, x: x * T, y: y * T, hp: 3, spr: this.put(k, x * T, y * T), box: [x * T - 26, y * T - 26, 52, 30] }; this.nodes.push(o); this.solids.push(o.box); }); }
-    this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 40, 26, 14);
-    UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.boss(0);
+    const f = (M.from || {})[this.fromMap] || M.start; this.p = { x: f.x * T, y: f.y * T, face: this.fromMap === 'forest' || this.fromMap === 'ruins' ? 0 : 1, flip: false, w: 0, path: null, inv: 1, act: 0, dash: 0, kx: 0, ky: 0 };
+    if (this.mapId === 'farm' && !this.fromMap) this.p.face = 0;
+    this.psh = this.add.image(0, 0, 'shade_'); this.ps = this.add.sprite(0, 0, 'c_novice', 0).setOrigin(.5, .955); this.look();
+    // 居民、魔物、採集點、作物
+    if (this.mapId === 'town') Object.keys(VIL).forEach(v => { if (v !== S.spouse) this.npc(v, VIL[v][S.min >= OPEN_AT ? 'eve' : 'day']); });
+    if (this.mapId === 'farm') { if (S.spouse) this.npc(S.spouse, [7.2, 7.6]); for (const id in S.plots) this.cell(id); }
+    (M.mobs || []).forEach(([k, x, y]) => { if (!(MOBS[k].boss && S.gone[k] === S.day)) this.mobs.push(this.mkMob(k, x * T, y * T)); });
+    (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day) return; const tex = { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
+    this.pets = []; S.pets.forEach((p, i) => { if (i === S.go) { if (this.mapId !== 'shop') this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); } else if (this.mapId === 'farm') this.pets.push(this.mkPet(p, (15.8 + (i % 4) * 1.3) * T, (9.8 + Math.floor(i / 4) * .9) * T, 0)); });
+    if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
+    this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 20, 18, 30); UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.skills(); this.last = 0;
+    if (S.wed && this.mapId === 'town') this.time.delayedCall(500, () => NPC.wedding());
   }
-  put(k, x, y) { const d = DEFS[k] || DEFS.o_rock, o = this.add.image(x, y, k).setOrigin(.5, .95).setScale(d.s / d.res).setDepth(y); o.base = d.s / d.res; if (k === 'o_rock_plain') o.setTint(0xb9d0b4); return o; }
-
-  /* ---------- 鏡頭 ---------- */
-  resize() { const c = this.cameras.main, w = this.scale.width, h = this.scale.height, dpr = GAME.dpr || 1; c.setSize(w, h); const cw = w / dpr, ch = h / dpr; let px = clamp(Math.sqrt(cw * ch / 74), 38, 92); if (this.mapId === 'shop') px = Math.max(Math.min(cw / 9, 92), Math.min(ch / 11.5, cw / 9)); c.setZoom(px * dpr / T); }
-  cam(snap) {
-    const c = this.cameras.main, vw = c.width / c.zoom, vh = c.height / c.zoom, W = this.M.w * T, H = this.M.h * T, p = this.p;
-    const tx = W <= vw ? W / 2 : clamp(p.x + p.fx * 24, vw / 2, W - vw / 2), ty = H <= vh ? H / 2 : clamp(p.y - 24 + p.fy * 24, vh / 2, H - vh / 2);
-    if (snap) { this.cx = tx; this.cy = ty; } else { this.cx += (tx - this.cx) * .12; this.cy += (ty - this.cy) * .12; } c.centerOn(this.cx, this.cy);
-    this.night.setPosition(this.cx, this.cy).setSize(vw + 80, vh + 80);
+  /* ---------- 建立 ---------- */
+  ground(M) {
+    if (M.paint) { const c = canvas(M.w * M.gp, M.h * M.gp); M.paint(c.getContext('2d')); return pixelate(c, M.w * GP / 2, M.h * GP / 2); }
+    const c = canvas(M.w * GP, M.h * GP), x = c.getContext('2d'); paintTiles(x, M.g); (M.back || []).forEach(([k, a, b, s = 1]) => { const d = DEFS[k], i = ART[k], w = i.width * d.s * s / d.res, h = i.height * d.s * s / d.res; x.drawImage(i, a * GP - w / 2, b * GP - h, w, h); }); return c;
   }
-
-  /* ---------- 碰撞移動 ---------- */
-  hitSolid(x, y, r) {
-    const M = this.M; if (x < r || y < r || x > M.w * T - r || (y > M.h * T - r && this.mapId !== 'forest')) return true;
-    if (M.cell) for (const [a, b] of [[-r, -r * .6], [r, -r * .6], [-r, r * .4], [r, r * .4]]) if (M.cell(Math.floor((x + a) / T), Math.floor((y + b) / T))) return true;
-    for (const s of this.solids) if (x + r > s[0] && x - r < s[0] + s[2] && y + r * .4 > s[1] && y - r * .6 < s[1] + s[3]) return true;
-    return !!(this.gate && y > 12.9 * T - r && y < 14 * T);
+  put(k, x, y) { const d = DEFS[k] || { s: 1, res: 1 }; return this.add.image(x, y, k).setOrigin(.5, 1).setScale(d.s / d.res).setDepth(y); }
+  tag(x, y, t, o = {}) { return this.add.text(x, y, t, { fontFamily: FONT, fontStyle: 'bold', fontSize: '19px', color: '#4a2f1d', backgroundColor: o.bg || '#fbf1d6', padding: { x: 8, y: 3 } }).setOrigin(.5).setDepth(79000).setResolution(3); }
+  npc(v, [x, y]) {
+    const k = 'n_' + v, one = PACK.sheets[k][2] === 1, o = { v, x: x * T, y: y * T, one, t: rnd(0, 3) }; o.sh = this.add.image(o.x, o.y - 3, 'shade_').setDepth(-500).setScale(.9);
+    o.spr = (one ? this.add.image(o.x, o.y, k).setScale(.44).setOrigin(.5, .985) : this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc * (k === 'n_leon' || k === 'n_dune' ? 1.02 : 1)).setOrigin(.5, .955)).setDepth(o.y);
+    o.tag = this.tag(o.x, o.y + 15, VIL[v].name, { bg: '#dce8f6' }); o.mk = this.add.text(o.x, o.y - 118, '', { fontFamily: FONT, fontStyle: 'bold', fontSize: '34px', color: '#ffd84a', stroke: '#4a2f1d', strokeThickness: 7 }).setOrigin(.5).setDepth(79001).setResolution(2); this.npcs.push(o);
   }
-  move(e, dx, dy) { let ok = true; const r = e.r > 26 ? 26 : e.r; if (dx) { if (!this.hitSolid(e.x + dx, e.y, r)) e.x += dx; else ok = false; } if (dy) { if (!this.hitSolid(e.x, e.y + dy, r)) e.y += dy; else ok = false; } return ok; }
-
-  /* ---------- 主迴圈 ---------- */
+  look() { const k = 'c_' + weapon().look; this.ps.setTexture(k, 0).setScale(HV.hero); this.hk = k; UI.skills(); UI.hud(); }
+  mkMob(k, x, y) { const D = MOBS[k], o = { k, D, x, y, hx: x, hy: y, hp: D.hp, st: 'idle', t: rnd(0, 2), a: rnd(0, 6), fr: rnd(0, 4), fl: x > this.p.x, kx: 0, ky: 0, slow: 0, cd: rnd(.4, 1.2), n: 0 }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 26); o.spr = this.add.sprite(x, y, 'm_' + k, 0).setOrigin(.5, .96).setScale(D.s); return o; }
+  mkPet(p, x, y, go) { const D = MOBS[p.k], o = { p, D, x, y, hx: x, hy: y, go, fr: 0, cd: 1, a: 0, t: rnd(0, 2) }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 30); o.spr = this.add.sprite(x, y, 'm_' + p.k, 0).setOrigin(.5, .96).setScale(D.s * .85); if (!go) o.tag = this.tag(x, y + 12, p.n).setScale(.85); return o; }
+  cell(id) {
+    const [x, y] = id.split(',').map(Number), p = S.plots[id]; let o = this.cells[id]; if (!o) o = this.cells[id] = {}; if (o.s) o.s.destroy(); if (o.c) o.c.destroy(); o.s = o.c = null; if (!p) return;
+    const X = (x + .5) * T, Y = (y + .5) * T; o.s = this.add.image(X, Y, p.w ? 'soil_wet' : 'soil_dry').setDisplaySize(T * .98, T * .98).setDepth(-900);
+    if (p.c) { const C = CROPS[p.c], k = p.g >= C.days ? `crop_${p.c}_ripe` : p.g < 1 ? 'crop_sprout' : `crop_${p.c}_grow`; o.c = this.put(k, X, Y + 24); o.c.setScale(o.c.scale * (p.g < 1 && !p.r ? .8 : .96)); }
+  }
+  /* ---------- 尋路：半格一個節點 ---------- */
+  grid(M) {
+    const W = this.gw = M.w * 2, H = this.gh = Math.ceil(M.h * 2), b = this.blk = new Uint8Array(W * H), pad = .3, ex = M.exits || [];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / 2, y = (j + .5) / 2; let v = M.wall(Math.floor(x), Math.floor(y)); if (!v) for (const [a, c, w, h] of M.solid) if (x > a - pad && x < a + w + pad && y > c - .12 && y < c + h + pad) { v = true; break; } if (v) for (const e of ex) if (x > e.x && x < e.x + e.w && y > e.y && y < e.y + e.h) v = false; b[j * W + i] = v ? 1 : 0; }
+  }
+  bad(x, y) { const i = Math.floor(x / 32), j = Math.floor(y / 32); return i < 0 || j < 0 || i >= this.gw || j >= this.gh || this.blk[j * this.gw + i] === 1; }
+  los(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 14), nx = -(y1 - y0) / (d || 1) * 9, ny = (x1 - x0) / (d || 1) * 9; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (this.bad(x + nx, y + ny) || this.bad(x - nx, y - ny)) return false; } return true; }
+  route(x, y, tx, ty, r = 0) {
+    if (Math.hypot(tx - x, ty - y) <= r) return []; if (!r && !this.bad(tx, ty) && this.los(x, y, tx, ty)) return [{ x: tx, y: ty }];
+    const W = this.gw, H = this.gh, N = W * H, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [], R = r / 32; const gx = tx / 32 - .5, gy = ty / 32 - .5;
+    let si = clamp(Math.floor(x / 32), 0, W - 1), sj = clamp(Math.floor(y / 32), 0, H - 1), s = sj * W + si; const hh = n => Math.max(0, Math.hypot(n % W - gx, Math.floor(n / W) - gy) - R);
+    const push = (n, f) => { let i = heap.length; heap.push([f, n]); while (i) { const p = i - 1 >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
+    g[s] = 0; push(s, hh(s)); let best = s, bh = hh(s), end = -1;
+    while (heap.length) {
+      const n = pop()[1]; if (done[n]) continue; done[n] = 1; const q = hh(n); if (q < bh) { bh = q; best = n; } if (q <= .71) { end = n; break; }
+      const i = n % W, j = Math.floor(n / W); for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { if (!a && !b) continue; const u = i + a, v = j + b, m = v * W + u; if (u < 0 || v < 0 || u >= W || v >= H || this.blk[m] || done[m]) continue; if (a && b && (this.blk[j * W + u] || this.blk[v * W + i])) continue; const c = g[n] + (a && b ? 1.414 : 1); if (c < g[m]) { g[m] = c; from[m] = n; push(m, c + hh(m)); } }
+    }
+    let n = end < 0 ? best : end; const pts = []; while (n >= 0 && n !== s) { pts.unshift({ x: (n % W + .5) * 32, y: (Math.floor(n / W) + .5) * 32 }); n = from[n]; } if (end >= 0 && !r && !this.bad(tx, ty)) pts.push({ x: tx, y: ty });
+    const out = []; let cx = x, cy = y, i = 0; while (i < pts.length) { let k = i; for (let q = pts.length - 1; q > i; q--) if (this.los(cx, cy, pts[q].x, pts[q].y)) { k = q; break; } out.push(pts[k]); cx = pts[k].x; cy = pts[k].y; i = k + 1; } return out;
+  }
+  /* ---------- 觸碰 ---------- */
+  toWorld(sx, sy) { const c = this.cameras.main, d = GAME.dpr; return { x: c.worldView.x + sx * d / c.zoom, y: c.worldView.y + sy * d / c.zoom }; }
+  down1(sx, sy) {
+    if (UI.busy() || this.leaving) return; const w = this.toWorld(sx, sy), now = performance.now(), p = this.p; if (this.fish) return this.fishTap();
+    const dbl = now - (this.tapT || 0) < 300 && Math.hypot(sx - this.tapX, sy - this.tapY) < 46; this.tapT = now; this.tapX = sx; this.tapY = sy; const t = this.pick(w);
+    if (t) { if (t.k === 'cell') { this.paintSet = new Set(); this.queue = []; this.addCell(t); } else { this.cmd = t; this.cmd.tries = 0; p.path = null; } this.ping(t.x, t.y, t.k === 'mob' ? 0xe5533f : 0xffd84a, t.k === 'mob' ? t.m.D.r + 8 : 22); return; }
+    if (dbl) { this.dash(w.x - p.x, w.y - p.y); return; }
+    this.follow = true; this.fw = { sx, sy }; this.walk(w.x, w.y); this.ping(w.x, w.y, 0xffffff, 16);
+  }
+  move1(sx, sy) { if (this.paintSet) { const w = this.toWorld(sx, sy), c = this.fieldCell(w); if (c) this.addCell(c); } else if (this.follow) this.fw = { sx, sy }; }
+  up1() { this.follow = false; this.paintSet = null; }
+  walk(x, y) { this.cmd = null; this.queue = null; const M = this.M; x = clamp(x, 6, M.w * T - 6); y = clamp(y, 6, M.h * T - 6); this.p.path = this.route(this.p.x, this.p.y, x, y); }
+  ping(x, y, c, r) { this.pg = { x, y, c, r, t: .4 }; }
+  pick(w) {
+    if (this.sv) { let g = null, gd = 1.15 * T; this.sv.guests.forEach(o => { if (o.st !== 'wait') return; const d = Math.min(Math.hypot(o.x - w.x, o.y - 50 - w.y), Math.hypot(o.tb.x * T - w.x, (o.tb.y - .4) * T - w.y), Math.hypot(o.x - w.x, o.y - 140 - w.y)); if (d < gd) { gd = d; g = o; } }); if (g) return { k: 'guest', g, x: g.tb.x * T, y: (g.tb.y - .25) * T, r: 1.55 * T }; }
+    let b = null, bd = 1e9; this.mobs.forEach(m => { if (m.st === 'die') return; const h = m.D.r * 1.1, d = Math.hypot((m.x - w.x), (m.y - h * .8 - w.y)); if (d < m.D.r + 26 && d < bd) { bd = d; b = m; } }); if (b) return { k: 'mob', m: b, x: b.x, y: b.y - 6 };
+    this.npcs.forEach(o => { const d = Math.hypot(o.x - w.x, (o.y - 48 - w.y) * .75); if (d < 46 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'npc', o: b, x: b.x, y: b.y, r: 1.15 * T };
+    this.pets.forEach(o => { if (o.go) return; const d = Math.hypot(o.x - w.x, o.y - 24 - w.y); if (d < 44 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'pet', o: b, x: b.x, y: b.y, r: 1.1 * T };
+    this.nodes.forEach(o => { const d = Math.hypot(o.x - w.x, o.y - 8 - w.y); if (d < 46 && d < bd) { bd = d; b = o; } }); if (b) return { k: 'node', o: b, x: b.x, y: b.y, r: 1.15 * T };
+    const a = this.M.acts.find(q => { const [x, y, ww, h] = q.hit; return w.x > x * T && w.x < (x + ww) * T && w.y > y * T && w.y < (y + h) * T; }); if (a) return { k: 'act', a, x: a.x * T, y: a.y * T, r: a.r * T };
+    const c = this.fieldCell(w); if (c && this.need(c.id)) return c;
+    if (this.M.fish && w.x > POND.x * T && w.x < (POND.x + POND.w) * T && w.y > POND.y * T && w.y < (POND.y + POND.h) * T) return { k: 'fish', x: w.x, y: w.y, r: 2.6 * T };
+    return null;
+  }
+  fieldCell(w) { if (this.mapId !== 'farm') return null; const x = Math.floor(w.x / T), y = Math.floor(w.y / T), F = FIELD; return x >= F.x && y >= F.y && x < F.x + F.w && y < F.y + F.h ? { k: 'cell', id: x + ',' + y, x: (x + .5) * T, y: (y + .5) * T, r: .95 * T } : null; }
+  /* 這格現在需要做什麼 */
+  need(id) { const p = S.plots[id]; if (!p) return 'till'; if (!p.c) return has(S.seed) ? 'sow' : ''; if (p.g >= CROPS[p.c].days) return 'pick'; return p.w ? '' : 'water'; }
+  addCell(c) { if (this.paintSet.has(c.id) || !this.need(c.id)) return; this.paintSet.add(c.id); (this.queue = this.queue || []).push(c); if (!this.cmd || this.cmd.k !== 'cell') { this.cmd = this.queue.shift(); this.cmd.tries = 0; this.p.path = null; } }
+  /* ---------- 每幀更新 ---------- */
   update(_, ms) {
-    const dt = Math.min(ms, 50) / 1000, p = this.p; if (!p) return; pollInput();
-    if (UI.busy() || this.busy) { this.cam(); endInput(); return; }
-    if (this.stop > 0) { this.stop -= dt; endInput(); return; }
-    if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.min >= DAY_END) { UI.lateNight(); endInput(); return; } }
-    if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; }
-    this.bars.clear(); this.player(dt); if (this.busy) { endInput(); return; }
-    this.mobs.slice().forEach(m => this.mob(m, dt)); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt);
-    this.draw(dt); this.cam(); this.light(); UI.tick(); endInput();
+    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (UI.busy()) { this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
+    if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.min >= DAY_END) return UI.lateNight(); if (this.mapId === 'town' && !this.eve && S.min >= OPEN_AT) { this.eve = 1; } }
+    if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
+    this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); this.marks(dt); this.cam();
+    this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); if (this.fog) this.see(); UI.mini(this); }
   }
-  light() { const h = S.min / 60; let a = 0, col = 0x17204d; if (h >= 16.5 && h < 18.5) { a = (h - 16.5) / 2 * .2; col = 0xd9581e; } else if (h >= 18.5) { a = .2 + clamp((h - 18.5) / 2, 0, 1) * .24; } if (this.mapId === 'shop') a *= .25; this.night.setFillStyle(col, 1).setAlpha(a); const g = clamp((h - 17) / 2, 0, 1); this.glow.forEach(o => o.setAlpha(g * .9)); }
-
   player(dt) {
-    const p = this.p, wpn = GEAR[S.w]; p.inv -= dt; p.dcd -= dt; p.acd -= dt;
-    let vx = IN.x, vy = IN.y; const mv = Math.hypot(vx, vy);
-    if (mv > .15 && !p.atk) { const l = mv; p.fx = vx / l; p.fy = vy / l; if (Math.abs(vx) > Math.abs(vy) * 1.05) { p.dir = 'side'; p.left = vx < 0 ? -1 : 1; } else p.dir = vy < 0 ? 'up' : 'down'; }
-    // 閃避
-    if (IN.bp && p.dcd <= 0 && S.st > COST.dodge && !this.sv) { p.dodge = .26; p.dcd = .5; p.inv = Math.max(p.inv, .34); S.st -= COST.dodge; p.atk = null; p.ch = 0; SFX.roll(); this.puff(p.x, p.y, 4); UI.hud(); }
-    if (p.dodge > 0) { p.dodge -= dt; this.move(p, p.fx * 620 * dt, p.fy * 620 * dt); }
-    else { const sp = 246 * (buffed('spd') ? 1.25 : 1) * (p.atk ? .35 : p.ch > .3 ? .5 : 1) * (this.hold.length ? .95 : 1); this.move(p, vx * sp * dt, vy * sp * dt); p.walk = mv > .15 ? p.walk + dt * (4 + mv * 5) : 0; }
-    if (Math.abs(p.kx) + Math.abs(p.ky) > 8) { this.move(p, p.kx * dt, p.ky * dt); p.kx *= .86; p.ky *= .86; }
-    // 出口
-    for (const e of this.M.exits) if (p.x > e.x * T && p.x < (e.x + e.w) * T && p.y > e.y * T && p.y < (e.y + e.h) * T) { if (this.sv) { p.y -= 6; UI.toast('營業中，先把客人招呼完吧'); } else return this.go(e.to); }
-    // 動作鍵
-    const act = this.act = this.findAct(); UI.action(act ? act.label : '攻擊', act ? act.k : 'atk');
-    this.rep = (this.rep || 0) - dt;
-    if (IN.ap) { if (act) { act.fn(); this.rep = .34; } else this.attack(); }
-    else if (IN.a && act && act.k === 'farm' && this.rep <= 0) { act.fn(); this.rep = .26; }
-    if (IN.a && !act && !p.atk && this.mapId === 'forest') { const o = p.ch; p.ch += dt; if (o < .55 && p.ch >= .55) SFX.charge(); } else if (!IN.a && !IN.ar) p.ch = 0;
-    if (IN.ar) { if (p.ch >= .55 && !act) this.attack(1); p.ch = 0; }
-    if (p.atk) this.swing(dt, wpn);
-    if (this.mapId === 'forest' && !this.gate && p.y < 11.2 * T) this.bossStart();
-  }
-
-  /* ---------- 找出動作鍵現在要做什麼 ---------- */
-  findAct() {
-    const p = this.p; if (p.atk) return null;
-    if (this.sv) return this.svAct();
-    let best = null, bd = 9; for (const a of this.M.acts) { const d = Math.hypot(a.x * T - p.x, (a.y * T - p.y) * 1.1) / T; if (d < a.r && d < bd) { best = a; bd = d; } }
-    this.mark.clear(); if (best) return { label: best.label, k: 'act', fn: () => { SFX.ok(); best.fn(); } };
-    if (this.mapId !== 'farm') return null;
-    const f = FIELD, at = (x, y) => { const X = Math.floor(x / T), Y = Math.floor(y / T); return X >= f.x && X < f.x + f.w && Y >= f.y && Y < f.y + f.h ? [X, Y] : null; };
-    for (const [d, dy] of [[.75, -4], [0, -4]]) { const c = at(p.x + p.fx * d * T, p.y + dy + p.fy * d * T); if (!c) continue; const a = this.farmAct(c); if (a) { this.mark.lineStyle(5, 0xffffff, .95).strokeRoundedRect(c[0] * T + 3, c[1] * T + 3, T - 6, T - 6, 12); return a; } }
-    return null;
-  }
-  farmAct([X, Y]) {
-    const id = X + ',' + Y, pl = S.plots[id], cx = (X + .5) * T, cy = (Y + .5) * T, go = (label, fn) => ({ label, k: 'farm', fn });
-    if (!pl) return go('鋤地', () => { if (!spend(COST.till)) return; S.plots[id] = { c: null, w: 0, g: 0 }; SFX.dig(); this.puff(cx, cy, 5, 0xc99a62); this.syncPlots(); this.tool(); });
-    if (pl.c && pl.g >= CROPS[pl.c].days) return go('收成', () => {
-      const C = CROPS[pl.c], n = C.yield; for (let i = 0; i < n; i++) this.drop('it_' + pl.c, cx, cy); if (C.regrow) pl.g = C.days - C.regrow; else pl.c = null; SFX.pop(); this.leaves(cx, cy); count('harvest'); this.syncPlots();
-    });
-    if (!pl.c) { const sd = S.seed && has(S.seed) ? S.seed : Object.keys(S.inv).find(k => /^seed_/.test(k)); if (!sd) return null; return go('播' + CROPS[ITEMS[sd].seed].name, () => { S.seed = sd; take(sd); pl.c = ITEMS[sd].seed; pl.g = 0; SFX.pop(); this.puff(cx, cy, 3, 0x9ad66c); count('sow'); this.syncPlots(); }); }
-    if (!pl.w) return go('澆水', () => { if (!spend(COST.water)) return; pl.w = 1; SFX.water(); for (let i = 0; i < 8; i++) this.part('fx_puff', cx + rnd(-18, 18), cy - 40, rnd(-20, 20), rnd(60, 130), .3, .16, 0x7fd0f5); count('water'); this.syncPlots(); this.tool(); });
-    return null;
-  }
-  tool() { const p = this.p; p.nudge = .12; }
-  syncPlots() {
-    for (const id in S.plots) {
-      const pl = S.plots[id], [X, Y] = id.split(',').map(Number), cx = (X + .5) * T, by = (Y + 1) * T; let o = this.plots[id];
-      if (!o) o = this.plots[id] = { soil: this.add.image(cx, by - T / 2, 'soil_dry').setScale(.8).setDepth(-600) };
-      o.soil.setTexture(pl.w ? 'soil_wet' : 'soil_dry');
-      const k = !pl.c ? null : pl.g >= CROPS[pl.c].days ? `crop_${pl.c}_ripe` : pl.g < 1 ? 'crop_sprout' : `crop_${pl.c}_grow`;
-      if (!k) { if (o.crop) { o.crop.destroy(); o.crop = null; } }
-      else if (!o.crop) { o.crop = this.put(k, cx, by - 6); o.crop.y0 = by - 6; this.tweens.add({ targets: o.crop, scaleY: { from: o.crop.base * .5, to: o.crop.base }, duration: 260, ease: 'Back.out' }); }
-      else if (o.crop.texture.key !== k) { o.crop.setTexture(k); }
-      if (o.crop) o.ripe = pl.g >= CROPS[pl.c].days;
+    const p = this.p; if (p.inv > 0) p.inv -= dt; if (p.act > 0) p.act -= dt; if (this.cdA > 0) this.cdA -= dt; let vx = 0, vy = 0; const sp = 232 * (buffed('spd') ? 1.25 : 1);
+    if (this.fish) this.fishUp(dt);
+    else if (p.dash > 0) { p.dash -= dt; vx = p.dx * 620; vy = p.dy * 620; if (Math.random() < .5) this.part('fx_puff', p.x, p.y - 4, 0, -8, .3, .16); if (p.hit) this.mobs.forEach(m => { if (!p.hit.has(m) && Math.hypot(m.x - p.x, m.y - p.y) < m.D.r + 46) { p.hit.add(m); this.hurtMob(m, power() * 1.8, p.dx, p.dy, 340); } }); if (p.dash <= 0) p.hit = null; }
+    else {
+      if (this.follow) { this.fT = (this.fT || 0) - dt; if (this.fT <= 0) { this.fT = .12; const w = this.toWorld(this.fw.sx, this.fw.sy); if (Math.hypot(w.x - p.x, w.y - p.y) > 26) this.walk(w.x, w.y); else p.path = null; } }
+      if (this.cmd) this.doCmd(dt); if (this.leaving || UI.busy()) return;
+      if (p.path && p.path.length && p.act <= 0) { const q = p.path[0], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d < sp * dt + 1) { p.x = q.x; p.y = q.y; p.path.shift(); } else { vx = dx / d * sp; vy = dy / d * sp; } } else if (p.path && !p.path.length) p.path = null;
     }
+    if (Math.abs(p.kx) + Math.abs(p.ky) > 8) { vx += p.kx; vy += p.ky; p.kx *= Math.pow(.004, dt); p.ky *= Math.pow(.004, dt); }
+    const nx = p.x + vx * dt, ny = p.y + vy * dt; if (!this.bad(nx, p.y) || this.bad(p.x, p.y)) p.x = nx; if (!this.bad(p.x, ny) || this.bad(p.x, p.y)) p.y = ny; p.x = clamp(p.x, 4, this.M.w * T - 4); p.y = clamp(p.y, 4, this.M.h * T - 4);
+    const mv = Math.hypot(vx, vy) > 30; if (mv) { if (Math.abs(vx) > Math.abs(vy) * .9) { p.face = 2; p.flip = vx > 0; } else p.face = vy > 0 ? 0 : 1; p.w += dt * 9; } else if (!this.fish) p.w = 0;
+    let fr = p.face * 4 + (mv ? Math.floor(p.w) % 4 : 0), fl = p.face === 2 && p.flip; if (p.act > 0 && p.fr && weapon().fr) { fr = 12 + p.fr[Math.min(2, Math.floor((1 - p.act / p.actT) * 3))]; fl = !p.flip; }
+    const bob = p.act > 0 && !p.fr ? Math.sin((1 - p.act / p.actT) * Math.PI) * 7 : 0; this.ps.setFrame(fr).setFlipX(fl).setPosition(p.x, p.y + 6 - bob).setDepth(p.y).setAlpha(p.inv > 0 && p.hurt > 0 && Math.floor(p.inv * 14) % 2 ? .45 : 1); if (p.hurt > 0) p.hurt -= dt; this.psh.setPosition(p.x, p.y + 2).setDepth(-500);
+    this.hold.forEach((k, i) => { if (!this.hs) this.hs = []; if (!this.hs[i]) this.hs[i] = this.add.image(0, 0, k); this.hs[i].setTexture(k).setScale(DEFS[k].s / DEFS[k].res * .95).setVisible(true).setPosition(p.x + (this.hold.length > 1 ? (i ? 22 : -22) : 0), p.y - 118).setDepth(p.y + 200); }); if (this.hs) for (let i = this.hold.length; i < this.hs.length; i++) this.hs[i].setVisible(false);
+    const e = this.M.exits.find(q => p.x > q.x * T && p.x < (q.x + q.w) * T && p.y > q.y * T && p.y < (q.y + q.h) * T); if (e) { if (this.sv) { p.y -= 12; p.path = null; } else if (e.to === 'ruins' && !(S.stat.king > 0)) { p.y = 1.2 * T + 10; p.path = null; this.follow = false; UI.toast('遺跡被暗影封住了，先打敗森林的野豬王吧', 1); } else this.go(e.to); }
   }
-
-  /* ---------- 攻擊 ---------- */
-  attack(spin) {
-    const p = this.p, g = GEAR[S.w]; if (p.atk || p.acd > 0 || p.dodge > 0 || this.sv) return;
-    const cost = spin ? COST.spin : COST.attack; if (S.st > cost) S.st -= cost; else if (spin) return;
-    // 自動對準附近的怪
-    let b = null, bd = g.reach * T * 1.5; [...this.mobs, ...this.nodes].forEach(m => { const dx = m.x - p.x, dy = m.y - 14 - p.y, d = Math.hypot(dx, dy) - (m.r || 20); if (d < bd && (dx * p.fx + dy * p.fy) / (d + 30) > -.3) { bd = d; b = [dx, dy]; } });
-    if (b) { const l = Math.hypot(...b) || 1; p.fx = b[0] / l; p.fy = b[1] / l; if (Math.abs(p.fx) > Math.abs(p.fy)) { p.dir = 'side'; p.left = p.fx < 0 ? -1 : 1; } else p.dir = p.fy < 0 ? 'up' : 'down'; }
-    p.atk = { t: 0, d: spin ? .36 : Math.min(.22, g.cd), hit: new Set(), spin, s: (p.sw = -(p.sw || 1)) }; p.acd = g.cd * (spin ? 1.5 : 1); SFX.swing(); UI.hud();
+  turn(x, y) { const p = this.p, dx = x - p.x, dy = y - p.y; if (Math.abs(dx) >= Math.abs(dy) * .7) { p.face = 2; p.flip = dx > 0; } else p.face = dy > 0 ? 0 : 1; return dx; }
+  /* 走到目標旁邊，再做對應的事 */
+  doCmd(dt) {
+    const c = this.cmd, p = this.p; if (c.k === 'mob') return this.fight(c, dt); if (c.k === 'npc' || c.k === 'pet') { c.x = c.o.x; c.y = c.o.y; }
+    if (p.act > 0) return; const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (d > c.r && c.tries < 3) { if (!p.path || !p.path.length) { c.tries++; p.path = this.route(p.x, p.y, c.x, c.y, c.r * .8); if (!p.path.length) c.tries = 3; } return; }
+    if (d > c.r * 1.5) { this.cmd = null; p.path = null; return; } p.path = null; this.turn(c.x, c.y);
+    if (c.k === 'cell') return this.farm(c); if (c.k === 'node') return this.gather(c); this.cmd = null; p.w = 0;
+    if (c.k === 'act') c.a.fn(); else if (c.k === 'npc') { SFX.ok(); NPC.open(c.o.v); } else if (c.k === 'pet') UI.barn(); else if (c.k === 'guest') this.serve(c.g); else if (c.k === 'fish') this.fishStart(c);
   }
-  swing(dt, g) {
-    const p = this.p, a = p.atk; a.t += dt; const t = Math.min(1, a.t / a.d), base = Math.atan2(p.fy, p.fx), span = a.spin ? Math.PI * 2 : 2.3, ang = base + a.s * (-span / 2 + span * t), hy = p.y - 26, rch = g.reach * T * (a.spin ? 1.15 : 1);
-    const d = DEFS[S.w]; this.wpn.setTexture(S.w).setVisible(true).setPosition(p.x + Math.cos(ang) * 16, hy + Math.sin(ang) * 12).setRotation(ang + Math.PI / 2 - .6).setScale(g.reach * .56).setDepth(p.y + (Math.sin(ang) > -.2 ? 6 : -6));
-    this.arc.clear(); const a0 = base + a.s * (-span / 2), n = 14; this.arc.fillStyle(0xffffff, .5 * (1 - t * .5)); this.arc.beginPath(); for (let i = 0; i <= n; i++) { const q = Math.max(a0 * 1, 0) * 0 + a0 + (ang - a0) * (i / n); this.arc.lineTo(p.x + Math.cos(q) * rch, hy + Math.sin(q) * rch * .86); } for (let i = n; i >= 0; i--) { const q = a0 + (ang - a0) * (i / n), w = rch * (1 - .34 * (i / n)); this.arc.lineTo(p.x + Math.cos(q) * w, hy + Math.sin(q) * w * .86); } this.arc.closePath(); this.arc.fillPath();
-    const pow = g.atk * (buffed('atk') ? 1.4 : 1) * (a.spin ? 2 : 1);
-    [...this.mobs, ...this.nodes].forEach(m => {
-      if (a.hit.has(m) || m.dead) return; const dx = m.x - p.x, dy = m.y - 16 - (p.y - 12), l = Math.hypot(dx, dy); if (l - (m.r || 22) > rch) return;
-      if (!a.spin) { let df = Math.atan2(dy, dx) - base; df = Math.atan2(Math.sin(df), Math.cos(df)); if (Math.abs(df) > 1.35 && l > (m.r || 22) + 14) return; }
-      a.hit.add(m); if (m.box) this.hitNode(m); else this.hurtMob(m, Math.round(pow * rnd(.85, 1.15)), dx / (l || 1), dy / (l || 1), g.kb);
-    });
-    if (a.t >= a.d) { p.atk = null; this.wpn.setVisible(false); this.arc.clear(); }
+  pose(t) { const p = this.p; p.act = p.actT = t; p.fr = null; }
+  farm(c) {
+    const n = this.need(c.id), pl = S.plots[c.id], next = () => { this.cmd = (this.queue && this.queue.shift()) || null; if (this.cmd) this.cmd.tries = 0; }; if (!n) return next();
+    if (n === 'till') { if (!spend(COST.till, 'farm')) return; S.plots[c.id] = { c: null, g: 0, w: S.wx !== 'sun' ? 1 : 0 }; this.pose(.28); SFX.dig(); exp('farm', 1); for (let i = 0; i < 4; i++) this.part('fx_puff', c.x + rnd(-18, 18), c.y + rnd(-6, 12), rnd(-30, 30), -40, .35, .13, 0xb98850); if (!has(S.seed)) { const o = Object.keys(S.inv).find(k => ITEMS[k].seed); if (o) S.seed = o; else UI.toast('地鋤好了，種子要去鎮上的雜貨攤買'); } }
+    else if (n === 'sow') { const s = S.seed; take(s); pl.c = ITEMS[s].seed; pl.g = 0; pl.r = 0; this.pose(.22); SFX.step(); exp('farm', 1); count('sow'); if (!has(s)) { const o = Object.keys(S.inv).find(k => ITEMS[k].seed); if (o) { S.seed = o; UI.hot(); } } }
+    else if (n === 'water') { if (!spend(COST.water, 'farm')) return; pl.w = 1; this.pose(.26); SFX.water(); exp('farm', 1); for (let i = 0; i < 5; i++) this.part('fx_puff', c.x + rnd(-20, 20), c.y - 26, 0, 90, .3, .08, 0x7cc4ea); }
+    else if (n === 'pick') { const C = CROPS[pl.c], k = 'it_' + pl.c, q = C.yield + (Math.random() < lv('farm') * .04 ? 1 : 0); if (C.regrow) { pl.g = C.days - C.regrow; pl.r = 1; } else S.plots[c.id] = { c: null, g: 0, w: pl.w }; give(k, q); UI.got(k, q); S.rp = Math.min(S.mrp, S.rp + 3); UI.hud(); this.pose(.24); SFX.pick(); exp('farm', 3); count('harvest'); this.part('fx_leaf', c.x, c.y - 20, 30, -60, .6, .6); this.pop(k, c.x, c.y - 20); this.cell(c.id); if (!C.regrow) return next(); }
+    this.cell(c.id); if (!this.need(c.id) || (n === 'water')) next();
   }
-  hitNode(n) {
-    n.hp--; n.sh = .22; SFX.hit(); this.puff(n.x, n.y - 20, 3, n.k === 'o_rock' ? 0xc9d2df : 0xd99a55); this.stop = .03;
-    if (n.hp <= 0) { const k = n.k === 'o_rock' ? 'it_ore' : 'it_wood', c = rint(2, 3); for (let i = 0; i < c; i++) this.drop(k, n.x, n.y); n.dead = 1; n.spr.destroy(); this.nodes.splice(this.nodes.indexOf(n), 1); this.solids.splice(this.solids.indexOf(n.box), 1); this.puff(n.x, n.y - 14, 8); SFX.pop(); }
+  gather(c) {
+    const o = c.o; if (!this.nodes.includes(o)) { this.cmd = null; return; } if (!spend(COST.gather, 'gather')) return; this.pose(.34); o.hp--; o.spr.x = o.x; this.tweens.add({ targets: o.spr, x: o.x + 5, duration: 45, yoyo: true, repeat: 2 }); if (o.k === 'stump' || o.k === 'rock') { SFX.dig(); this.part('fx_puff', o.x, o.y - 14, rnd(-40, 40), -60, .35, .14, o.k === 'rock' ? 0xaab2bd : 0xc08548); }
+    if (o.hp > 0) return; const k = { stump: 'it_wood', rock: 'it_ore', mush: 'it_mushroom', herb: 'it_herb' }[o.k], n = (o.k === 'stump' ? 2 : 1) + (Math.random() < .25 + lv('gather') * .05 ? 1 : 0); S.gone[o.id] = S.day; o.spr.destroy(); this.nodes.splice(this.nodes.indexOf(o), 1); this.cmd = null; give(k, n); UI.got(k, n); this.pop(k, o.x, o.y - 10); SFX.pick(); exp('gather', 3); count('gather');
   }
-  hurtMob(m, dmg, nx, ny, kb) {
-    if (m.k === 'boss_toast' && !this.gate) return;
-    m.hp -= dmg; m.fl = .12; SFX.hit(); this.stop = .045; this.num(m.x, m.y - m.spr.displayHeight * .8, dmg, '#fff4c2'); this.puff(m.x - nx * m.r, m.y - 24, 3);
-    const w = m.k === 'boss_toast' ? .12 : 1; m.kx = nx * kb * w; m.ky = ny * kb * w; if (w === 1 && m.st !== 'dash') { m.st = 'idle'; m.t = .25; }
-    m.aggro = 1; if (m.hp <= 0) this.killMob(m); else if (m.k === 'boss_toast') UI.boss(m.hp / MOBS[m.k].hp);
+  /* ---------- 釣魚 ---------- */
+  fishStart(c) { if (!spend(COST.fish, 'fish')) return; this.fish = { x: c.x, y: c.y, t: rnd(1.4, 4), st: 'wait' }; this.pose(.3); SFX.water(); UI.toast('看到「！」就點一下畫面收竿'); }
+  fishUp(dt) {
+    const f = this.fish, p = this.p, g = this.bars; f.t -= dt; const bx = f.x, by = f.y + Math.sin(performance.now() / 260) * 3 + (f.st === 'bite' ? 9 : 0) , hx = p.x + (f.x > p.x ? 26 : -26), hy = p.y - 84;
+    g.lineStyle(4, 0x6b4426).lineBetween(p.x + (f.x > p.x ? 12 : -12), p.y - 40, hx, hy).lineStyle(1.5, 0xffffff, .8).lineBetween(hx, hy, bx, by - 5); g.fillStyle(0xffffff).fillCircle(bx, by, 6).fillStyle(0xd8503f).fillCircle(bx, by - 3, 5); this.mark.lineStyle(2, 0xffffff, .5).strokeEllipse(bx, f.y + 6, 26, 10);
+    if (f.st === 'wait' && f.t <= 0) { f.st = 'bite'; f.t = .75 + lv('fish') * .05; SFX.bite(); f.mk = this.add.text(p.x, p.y - 128, '！', { fontFamily: FONT, fontStyle: 'bold', fontSize: '56px', color: '#ffd84a', stroke: '#8a2f1f', strokeThickness: 10 }).setOrigin(.5).setDepth(90003); } else if (f.st === 'bite' && f.t <= 0) { UI.toast('慢了一步，魚跑掉了'); SFX.no(); this.fishEnd(); }
   }
-  killMob(m) {
-    const D = MOBS[m.k]; m.dead = 1; this.mobs.splice(this.mobs.indexOf(m), 1); m.spr.destroy(); this.puff(m.x, m.y - 24, 12); SFX.pop();
-    D.drop.forEach(([k, c]) => { if (Math.random() < c) this.drop(k, m.x, m.y); }); const n = Math.min(6, Math.ceil(D.coin[0] / 3)); let c = rint(...D.coin); for (let i = 0; i < n; i++) { const v = i === n - 1 ? c : Math.floor(c / (n - i)); c -= v; this.drop('coin', m.x, m.y, v); }
-    count('kill');
-    if (m.k === 'boss_toast') { this.cameras.main.shake(400, .012); SFX.boom(); UI.boss(0); if (this.gate) { this.gate.forEach(g => g.destroy()); this.gate = null; } this.gateDone = 1; this.shots.forEach(s => s.spr.destroy()); this.shots = []; this.mobs.slice().forEach(o => { if (o.y < 13 * T) this.killMob(o); }); const first = !S.stat.boss; this.time.delayedCall(1500, () => { count('boss'); if (first) UI.clear(); }); }
+  fishTap() { const f = this.fish; if (f.st === 'bite') { const L = lv('fish'); let tot = 0, r; const w = FISH.map(([k, n]) => [k, k === 'it_can' ? Math.max(3, n - L) : k === 'it_rainbow' ? n + L : n]); w.forEach(q => tot += q[1]); r = Math.random() * tot; const k = w.find(q => (r -= q[1]) < 0)[0]; give(k); UI.got(k, 1); this.pop(k, f.x, f.y); SFX.win(); exp('fish', 5); count('fish'); UI.toast(k === 'it_can' ? '釣到……空罐子' : `釣到${ITEMS[k].name}！`); } else UI.toast('太早收竿了'); this.fishEnd(); }
+  fishEnd() { if (this.fish && this.fish.mk) this.fish.mk.destroy(); this.fish = null; }
+  /* ---------- 戰鬥：主角 ---------- */
+  near(x, y, r) { let b = null, bd = r; this.mobs.forEach(m => { if (m.st === 'die') return; const d = Math.hypot(m.x - x, m.y - y) - m.D.r; if (d < bd) { bd = d; b = m; } }); return b; }
+  fight(c, dt) {
+    const p = this.p, m = c.m; if (m.st === 'die' || !this.mobs.includes(m)) { const n = this.near(p.x, p.y, 3.2 * T); if (n) { this.cmd = { k: 'mob', m: n }; } else this.cmd = null; p.path = null; return; }
+    const W = weapon(), d = Math.hypot(m.x - p.x, m.y - p.y), R = W.reach * T * (W.shot ? 1 : .78) + m.D.r; this.mark.lineStyle(4, 0xe5533f, .9).strokeEllipse(m.x, m.y, m.D.r * 2.5, m.D.r * 1.15);
+    if (d > R || (W.shot && !this.los(p.x, p.y, m.x, m.y) && d > T)) { c.t = (c.t || 0) - dt; if (c.t <= 0 || !p.path || !p.path.length) { c.t = .28; p.path = this.route(p.x, p.y, m.x, m.y, Math.max(20, R * .82)); } return; }
+    p.path = null; if (this.cdA <= 0 && p.act <= 0) this.strike(m);
   }
-  hurt(dmg, x, y) {
-    const p = this.p; if (p.inv > 0 || this.busy) return; dmg *= (buffed('def') ? .5 : 1) * (S.s ? 1 - GEAR[S.s].def : 1); dmg = Math.max(1, Math.round(dmg)); S.st -= dmg; p.inv = .9; p.atk = null; p.ch = 0; this.wpn.setVisible(false); this.arc.clear();
-    const l = Math.hypot(p.x - x, p.y - y) || 1; p.kx = (p.x - x) / l * 430; p.ky = (p.y - y) / l * 430; this.cameras.main.shake(130, .007); SFX.hurt(); this.num(p.x, p.y - 90, '-' + dmg, '#ff8f80'); this.stop = .06; UI.hud(); UI.flash();
-    if (S.st <= 0) { S.st = 0; UI.hud(); this.busy = true; p.spr.setAngle(-80 * p.left); this.time.delayedCall(700, () => UI.faint()); }
+  strike(m) {
+    const p = this.p, W = weapon(); if (!spend(COST.attack, 'fight')) return; this.cdA = W.cd; const dx = m.x - p.x, dy = m.y - p.y, d = Math.hypot(dx, dy) || 1; p.flip = dx > 0; p.face = 2; p.act = p.actT = Math.min(.36, W.cd * .8); p.fr = W.fr;
+    if (W.shot) { SFX[W.look === 'bow' ? 'arrow' : 'magic'](); this.time.delayedCall(110, () => this.shoot(W.shot, p.x + (dx > 0 ? 24 : -24), p.y - 44, m.x, m.y - m.D.r * .6, power(), { slow: W.look === 'staff' ? 1.6 : 0 })); return; }
+    this.comb = (this.comb + 1) % 3; const big = this.comb === 0; SFX.swing(); this.arc(p.x + dx / d * 36, p.y - 30 + dy / d * 26, Math.atan2(dy, dx), big ? 1.25 : 1, W === FIST ? 0xffffff : W.look === 'mace' ? 0xffe27a : 0xdfeaff);
+    this.time.delayedCall(90, () => { let n = 0; this.mobs.slice().forEach(q => { if (q.st === 'die') return; const a = q.x - p.x, b = q.y - p.y, e = Math.hypot(a, b); if (e < W.reach * T + q.D.r && (q === m || (a * dx + b * dy) / (e * d || 1) > .35)) { this.hurtMob(q, power() * (big ? 1.5 : 1), a / (e || 1), b / (e || 1), W.kb * (big ? 1.5 : 1)); n++; } }); });
   }
-
-  /* ---------- 怪物 ---------- */
-  addMob(k, x, y) { const D = MOBS[k]; const m = { k, x: x * T, y: y * T, hx: x * T, hy: y * T, r: D.r, hp: D.hp, st: 'idle', t: rnd(.3, 1.2), kx: 0, ky: 0, z: 0, fl: 0, n: 0 }; m.spr = this.put(k, m.x, m.y); this.mobs.push(m); return m; }
+  arc(x, y, a, s, c) { const g = this.add.graphics().setDepth(70000).setPosition(x, y).setRotation(a).setScale(s); g.fillStyle(c, .85); g.beginPath(); g.arc(-22, 0, 52, -1.05, 1.05); g.arc(-34, 0, 50, .9, -.9, true); g.closePath(); g.fillPath(); this.tweens.add({ targets: g, alpha: 0, scale: s * 1.25, duration: 170, onComplete: () => g.destroy() }); }
+  shoot(k, x, y, tx, ty, dmg, o = {}) { const a = Math.atan2(ty - y, tx - x), v = o.v || 520, s = this.add.image(x, y, k).setDepth(70001).setScale(o.s || (k === 'fx_arrow' ? .3 : .34)).setRotation(k === 'fx_arrow' ? a + Math.PI / 4 : a + (o.rot || 0)); if (k !== 'fx_arrow') s.setFlipX(false); this.shots.push({ s, k, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: o.life || 1, dmg, foe: o.foe, slow: o.slow, blast: o.blast, pierce: o.pierce, hit: new Set(), tint: o.tint }); if (o.tint) s.setTint(o.tint); }
+  shotsUp(dt) {
+    this.shots = this.shots.filter(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; s.s.setPosition(s.x, s.y); let end = s.t <= 0 || this.bad(s.x, s.y + 34) && s.t < .9; const p = this.p;
+      if (s.foe) { if (Math.hypot(p.x - s.x, p.y - 34 - s.y) < 34) { this.hurt(s.dmg, s.x, s.y); end = 1; } } else for (const m of this.mobs) { if (m.st === 'die' || s.hit.has(m)) continue; if (Math.hypot(m.x - s.x, m.y - m.D.r * .7 - s.y) < m.D.r + 14) { const d = Math.hypot(s.vx, s.vy); if (s.blast) end = 1; else { s.hit.add(m); this.hurtMob(m, s.dmg, s.vx / d, s.vy / d, 130, s.slow); if (!s.pierce) end = 1; } if (end) break; } }
+      if (end && s.blast) { SFX.boom(); this.cameras.main.shake(120, .004); this.ring(s.x, s.y + 20, s.blast * T, 0xff9a3c); this.mobs.slice().forEach(m => { const a = m.x - s.x, b = m.y - s.y, d = Math.hypot(a, b); if (m.st !== 'die' && d < s.blast * T + m.D.r) this.hurtMob(m, s.dmg, a / (d || 1), b / (d || 1), 260); }); }
+      if (end) { this.part('fx_puff', s.x, s.y, 0, -10, .25, .22); s.s.destroy(); return false; } return true; });
+  }
+  dash(dx, dy) { const p = this.p, d = Math.hypot(dx, dy) || 1; if (p.dash > 0 || !spend(COST.dash, 'fight')) return; this.cmd = null; p.path = null; p.dash = .2; p.dx = dx / d; p.dy = dy / d; p.inv = Math.max(p.inv, .36); p.hurt = 0; p.act = 0; SFX.roll(); }
+  skill(k) {
+    const K = SKILLS[k], p = this.p; if (!S || UI.busy() || this.leaving || p.dash > 0 || this.fish) return; if (!this.M.dungeon) return UI.toast('招式要到森林或遺跡才能用'); if (this.cool[k] > 0) return SFX.no();
+    const m = (this.cmd && this.cmd.k === 'mob' && this.cmd.m.st !== 'die' && this.cmd.m) || this.near(p.x, p.y, 5.5 * T); if (!m && k !== 'sk_heal') return UI.toast('附近沒有魔物'); if (k === 'sk_heal' && S.hp >= S.mhp) return UI.toast('HP 是滿的'); if (!spend(K.rp, 'fight')) return;
+    this.cool[k] = K.cd; UI.skills(); const P = power(), W = weapon(); p.act = p.actT = .4; p.fr = W.fr; if (m) { p.flip = m.x > p.x; p.face = 2; } this.num(p.x, p.y - 130, K.name, '#ffe9a8'); const dx = m ? m.x - p.x : 0, dy = m ? m.y - p.y : 0, d = Math.hypot(dx, dy) || 1;
+    if (k === 'sk_slash') { SFX.swing(); this.arc(p.x + dx / d * 40, p.y - 30 + dy / d * 30, Math.atan2(dy, dx), 2, 0xffd27a); this.time.delayedCall(90, () => { this.cameras.main.shake(110, .004); this.mobs.slice().forEach(q => { const a = q.x - p.x, b = q.y - p.y, e = Math.hypot(a, b); if (q.st !== 'die' && e < 2 * T + q.D.r) this.hurtMob(q, P * 2.2, a / (e || 1), b / (e || 1), 380); }); }); }
+    else if (k === 'sk_rush') { p.act = 0; p.dash = .3; p.dx = dx / d; p.dy = dy / d; p.inv = .5; p.hit = new Set(); SFX.roll(); }
+    else if (k === 'sk_double') [0, 150].forEach(t => this.time.delayedCall(80 + t, () => { SFX.arrow(); this.shoot('fx_arrow', p.x + (dx > 0 ? 24 : -24), p.y - 44, m.x, m.y - m.D.r * .6, P * 1.4, { v: 640, pierce: 1 }); }));
+    else if (k === 'sk_rain') { const x = m.x, y = m.y; for (let i = 0; i < 6; i++) this.time.delayedCall(150 + i * 170, () => { SFX.arrow(); for (let j = 0; j < 4; j++) { const ax = x + rnd(-95, 95), ay = y + rnd(-60, 60), s = this.add.image(ax - 60, ay - 260, 'fx_arrow').setScale(.3).setRotation(1.9).setDepth(70001); this.tweens.add({ targets: s, x: ax, y: ay - 14, duration: 170, onComplete: () => { s.destroy(); this.part('fx_puff', ax, ay, 0, -20, .25, .14); } }); } this.mobs.slice().forEach(q => { if (q.st !== 'die' && Math.hypot(q.x - x, q.y - y) < 1.9 * T + q.D.r) this.hurtMob(q, P * .62, 0, 0, 0); }); }); }
+    else if (k === 'sk_fire') this.time.delayedCall(140, () => { SFX.magic(); this.shoot('fx_fire', p.x + (dx > 0 ? 26 : -26), p.y - 46, m.x, m.y - m.D.r * .6, P * 2.3, { blast: 1.4, s: .55 }); });
+    else if (k === 'sk_bolt') { const L = this.mobs.filter(q => q.st !== 'die' && Math.hypot(q.x - p.x, q.y - p.y) < 6 * T).sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y)).slice(0, 4); L.forEach((q, i) => this.time.delayedCall(160 + i * 110, () => { this.bolt(q.x, q.y); SFX.boom(); this.cameras.main.shake(100, .005); this.hurtMob(q, P * 2.4, 0, 0, 60); })); }
+    else if (k === 'sk_heal') { const h = Math.round(30 + S.mhp * .22); S.hp = Math.min(S.mhp, S.hp + h); this.num(p.x, p.y - 100, '+' + h, '#a8f0a0'); this.heal(); UI.hud(); if (this.mobs.length) this.ring(p.x, p.y, 1.6 * T, 0xffe89a); }
+    else if (k === 'sk_holy') this.time.delayedCall(130, () => { SFX.magic(); for (const a of [-.22, 0, .22]) { const t = Math.atan2(dy, dx) + a; this.shoot('fx_glow', p.x + (dx > 0 ? 26 : -26), p.y - 46, p.x + Math.cos(t) * 400, p.y - 46 + Math.sin(t) * 400, P * 1.1, { s: .36, pierce: 1, v: 480 }); } });
+  }
+  bolt(x, y) { const g = this.add.graphics().setDepth(70002), pts = [[x, y]]; let cx = x; for (let i = 1; i < 9; i++) { cx += rnd(-26, 26); pts.push([cx, y - i * 46]); } [[12, 0x9fc8ff, .5], [5, 0xffffff, 1]].forEach(([w, c, a]) => { g.lineStyle(w, c, a); g.beginPath(); pts.forEach(([a1, b], i) => i ? g.lineTo(a1, b) : g.moveTo(a1, b)); g.strokePath(); }); this.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() }); this.ring(x, y, 60, 0xbfdcff); }
+  ring(x, y, r, c) { const g = this.add.graphics().setPosition(x, y).setDepth(-600).setScale(.3); g.fillStyle(c, .35).fillEllipse(0, 0, r * 2, r * 1.3).lineStyle(6, c, .9).strokeEllipse(0, 0, r * 2, r * 1.3); this.tweens.add({ targets: g, scale: 1, alpha: 0, duration: 380, onComplete: () => g.destroy() }); }
+  heal() { SFX.magic(); const p = this.p; for (let i = 0; i < 8; i++) this.part('fx_puff', p.x + rnd(-30, 30), p.y - rnd(0, 60), 0, -60, .7, .1, 0xb8f5a8); }
+  hurt(d, sx, sy) {
+    const p = this.p; if (p.inv > 0 || UI.busy() || this.leaving) return; d = Math.max(1, Math.round(d * (S.s ? .75 : 1) * (buffed('def') ? .5 : 1) * rnd(.9, 1.1))); S.hp -= d; p.inv = .9; p.hurt = .9; const a = p.x - sx, b = p.y - sy, e = Math.hypot(a, b) || 1; p.kx = a / e * 320; p.ky = b / e * 320; SFX.hurt(); UI.flash(); this.cameras.main.shake(140, .006); this.num(p.x, p.y - 100, d, '#ff9a8a'); UI.hud(); if (S.hp <= 0) { S.hp = 0; this.down('在冒險中倒下了'); }
+  }
+  down(msg) { if (this.leaving) return; this.cmd = null; this.p.path = null; this.follow = false; this.fishEnd(); this.sv = null; UI.svBar(); UI.faint(msg); }
+  /* ---------- 戰鬥：魔物 ---------- */
+  hurtMob(m, d, dx, dy, kb, slow) {
+    if (m.st === 'die' || !this.mobs.includes(m)) return; const cr = Math.random() < .08; d = Math.max(1, Math.round(d * rnd(.88, 1.12) * (cr ? 1.8 : 1))); m.hp -= d; m.seen = 1; m.flash = .12; if (!m.D.boss) { m.kx = dx * kb; m.ky = dy * kb; if (m.st === 'wind' && Math.random() < .4) { m.st = 'chase'; m.cd = .5; } } if (slow) m.slow = slow; this.num(m.x + rnd(-10, 10), m.y - m.D.r * 2.2, d + (cr ? '!' : ''), cr ? '#ffb03a' : '#ffffff'); SFX.hit(); this.stop = .035; this.part('fx_puff', m.x, m.y - m.D.r, 0, 0, .2, .24);
+    if (m.hp <= 0) this.kill(m); else if (m.D.boss) UI.boss(m.hp / m.D.hp, m.D.name);
+  }
+  kill(m) {
+    const D = m.D; m.st = 'die'; m.t = .75; m.kx *= .5; SFX.pop(); S.kills[m.k] = (S.kills[m.k] || 0) + 1; exp('fight', D.exp); const c = rint(...D.coin); this.drop('coin', m.x, m.y, c); D.drop.forEach(([k, r]) => { if (Math.random() < r) this.drop(k, m.x, m.y, 1); });
+    if (!S.cards[m.k] && Math.random() < (D.boss ? 1 : .1)) { S.cards[m.k] = 1; this.time.delayedCall(500, () => { UI.toast(`得到${D.name}卡片，攻擊永久 +3%`, 1); SFX.win(); }); }
+    S.rq.forEach(r => { if (r.type === 'kill' && r.k === m.k) UI.toast(reqReady(r) ? `「${r.t}」完成了，回去找${VIL[r.v].name}` : `「${r.t}」${reqNow(r)}/${r.n}`, reqReady(r)); }); count('kill');
+    if (D.boss) { UI.boss(0); S.gone[m.k] = S.day; this.mobs.forEach(q => { if (q !== m && q.add) this.kill(q); }); this.cameras.main.shake(400, .01); SFX.boom(); count(m.k); save(); this.time.delayedCall(1500, () => UI.clear(m.k)); }
+  }
+  drop(k, x, y, n) { const o = this.add.image(x, y, k === 'coin' ? 'fx_coin' : k).setDepth(y + 1), d = DEFS[k === 'coin' ? 'fx_coin' : k]; o.setScale(d.s / d.res * .8); this.picks.push({ k, n, o, x, y, vx: rnd(-90, 90), vy: rnd(-60, 40), z: 0, vz: 220, t: 0 }); }
+  picksUp(dt) { const p = this.p; this.picks = this.picks.filter(q => { q.t += dt; if (q.t < .5) { q.x += q.vx * dt; q.y += q.vy * dt; q.vz -= 800 * dt; q.z = Math.max(0, q.z + q.vz * dt); } else { const dx = p.x - q.x, dy = p.y - 30 - q.y, d = Math.hypot(dx, dy), v = Math.min(900, 260 + q.t * 420) * dt; if (d < v + 14) { q.o.destroy(); if (q.k === 'coin') SFX.coin(); else SFX.pick(); give(q.k, q.n); UI.got(q.k, q.n); return false; } q.x += dx / d * v; q.y += dy / d * v; } q.o.setPosition(q.x, q.y - q.z - 12); return true; }); }
   mob(m, dt) {
-    const p = this.p, D = MOBS[m.k], dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1; m.fl -= dt; m.t -= dt; m.sq = 0; m.wob = 0;
-    if (Math.abs(m.kx) + Math.abs(m.ky) > 8) { this.move(m, m.kx * dt, m.ky * dt); m.kx *= .84; m.ky *= .84; }
-    const see = d < D.see * T || (m.aggro && d < 9 * T), go = (ax, ay, v) => { const l = Math.hypot(ax, ay) || 1; m.face = ax < 0 ? -1 : 1; return this.move(m, ax / l * v * dt, ay / l * v * dt); };
-    if (m.k === 'boss_toast') this.bossAI(m, dt, dx, dy, d);
-    else if (m.k === 'mob_slime') {
-      if (m.st === 'idle' && m.t <= 0) { m.st = 'pre'; m.t = see ? .32 : .5; }
-      else if (m.st === 'pre') { m.sq = .22; if (m.t <= 0) { m.st = 'hop'; m.t = m.d = .46; const a = see ? Math.atan2(dy, dx) + rnd(-.2, .2) : Math.atan2(m.hy - m.y, m.hx - m.x) + rnd(-1.2, 1.2); m.vx = Math.cos(a); m.vy = Math.sin(a); m.v = see ? Math.min(250, d * 2) : 90; } }
-      else if (m.st === 'hop') { m.z = Math.sin((1 - m.t / m.d) * Math.PI) * 34; go(m.vx, m.vy, m.v); if (m.t <= 0) { m.z = 0; m.st = 'idle'; m.t = see ? rnd(.35, .7) : rnd(.8, 2); this.puff(m.x, m.y, 2); } }
-    } else if (m.k === 'mob_mushroom') {
-      if (m.st === 'idle') { if (see) { if (d < 2.8 * T) go(-dx, -dy, 105); else if (d > 4.6 * T) go(dx, dy, 80); else go(-dy * (m.hx % 2 > 1 ? 1 : -1), dx, 46); } if (m.t <= 0) { if (see && d < 7 * T) { m.st = 'pre'; m.t = .5; } else m.t = .6; } }
-      else if (m.st === 'pre') { m.sq = .26 * (1 - m.t / .5); if (m.t <= 0) { const a = Math.atan2(dy, dx); [-.3, 0, .3].forEach(o => this.shot('fx_spore', m.x, m.y - 26, a + o, 185, D.dmg)); SFX.pop(); m.st = 'idle'; m.t = rnd(1.8, 2.6); } }
-    } else if (m.k === 'mob_chili') {
-      if (m.st === 'idle') { if (see && d > 2.4 * T) go(dx, dy, 95); if (m.t <= 0 && see && d < 4.6 * T) { m.st = 'pre'; m.t = .55; } }
-      else if (m.st === 'pre') { m.wob = 1; if (m.t <= .12 && !m.lock) { m.lock = 1; m.vx = dx; m.vy = dy; } if (m.t <= 0) { m.st = 'dash'; m.t = .46; m.lock = 0; SFX.roll(); } }
-      else if (m.st === 'dash') { if (Math.random() < .5) this.part('fx_puff', m.x, m.y - 14, 0, -20, .35, .35, 0xff9a5a); if (!go(m.vx, m.vy, 540) || m.t <= 0) { m.st = 'tired'; m.t = .9; } }
-      else if (m.st === 'tired') { m.sq = .12; if (m.t <= 0) { m.st = 'idle'; m.t = rnd(.3, .8); } }
-    }
-    if (m.dead) return; if (m.z < 40 && Math.hypot(p.x - m.x, (p.y - m.y) * 1.15) < m.r + p.r && (m.k !== 'boss_toast' || this.gate)) this.hurt(D.dmg, m.x, m.y);
-    const b = m.spr.base, br = Math.sin(this.time.now / 260 + m.hx) * .025; m.spr.setPosition(m.x + (m.wob ? rnd(-3, 3) : 0), m.y - m.z).setDepth(m.y).setScale(b * (1 + m.sq - br) * (m.face || 1), b * (1 - m.sq + br + (m.z > 5 ? .08 : 0)));
-    if (m.fl > 0) m.spr.setTintFill(0xffffff); else if (m.wob) m.spr.setTint(0xffb0a0); else m.spr.clearTint();
+    const D = m.D, p = this.p, s = m.spr, C = D.cols; m.t -= dt; if (m.flash > 0) m.flash -= dt; if (m.slow > 0) m.slow -= dt; let vx = m.kx, vy = m.ky; m.kx *= Math.pow(.002, dt); m.ky *= Math.pow(.002, dt); let fr = 0;
+    if (m.st === 'die') { const f = Math.min(D.die - 1, Math.floor((.75 - m.t) / .55 * D.die)); s.setFrame(C * 2 + Math.max(0, f)).setAlpha(m.t < .2 ? Math.max(0, m.t / .2) : 1); this.shift(m, vx * dt, vy * dt); s.setPosition(m.x, m.y); if (m.t <= 0) { s.destroy(); m.sh.destroy(); this.mobs.splice(this.mobs.indexOf(m), 1); } return; }
+    const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy) || 1, far = Math.hypot(m.x - m.hx, m.y - m.hy), sp = D.spd * (m.slow > 0 ? .5 : 1), W = this.warn; m.cd -= dt; m.fr += dt * 7;
+    if (m.st === 'idle') { if ((d < D.see * T && (d < 2 * T || this.los(m.x, m.y, p.x, p.y))) || m.seen) { m.st = 'chase'; m.cd = Math.max(m.cd, .5); if (D.boss) { UI.boss(m.hp / D.hp, D.name); UI.toast(D.name + '出現了！', 1); SFX.boom(); } } else { if (m.t <= 0) { m.t = rnd(1, 3); m.a = far > 90 ? Math.atan2(m.hy - m.y, m.hx - m.x) : rnd(0, 6.3); m.go = Math.random() < .6; } if (m.go) { vx += Math.cos(m.a) * sp * .4; vy += Math.sin(m.a) * sp * .4; m.fl = Math.cos(m.a) < 0; } } fr = Math.floor(m.fr * (m.go ? 1 : .4)) % (C === 5 ? 5 : 4); }
+    else if (m.st === 'chase') {
+      m.fl = dx < 0; fr = Math.floor(m.fr * 1.3) % (C === 5 ? 5 : 4); if (!D.boss && (far > 8 * T || d > (D.see + 4) * T)) { m.st = 'back'; m.seen = 0; } const want = D.ai === 'spit' ? 3.2 * T : 0; const k = d > want + 10 ? 1 : d < want - 30 ? -.7 : 0;
+      if (d > D.r + 30) { if (this.los(m.x, m.y, p.x, p.y)) { vx += dx / d * sp * k; vy += dy / d * sp * k; } else { m.pt = (m.pt || 0) - dt; if (m.pt <= 0 || !m.path) { m.pt = .6; m.path = this.route(m.x, m.y, p.x, p.y); } const q = m.path && m.path[0]; if (q) { const a = q.x - m.x, b = q.y - m.y, e = Math.hypot(a, b) || 1; if (e < 10) m.path.shift(); vx += a / e * sp; vy += b / e * sp; } } }
+      if (m.cd <= 0) this.plan(m, d, dx, dy);
+    } else if (m.st === 'back') { const a = m.hx - m.x, b = m.hy - m.y, e = Math.hypot(a, b) || 1; vx += a / e * sp; vy += b / e * sp; m.fl = a < 0; fr = Math.floor(m.fr) % 4; if (e < 20) { m.st = 'idle'; m.hp = D.hp; } else if (d < 2.4 * T) m.st = 'chase'; }
+    else if (m.st === 'wind') { fr = C; const f = 1 - m.t / m.wt, q = m.q; m.fl = Math.cos(q.a) < 0; if (q.k === 'line') { W.fillStyle(0xe5533f, .22); this.strip(W, m.x, m.y, q.a, q.len, q.w, 1); W.fillStyle(0xe5533f, .38); this.strip(W, m.x, m.y, q.a, q.len, q.w, f); } else if (q.k === 'circle') { W.fillStyle(0xe5533f, .22).fillEllipse(q.x, q.y, q.r * 2, q.r * 1.4).fillStyle(0xe5533f, .38).fillEllipse(q.x, q.y, q.r * 2 * f, q.r * 1.4 * f); } if (m.t <= 0) this.act(m); }
+    else if (m.st === 'rush') { const q = m.q; vx = Math.cos(q.a) * q.v; vy = Math.sin(q.a) * q.v; fr = C + 1 + Math.floor(m.fr * 2) % 2; if (d < D.r + 24) this.hurt(D.dmg, m.x, m.y); if (Math.random() < .4) this.part('fx_puff', m.x, m.y - 4, 0, -14, .3, .16, 0xcdb892); if (m.t <= 0 || this.bad(m.x + vx * .05, m.y + vy * .05)) { if (--m.n > 0) { m.st = 'chase'; m.cd = .22; } else { m.st = 'rest'; m.t = D.boss ? 1.3 : .8; } } }
+    else if (m.st === 'rest') { fr = 0; if (m.t <= 0) { m.st = 'chase'; m.cd = D.boss ? .5 : rnd(.7, 1.4); m.sw = 0; } }
+    // 魔物互相推開
+    this.mobs.forEach(o => { if (o === m || o.st === 'die') return; const a = m.x - o.x, b = m.y - o.y, e = Math.hypot(a, b) || 1, r = (D.r + o.D.r) * .8; if (e < r) { vx += a / e * 70; vy += b / e * 70; } }); if (m.st !== 'rush' && m.st !== 'wind' && d < D.r + 10 && p.inv <= 0 && m.st === 'chase' && m.cd < .1) this.hurt(D.dmg * .7, m.x, m.y);
+    this.shift(m, vx * dt, vy * dt); s.setFrame(fr).setFlipX(m.fl).setPosition(m.x, m.y + 4).setDepth(m.y); m.sh.setPosition(m.x, m.y); if (m.flash > 0) s.setTintFill(0xffffff); else if (m.slow > 0) s.setTint(0xa8d4ff); else s.clearTint();
+    if (m.hp < D.hp && !D.boss) this.bar(this.bars, m.x, m.y - D.r * 2.1, 52, m.hp / D.hp, 0xe5533f);
   }
-  bossStart() {
-    if (this.gateDone) return; const b = this.mobs.find(m => m.k === 'boss_toast'); if (!b) return; this.gate = [7.35, 8.65].map(x => { const o = this.put('o_thorn', x * T, 13.7 * T); this.tweens.add({ targets: o, scale: { from: 0, to: o.base }, duration: 300, ease: 'Back.out' }); return o; });
-    b.st = 'idle'; b.t = 1.2; UI.boss(1); UI.toast('焦黑吐司王 出現了！', 1); SFX.boom(); this.cameras.main.shake(300, .008);
+  strip(g, x, y, a, len, w, f) { const c = Math.cos(a), s = Math.sin(a), l = len * f, nx = -s * w, ny = c * w; g.fillPoints([{ x: x + nx, y: y + ny }, { x: x + c * l + nx, y: y + s * l + ny }, { x: x + c * l - nx, y: y + s * l - ny }, { x: x - nx, y: y - ny }], true); }
+  shift(m, dx, dy) { if (!this.bad(m.x + dx, m.y)) m.x += dx; if (!this.bad(m.x, m.y + dy)) m.y += dy; }
+  bar(g, x, y, w, f, c) { g.fillStyle(0x3a2417, 1).fillRoundedRect(x - w / 2 - 2, y - 5, w + 4, 10, 5); if (f > .02) g.fillStyle(c, 1).fillRoundedRect(x - w / 2, y - 3, Math.max(4, w * clamp(f, 0, 1)), 6, 3); }
+  /* 決定下一招：先預告範圍，再出手 */
+  plan(m, d, dx, dy) {
+    const D = m.D, a = Math.atan2(dy, dx), w = (k, t, q) => { m.st = 'wind'; m.t = m.wt = t; m.q = { k, a, ...q }; }, A = D.ai; if (!m.n) m.n = 1; const low = m.hp < D.hp * .5;
+    if (A === 'hop' && d < 1.9 * T) w('line', .55, { len: 1.5 * T, w: 24, v: 330, dur: .28 }); else if (A === 'pounce' && d < 3 * T) w('line', .5, { len: 2.9 * T, w: 26, v: 560, dur: .33 }); else if (A === 'charge' && d < 4.4 * T) w('line', .75, { len: 4.4 * T, w: 34, v: 520, dur: .54 });
+    else if (A === 'spit' && d < 5.2 * T) { if (d < 1.6 * T) w('line', .5, { len: 1.6 * T, w: 26, v: 350, dur: .28 }); else w('spit', .5, {}); }
+    else if (A === 'king') { m.sw = (m.sw || 0) + 1; m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .4, { len: 6 * T, w: 48, v: 640, dur: .6 }); else if (m.turn % 3 === 0) w('circle', .95, { x: m.x, y: m.y, r: 2.5 * T, stomp: 1 }); else { m.n = low ? 3 : 2; w('line', .8, { len: 6 * T, w: 48, v: 600, dur: .62 }); } }
+    else if (A === 'shade') { m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .3, { len: 4.6 * T, w: 38, v: 760, dur: .38 }); else if (m.turn % 4 === 0) w('circle', .8, { x: this.p.x, y: this.p.y, r: 1.7 * T, warp: 1 }); else if (m.turn % 4 === 2) w('ring', .7, {}); else { m.n = low ? 4 : 3; w('line', .55, { len: 4.6 * T, w: 38, v: 720, dur: .4 }); } } else m.cd = .25;
   }
-  bossAI(m, dt, dx, dy, d) {
-    if (!this.gate) { m.sq = .05; return; } const rage = m.hp < MOBS.boss_toast.hp * .5;
-    if (m.st === 'idle') { const l = d || 1; this.move(m, dx / l * 62 * dt, dy / l * 62 * dt); m.face = 1; m.z = Math.abs(Math.sin(this.time.now / 170)) * 7; if (m.t <= 0) { const seq = rage ? ['jump', 'ring', 'jump', 'call'] : ['jump', 'ring', 'jump']; m.st = 'pre'; m.nx = seq[m.n++ % seq.length]; m.t = m.nx === 'jump' ? .6 : .7; } }
-    else if (m.st === 'pre') { m.sq = .16; m.z = 0; if (m.nx !== 'jump') m.wob = 1; if (m.t <= 0) { if (m.nx === 'jump') { m.st = 'air'; m.t = m.d = .85; m.sx = m.x; m.sy = m.y; const l = Math.max(1, Math.hypot(this.p.x - 8 * T, (this.p.y - 7.6 * T) * 1.35) / (4.4 * T)); m.tx = 8 * T + (this.p.x - 8 * T) / l; m.ty = 7.6 * T + (this.p.y - 7.6 * T) / l; m.tg = this.add.ellipse(m.tx, m.ty, 190, 110, 0xe0392f, .32).setDepth(-400); SFX.roll(); } else if (m.nx === 'ring') { const n = rage ? 14 : 10, o = Math.random(); for (let i = 0; i < n; i++) this.shot('fx_crumb', m.x, m.y - 30, o + i / n * Math.PI * 2, 200, 12); SFX.pop(); m.st = 'idle'; m.t = rage ? 1 : 1.5; } else { [-1, 1].forEach(s => { if (this.mobs.length < 14) { const q = this.addMob('mob_slime', clamp(m.x / T + s * 2, 4, 12), clamp(m.y / T + 1, 5, 11)); q.aggro = 1; this.puff(q.x, q.y, 6); } }); m.st = 'idle'; m.t = 1.6; } } }
-    else if (m.st === 'air') { const t = 1 - Math.max(0, m.t) / m.d; m.x = m.sx + (m.tx - m.sx) * t; m.y = m.sy + (m.ty - m.sy) * t; m.z = Math.sin(t * Math.PI) * 170; if (m.t <= 0) { m.z = 0; m.tg.destroy(); m.st = 'land'; m.t = rage ? .7 : 1.1; SFX.boom(); this.cameras.main.shake(220, .012); this.puff(m.x, m.y, 14); if (Math.hypot(this.p.x - m.x, (this.p.y - m.y) * 1.7) < 104) this.hurt(MOBS.boss_toast.dmg, m.x, m.y); } }
-    else if (m.st === 'land') { m.sq = .14; if (m.t <= 0) { m.st = 'idle'; m.t = rage ? .7 : 1.2; } }
+  act(m) {
+    const q = m.q, D = m.D, p = this.p; if (q.k === 'line') { m.st = 'rush'; m.t = q.dur; SFX.roll(); return; } m.st = 'rest'; m.t = D.boss ? 1.1 : .9; m.n = 0;
+    if (q.k === 'spit') { SFX.magic(); this.shoot(D.shot, m.x, m.y - 24, p.x, p.y - 34, D.dmg, { foe: 1, v: 250, life: 2.2 }); }
+    else if (q.k === 'circle') { if (q.warp) { this.part('fx_puff', m.x, m.y - 30, 0, 0, .4, .6, 0x6a4b9c); if (!this.bad(q.x, q.y)) { m.x = q.x; m.y = q.y; } } SFX.boom(); this.cameras.main.shake(220, .009); this.ring(q.x, q.y, q.r, 0xff8a5c); if (Math.hypot((p.x - q.x), (p.y - q.y) * 1.35) < q.r + 8) this.hurt(D.dmg * 1.2, q.x, q.y); if (q.stomp && m.hp < D.hp * .65 && this.mobs.length < 4) for (let i = 0; i < 2; i++) { const o = this.mkMob('slime', m.x + (i ? 130 : -130), m.y + 60); if (this.bad(o.x, o.y)) { o.x = m.x; o.y = m.y; } o.seen = 1; o.add = 1; this.mobs.push(o); } }
+    else if (q.k === 'ring') { SFX.magic(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; this.shoot('fx_ice', m.x, m.y - 30, m.x + Math.cos(a) * 99, m.y - 30 + Math.sin(a) * 99, D.dmg * .7, { foe: 1, v: 230, life: 2.4, tint: 0xc9a0ff }); } }
   }
-  shot(k, x, y, a, v, dmg) { const spr = this.add.image(x, y, k).setScale(DEFS[k].s).setDepth(60000); this.shots.push({ spr, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 3, dmg }); }
-  shotsUp(dt) { const p = this.p; this.shots = this.shots.filter(s => { s.t -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.spr.setPosition(s.x, s.y).setAngle(s.spr.angle + 200 * dt); const h = Math.hypot(s.x - p.x, s.y - (p.y - 26)) < 27; if (h && p.inv <= 0) { this.hurt(s.dmg, s.x - s.vx, s.y - s.vy); s.t = 0; } if (s.t <= 0 || (this.M.cell && this.M.cell(Math.floor(s.x / T), Math.floor((s.y + 20) / T)))) { this.puff(s.x, s.y, 2); s.spr.destroy(); return false; } return true; }); }
-
-  /* ---------- 掉落物與特效 ---------- */
-  drop(k, x, y, n = 1) { const key = k === 'coin' ? 'fx_coin' : k, a = rnd(0, 6.28), v = rnd(50, 130); this.picks.push({ k, n, x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7, z: 10, vz: rnd(190, 260), t: 0, spr: this.add.image(x, y, key).setScale(k === 'coin' ? .5 : DEFS[key].s) }); }
-  picksUp(dt) {
-    const p = this.p; this.picks = this.picks.filter(o => {
-      o.t += dt; if (o.z > 0 || o.vz > 0) { o.vz -= 780 * dt; o.z = Math.max(0, o.z + o.vz * dt); if (o.z === 0) { o.vz = o.vz < -130 ? -o.vz * .35 : 0; } if (!this.hitSolid(o.x + o.vx * dt, o.y + o.vy * dt, 6)) { o.x += o.vx * dt; o.y += o.vy * dt; } }
-      const dx = p.x - o.x, dy = p.y - 10 - o.y, d = Math.hypot(dx, dy); if (o.t > .45 && (d < 105 || o.far)) { const v = 260 + o.t * 260; o.far = 1; o.x += dx / d * Math.min(d, v * dt); o.y += dy / d * Math.min(d, v * dt); }
-      if (o.t > .4 && d < 24) { give(o.k, o.n); if (o.k === 'coin') SFX.coin(); else SFX.pick(); UI.got(o.k, o.n); o.spr.destroy(); return false; }
-      o.spr.setPosition(o.x, o.y - o.z - 10 - Math.sin(this.time.now / 240 + o.x) * 2).setDepth(o.y); return true;
+  /* ---------- 收服與夥伴 ---------- */
+  snack() {
+    const p = this.p, m = (this.cmd && this.cmd.k === 'mob' && this.cmd.m.st !== 'die' && this.cmd.m) || this.near(p.x, p.y, 4 * T); if (!m) return UI.toast('靠近魔物再丟零食'); if (m.D.boss) return UI.toast('頭目對零食沒興趣'); if (S.pets.length >= 8) return UI.toast('魔物小屋住滿了'); if (!has('it_snack')) return;
+    take('it_snack'); this.cmd = null; p.path = null; this.turn(m.x, m.y); this.pose(.3); const s = this.add.image(p.x, p.y - 60, 'it_snack').setScale(.3).setDepth(70001); SFX.swing();
+    this.tweens.add({ targets: s, x: m.x, y: m.y - 20, duration: 320, onComplete: () => { s.destroy(); if (m.st === 'die') return; exp('tame', 3); const r = clamp(m.D.tame * (1 + (1 - m.hp / m.D.hp) * 1.7) * (1 + (lv('tame') - 1) * .07), 0, .97); if (Math.random() < r) { const n = m.D.name + (S.pets.filter(q => q.k === m.k).length + 1); S.pets.push({ k: m.k, n, f: 1, job: 'farm' }); if (S.go < 0) { S.go = S.pets.length - 1; S.pets[S.go].job = 'go'; } for (let i = 0; i < 6; i++) this.part('fx_heart', m.x + rnd(-30, 30), m.y - rnd(20, 60), 0, -70, .9, .5); m.spr.destroy(); m.sh.destroy(); this.mobs.splice(this.mobs.indexOf(m), 1); SFX.love(); UI.toast(`${n}成為夥伴了！${S.go === S.pets.length - 1 ? '現在會跟著你戰鬥' : '回農場可以安排工作'}`, 1); if (S.go === S.pets.length - 1) this.pets.push(this.mkPet(S.pets[S.go], m.x, m.y, 1)); count('tame'); save(); } else { this.num(m.x, m.y - 80, '沒成功', '#ffd6a8'); SFX.no(); m.seen = 1; } } });
+  }
+  petsUp(dt) {
+    const p = this.p; this.pets.forEach(o => {
+      let vx = 0, vy = 0; o.t -= dt; o.cd -= dt; const D = o.D;
+      if (o.go) {
+        const m = this.M.dungeon && ((this.cmd && this.cmd.k === 'mob' && this.cmd.m.st !== 'die' && this.cmd.m) || this.mobs.find(q => q.st !== 'die' && q.st !== 'idle' && Math.hypot(q.x - o.x, q.y - o.y) < 4 * T)); let tx = p.x + (p.flip ? -58 : 58), ty = p.y + 10, stop = 14; if (m) { tx = m.x + (o.x < m.x ? -1 : 1) * (m.D.r + 20); ty = m.y; stop = 10; }
+        const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy); if (Math.hypot(p.x - o.x, p.y - o.y) > 8 * T) { o.x = p.x; o.y = p.y; } if (d > stop) { const v = Math.min(d * 5, 235); vx = dx / d * v; vy = dy / d * v; } else if (m && o.cd <= 0) { o.cd = 1.3; o.a = .3; o.fl = m.x < o.x; this.hurtMob(m, 3 + D.dmg * .45 + o.p.f, m.x < o.x ? -1 : 1, 0, 90); }
+      } else { if (o.t <= 0) { o.t = rnd(1.5, 4); o.w = Math.random() < .5 ? rnd(0, 6.3) : null; if (Math.hypot(o.x - o.hx, o.y - o.hy) > 70) o.w = Math.atan2(o.hy - o.y, o.hx - o.x); } if (o.w != null) { vx = Math.cos(o.w) * 26; vy = Math.sin(o.w) * 26; } }
+      o.x += vx * dt; o.y += vy * dt; if (Math.abs(vx) > 6) o.fl = vx < 0; const mv = Math.hypot(vx, vy) > 8; o.fr += dt * (mv ? 8 : 3); if (o.a > 0) o.a -= dt; o.spr.setPosition(o.x, o.y + 4).setDepth(o.y).setFlipX(!!o.fl).setFrame(o.a > 0 ? D.cols + 1 : Math.floor(o.fr) % (mv || D.cols === 5 ? 4 : 1)); o.sh.setPosition(o.x, o.y); if (o.tag) o.tag.setPosition(o.x, o.y + 14);
     });
   }
-  part(k, x, y, vx, vy, t, s, tint) { if (this.fx.length > 140) return; const spr = this.add.image(x, y, k).setScale(s).setDepth(65000); if (tint != null) spr.setTint(tint); this.fx.push({ spr, vx, vy, t, d: t, s }); }
-  puff(x, y, n, tint) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(30, 120); this.part('fx_puff', x + rnd(-8, 8), y + rnd(-8, 8), Math.cos(a) * v, Math.sin(a) * v - 30, rnd(.25, .5), rnd(.2, .55), tint); } }
-  leaves(x, y) { for (let i = 0; i < 8; i++) this.part('fx_leaf', x, y - 20, rnd(-110, 110), rnd(-170, -40), .6, .7); }
-  heal() { for (let i = 0; i < 6; i++) this.part('fx_heart', this.p.x + rnd(-26, 26), this.p.y - rnd(20, 70), 0, -60, rnd(.5, .9), rnd(.25, .4)); }
-  fxUp(dt) { this.fx = this.fx.filter(f => { f.t -= dt; if (f.t <= 0) { f.spr.destroy(); return false; } f.spr.x += f.vx * dt; f.spr.y += f.vy * dt; f.vx *= .95; f.vy *= .95; f.spr.setAlpha(Math.min(1, f.t / f.d * 1.6)).setScale(f.s * (.6 + .4 * f.t / f.d)); return true; }); }
-  num(x, y, t, col) { const o = this.add.text(x, y, t, { fontFamily: FONT, fontSize: '30px', color: col, stroke: '#5a3318', strokeThickness: 7 }).setOrigin(.5).setDepth(85000).setResolution(2); this.tweens.add({ targets: o, y: y - 42, alpha: { from: 1, to: 0 }, ease: 'Cubic.out', duration: 750, onComplete: () => o.destroy() }); }
-
-  /* ---------- 每幀繪製主角、血條、餐廳泡泡 ---------- */
-  draw(dt) {
-    const p = this.p, s = p.spr, ph = Math.floor(p.walk) % 4, step = p.walk > 0 && ph % 2; const k = 'hero_' + p.dir + (step ? '_walk' : ''); if (s.texture.key !== k) s.setTexture(k);
-    const fl = p.dir === 'side' ? p.left : ph === 3 ? -1 : 1, hop = p.walk > 0 ? Math.abs(Math.sin(p.walk * Math.PI / 2)) * 4 : 0, br = p.walk > 0 ? 0 : Math.sin(this.time.now / 330) * .012; p.nudge = Math.max(0, (p.nudge || 0) - dt);
-    s.setPosition(p.x + p.fx * p.nudge * 60, p.y - hop + p.fy * p.nudge * 40).setDepth(p.y).setScale(s.base * fl * (1 - br), s.base * (1 + br) * (p.dodge > 0 ? .82 : p.nudge ? .93 : 1)).setAngle(p.dodge > 0 ? p.left * 18 : 0).setAlpha(p.inv > 0 && p.dodge <= 0 && Math.floor(p.inv * 14) % 2 ? .45 : 1);
-    const g = this.bars;
-    if (p.ch > .2) { const r = clamp((p.ch - .2) / .35, 0, 1); g.lineStyle(6, 0x5a3318, .5).beginPath().arc(p.x, p.y - 30, 44, 0, 6.29).strokePath(); g.lineStyle(6, r >= 1 ? 0xffe27a : 0xffffff, 1).beginPath().arc(p.x, p.y - 30, 44, -1.57, -1.57 + 6.28 * r).strokePath(); }
-    this.mobs.forEach(m => { const h = MOBS[m.k].hp; if (m.k !== 'boss_toast' && m.hp < h) this.bar(g, m.x, m.y + 8, 46, m.hp / h, 0xef5a4c); });
-    this.nodes.forEach(n => { n.sh = Math.max(0, (n.sh || 0) - dt); n.spr.setX(n.x + (n.sh ? Math.sin(n.sh * 90) * 4 : 0)); });
-    for (const id in this.plots) { const o = this.plots[id]; if (o.crop && o.ripe) o.crop.y = o.crop.y0 - Math.abs(Math.sin(this.time.now / 380 + o.crop.x)) * 4; else if (o.crop) o.crop.y = o.crop.y0; }
-    this.M.acts.forEach(a => { const d = Math.hypot(a.x * T - p.x, a.y * T - p.y) / T; a.tag.setAlpha(clamp(4.4 - d, 0, 1)); });
-    this.handDraw();
+  npcUp(dt) { const p = this.p; this.npcs.forEach(o => { o.t += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (!o.one) { let f = 0, fl = false; if (d < 1.8 * T) { const dx = p.x - o.x, dy = p.y - o.y; if (Math.abs(dx) > Math.abs(dy)) { f = 8; fl = dx > 0; } else f = dy > 0 ? 0 : 4; } o.spr.setFrame(f).setFlipX(fl); } const mk = NPC.mark(o.v); if (o.mk.text !== mk) o.mk.setText(mk); o.mk.y = o.y - 122 + Math.sin(o.t * 4) * 4; }); }
+  /* ---------- 地圖探索 ---------- */
+  see() { const W = Math.ceil(this.M.w / 2), H = Math.ceil(this.M.h / 2), x = this.p.x / T / 2, y = this.p.y / T / 2; let c = 0; for (let j = Math.floor(y - 2.6); j <= y + 2.6; j++) for (let i = Math.floor(x - 2.6); i <= x + 2.6; i++) if (i >= 0 && j >= 0 && i < W && j < H && this.fog[j * W + i] === '0') { this.fog[j * W + i] = '1'; c = 1; } if (c) S.fog[this.mapId] = this.fog.join(''); }
+  /* ---------- 效果 ---------- */
+  part(k, x, y, vx, vy, t, s, c) { const o = this.add.image(x, y, k).setDepth(70000).setScale(s); if (c) o.setTint(c); this.fx.push({ o, vx, vy, t, m: t }); }
+  fxUp(dt) { this.fx = this.fx.filter(f => { f.t -= dt; if (f.t <= 0) { f.o.destroy(); return false; } f.o.x += f.vx * dt; f.o.y += f.vy * dt; f.o.setAlpha(f.t / f.m); return true; }); }
+  num(x, y, t, c) { const o = this.add.text(x, y, t, { fontFamily: FONT, fontStyle: 'bold', fontSize: '28px', color: c, stroke: '#3a2417', strokeThickness: 7 }).setOrigin(.5).setDepth(90003).setResolution(2); this.tweens.add({ targets: o, y: y - 42, alpha: { from: 1, to: 0 }, duration: 800, ease: 'Cubic.out', onComplete: () => o.destroy() }); }
+  pop(k, x, y) { const d = DEFS[k], o = this.add.image(x, y, k).setDepth(70002).setScale(d.s / d.res); this.tweens.add({ targets: o, y: y - 60, alpha: { from: 1, to: 0 }, duration: 700, onComplete: () => o.destroy() }); }
+  marks(dt) {
+    const g = this.mark, q = this.pg; if (q) { q.t -= dt; if (q.t <= 0) this.pg = null; else { const f = 1 - q.t / .4; g.lineStyle(4, q.c, 1 - f).strokeEllipse(q.x, q.y, q.r * 2 * (1.5 - f * .5), q.r * 1.3 * (1.5 - f * .5)); } }
+    if (this.mapId === 'farm') { (this.queue || []).concat(this.cmd && this.cmd.k === 'cell' ? [this.cmd] : []).forEach(c => g.lineStyle(3, 0xffffff, .8).strokeRoundedRect(c.x - 29, c.y - 29, 58, 58, 8)); const p = this.p; if (p.y > (FIELD.y - 3) * T) { g.lineStyle(2, 0x7a5230, .22); for (let j = 0; j < FIELD.h; j++) for (let i = 0; i < FIELD.w; i++) if (!S.plots[(FIELD.x + i) + ',' + (FIELD.y + j)]) g.strokeRoundedRect((FIELD.x + i) * T + 5, (FIELD.y + j) * T + 5, T - 10, T - 10, 8); } }
+    const P = this.p.path; if (P && P.length && !this.follow) { const e = P[P.length - 1]; g.fillStyle(0xffffff, .5).fillEllipse(e.x, e.y, 14, 9); }
   }
-  bar(g, x, y, w, v, col) { g.fillStyle(0x5a3318, 1).fillRoundedRect(x - w / 2 - 3, y - 3, w + 6, 12, 6); g.fillStyle(0xfff6e0, 1).fillRoundedRect(x - w / 2, y, w, 6, 3); if (v > .02) g.fillStyle(col, 1).fillRoundedRect(x - w / 2, y, Math.max(4, w * clamp(v, 0, 1)), 6, 3); }
-  handDraw() { this.hs = this.hs || []; while (this.hs.length > this.hold.length) this.hs.pop().destroy(); this.hold.forEach((k, i) => { let o = this.hs[i]; if (!o || !o.scene) o = this.hs[i] = this.add.image(0, 0, k); o.setTexture(k).setScale(.5).setPosition(this.p.x + (i - (this.hold.length - 1) / 2) * 44, this.p.y - 112).setDepth(this.p.y + 200); }); }
-
-  /* ---------- 換地圖 ---------- */
-  go(map) { if (this.busy) return; this.busy = true; const from = this.mapId; save(); this.hs = []; this.cameras.main.fadeOut(220, 40, 26, 14); this.cameras.main.once('camerafadeoutcomplete', () => { this.wins = null; this.scene.restart({ map, from }); }); }
-
+  weather(dt) {
+    const v = this.cameras.main.worldView, g = this.wfx, m = S.min, k = this.M.indoor ? 0 : m < 17.5 * 60 ? 0 : clamp((m - 17.5 * 60) / 130, 0, 1), wx = this.M.indoor ? 'sun' : S.wx, a = Math.max(k * .5, this.M.dark || 0) + (wx === 'sun' ? 0 : wx === 'rain' ? .14 : .24); this.dark.setPosition(v.x - 20, v.y - 20).setSize(v.width + 40, v.height + 40).setFillStyle(k > .1 ? 0x141a4a : 0x26324a, Math.min(.58, a)); this.glows.forEach(o => o.setAlpha(k * .8)); g.clear(); if (wx === 'sun') return;
+    this.rt = (this.rt || 0) + dt; const n = wx === 'rain' ? 60 : 110, sl = wx === 'rain' ? 9 : 34, R = rng(7); g.lineStyle(2, 0xcfe4ff, wx === 'rain' ? .38 : .46); for (let i = 0; i < n; i++) { const s = .8 + R() * .5, y = (R() + this.rt * 1.5 * s) % 1, x = (R() + 1 - (sl / 100) * this.rt * s * 1.4 % 1) % 1; const X = v.x + x * v.width, Y = v.y + y * v.height; g.lineBetween(X, Y, X - sl * .7, Y + 30); }
+  }
+  /* ---------- 鏡頭與換圖 ---------- */
+  resize() { const c = this.cameras.main, w = c.width / GAME.dpr, h = c.height / GAME.dpr, tile = clamp(Math.min(w / 8.2, h / 11), 42, 78), M = this.M; let z = tile / T; if (M.indoor) z = Math.max(.5, Math.min(w / (M.w * T), (h - 150) / (M.h * T), 1.25)); c.setZoom(z * GAME.dpr); }
+  cam(now) { const c = this.cameras.main, M = this.M, W = c.width / c.zoom, H = c.height / c.zoom, off = 24, tx = W >= M.w * T ? M.w * T / 2 : clamp(this.p.x, W / 2, M.w * T - W / 2), ty = H >= M.h * T ? M.h * T / 2 + (M.indoor ? 10 : 0) : clamp(this.p.y - 20, H / 2 - 40, M.h * T - H / 2 + 90 / c.zoom * GAME.dpr); if (now || !this.cx) { this.cx = tx; this.cy = ty; } else { this.cx += (tx - this.cx) * .14; this.cy += (ty - this.cy) * .14; } c.centerOn(this.cx, this.cy); }
+  go(to) { if (this.leaving) return; this.leaving = true; this.follow = false; this.cmd = null; this.fishEnd(); this.eve = 0; const from = this.mapId; UI.boss(0); save(); SFX.roll(); this.cameras.main.fadeOut(200, 20, 18, 30); this.time.delayedCall(220, () => { this.hs = null; this.cx = 0; this.scene.restart({ map: to, from }); }); }
   /* ---------- 餐廳營業 ---------- */
-  startService() { this.sv = { t: 90, next: .8, guests: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null) }; S.opened = S.day; SFX.bell(); UI.toast('開店囉！到櫃台拿料理，送到客人桌上', 1); UI.hot(); UI.svBar(); }
+  startService() { this.sv = { t: 90, next: .6, guests: [], money: 0, tip: 0, ok: 0, miss: 0, sold: {}, seat: this.M.tables.map(() => null) }; S.opened = S.day; SFX.bell(); UI.toast('開店囉！點櫃台拿料理，再點客人送上', 1); UI.hot(); UI.svBar(); }
   left(k) { return has(k) + this.hold.filter(h => h === k).length - this.sv.guests.filter(g => g.want === k && (g.st === 'walk' || g.st === 'wait')).length; }
-  nearCounter() { const p = this.p; return p.y < 5.7 * T && p.x < 5.6 * T; }
-  pickDish(k) { if (!this.sv) return; if (!this.nearCounter()) return UI.toast('要站在櫃台前才能拿料理'); if (this.hold.length >= 2) { SFX.no(); return UI.toast('兩隻手都滿了，先送出去吧'); } if (!has(k)) return; take(k); this.hold.push(k); SFX.pick(); UI.hot(); }
-  svAct() {
-    const p = this.p; this.mark.clear();
-    let b = null, bd = 1.75; this.sv.guests.forEach(g => { if (g.st !== 'wait') return; const d = Math.hypot(g.tb.x * T - p.x, (g.tb.y - .25) * T - p.y) / T; if (d < bd) { bd = d; b = g; } });
-    if (b) { const i = this.hold.indexOf(b.want); if (i >= 0) return { label: '送上' + ITEMS[b.want].name, k: 'act', fn: () => this.serve(b, i) }; return { label: '要' + ITEMS[b.want].name, k: 'no', fn: () => { SFX.no(); UI.toast('客人點的是' + ITEMS[b.want].name); } }; }
-    if (this.nearCounter()) { const w = this.sv.guests.filter(g => g.st === 'wait').map(g => g.want); this.hold.forEach(h => { const i = w.indexOf(h); if (i >= 0) w.splice(i, 1); }); const n = w.find(k => has(k)); if (n && this.hold.length < 2) return { label: '拿' + ITEMS[n].name, k: 'act', fn: () => this.pickDish(n) }; if (this.hold.length) return { label: '放回料理', k: 'act', fn: () => { this.hold.forEach(k => give(k)); this.hold = []; SFX.pick(); UI.hot(); } }; }
-    return { label: '招呼客人', k: 'no', fn: () => {} };
-  }
-  serve(g, i) {
-    const sv = this.sv, it = ITEMS[g.want], f = g.pt / g.pm, tip = Math.round(it.price * .5 * f); this.hold.splice(i, 1); g.st = 'eat'; g.t = 3.2; sv.money += it.price; sv.tip += tip; sv.ok++; sv.sold[g.want] = (sv.sold[g.want] || 0) + 1; S.coin += it.price + tip;
-    g.food = this.add.image(g.tb.x * T, (g.tb.y - 1.02) * T, g.want).setScale(.5).setDepth(g.tb.y * T + 5); SFX.coin(); this.num(g.tb.x * T, (g.tb.y - 2) * T, '+' + (it.price + tip), '#ffe27a'); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .42); count('serve'); UI.hud(); UI.hot(); UI.svBar();
+  dishes() { return Object.keys(ITEMS).filter(isDish); }
+  /* 點櫃台：自動拿最急的客人要的料理，最多兩份 */
+  pickup() { const w = this.sv.guests.filter(g => g.st === 'wait').sort((a, b) => a.pt - b.pt).map(g => g.want); this.hold.forEach(h => { const i = w.indexOf(h); if (i >= 0) w.splice(i, 1); }); let n = 0; for (const k of w) if (this.hold.length < 2 && has(k)) { take(k); this.hold.push(k); n++; } if (n) { SFX.pick(); return; } if (this.hold.length && !w.length) { this.hold.forEach(k => give(k)); this.hold = []; UI.toast('料理放回櫃台了'); } else UI.toast(this.hold.length ? '兩手都滿了，先送出去吧' : '等客人坐下點餐，再來拿料理'); }
+  pickDish(k) { const p = this.p; if (Math.hypot(p.x - 2.45 * T, p.y - 4.6 * T) > 2.6 * T) return UI.toast('先走到櫃台旁邊'); if (this.hold.length >= 2) return UI.toast('兩手都滿了，先送出去吧'); if (!has(k)) return; take(k); this.hold.push(k); SFX.pick(); }
+  serve(g) {
+    if (g.st !== 'wait') return; const i = this.hold.indexOf(g.want); if (i < 0) { SFX.no(); return UI.toast(`客人點的是${ITEMS[g.want].name}，先去櫃台拿`); } const sv = this.sv, it = ITEMS[g.want], f = g.pt / g.pm, tip = Math.round(it.price * .5 * f); this.hold.splice(i, 1); g.st = 'eat'; g.t = 3.2; sv.money += it.price; sv.tip += tip; sv.ok++; sv.sold[g.want] = (sv.sold[g.want] || 0) + 1; S.coin += it.price + tip; if (VIL[g.v] && S.met[g.v]) love(g.v, 5);
+    g.food = this.add.image(g.tb.x * T, (g.tb.y - 1.02) * T, g.want).setScale(DEFS[g.want].s / DEFS[g.want].res * 1.1).setDepth(g.tb.y * T + 5); SFX.coin(); this.num(g.tb.x * T, (g.tb.y - 2) * T, '+' + (it.price + tip), '#ffe27a'); for (let j = 0; j < 4; j++) this.part('fx_heart', g.x + rnd(-24, 24), g.y - rnd(50, 90), 0, -70, .9, .5); exp('social', 1); count('serve'); UI.hud(); UI.hot(); UI.svBar();
   }
   service(dt) {
-    const sv = this.sv; sv.t -= dt; sv.next -= dt; const g = this.bars;
-    const stock = Object.keys(ITEMS).filter(k => ITEMS[k].dish && this.left(k) > 0), seat = sv.seat.findIndex(s => !s);
-    if (sv.next <= 0 && sv.t > 8 && seat >= 0 && stock.length) { const tb = this.M.tables[seat], k = 'guest_' + rint(1, 4), o = { k, tb, seat, x: 7.2 * T, y: 3.5 * T, st: 'walk', want: Phaser.Utils.Array.GetRandom(stock), pm: 26, pt: 26, w: 0 }; o.spr = this.put(k, o.x, o.y); o.path = [[4.7, 4.9], [4.7, tb.sy], [tb.sx, tb.sy]]; if (tb.x > 5 && tb.y < 8) o.path = [[tb.sx, tb.sy]]; sv.seat[seat] = o; sv.guests.push(o); sv.next = rnd(3.6, 6); SFX.bell(); }
+    const sv = this.sv, g = this.bars; sv.t -= dt; sv.next -= dt; const stock = this.dishes().filter(k => this.left(k) > 0), seat = sv.seat.findIndex(s => !s);
+    if (sv.next <= 0 && sv.t > 8 && seat >= 0 && stock.length) { const who = ['leon', 'liv', 'vera', 'ceres', 'dune', 'popo'].filter(v => !sv.guests.some(o => o.v === v) && v !== sv.lastV), v = pickOne(who), tb = this.M.tables[seat], one = v === 'popo', o = { v, one, tb, seat, x: 7.2 * T, y: 3.5 * T, st: 'walk', want: pickOne(stock), pm: 28, pt: 28, w: 0, f: 0, fl: false }; sv.lastV = v; o.spr = one ? this.add.image(o.x, o.y, 'n_popo').setScale(.42).setOrigin(.5, .985) : this.add.sprite(o.x, o.y, 'n_' + v, 0).setScale(HV.npc).setOrigin(.5, .955); o.path = tb.x > 5 && tb.y < 8 ? [[tb.sx, tb.sy]] : [[4.7, 4.9], [4.7, tb.sy], [tb.sx, tb.sy]]; sv.seat[seat] = o; sv.guests.push(o); sv.next = rnd(3.4, 5.6); SFX.bell(); }
     sv.guests = sv.guests.filter(o => {
-      if (o.st === 'walk' || o.st === 'go') {
-        const q = o.path[0], dx = q[0] * T - o.x, dy = q[1] * T - o.y, d = Math.hypot(dx, dy), v = 175 * dt; o.w += dt * 10; if (d <= v) { o.x = q[0] * T; o.y = q[1] * T; o.path.shift(); if (!o.path.length) { if (o.st === 'go') { o.spr.destroy(); return false; } o.st = 'wait'; o.w = 0; SFX.ok(); } } else { o.x += dx / d * v; o.y += dy / d * v; }
-      } else if (o.st === 'wait') {
-        o.pt -= dt; const by = o.y - 142, f = o.pt / o.pm; g.fillStyle(0x5a3318, 1).fillRoundedRect(o.x - 37, by - 37, 74, 74, 20); g.fillTriangle(o.x - 12, by + 32, o.x + 12, by + 32, o.x, by + 50); g.fillStyle(0xffffff, 1).fillRoundedRect(o.x - 33, by - 33, 66, 66, 17); g.fillTriangle(o.x - 8, by + 30, o.x + 8, by + 30, o.x, by + 43); this.bar(g, o.x, by + 20, 50, f, f > .5 ? 0x7cc85a : f > .25 ? 0xffb53c : 0xef5a4c);
-        if (!o.ic) o.ic = this.add.image(0, 0, o.want).setScale(.5).setDepth(80002); o.ic.setPosition(o.x + (f < .25 ? rnd(-2, 2) : 0), by - 8);
-        if (o.pt <= 0) { sv.miss++; SFX.no(); this.num(o.x, o.y - 120, '等太久了…', '#ffb0a0'); this.leave(o); UI.svBar(); }
-      } else if (o.st === 'eat') { if (o.ic) { o.ic.destroy(); o.ic = null; } o.t -= dt; o.w += dt * 6; if (o.t <= 0) this.leave(o); }
-      o.spr.setPosition(o.x, o.y - Math.abs(Math.sin(o.w)) * 6).setDepth(o.y); return true;
+      if (o.st === 'walk' || o.st === 'go') { const q = o.path[0], dx = q[0] * T - o.x, dy = q[1] * T - o.y, d = Math.hypot(dx, dy), v = 185 * dt; o.w += dt * 9; if (Math.abs(dx) > Math.abs(dy)) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } if (d <= v) { o.x = q[0] * T; o.y = q[1] * T; o.path.shift(); if (!o.path.length) { if (o.st === 'go') { o.spr.destroy(); return false; } o.st = 'wait'; o.f = 0; o.fl = false; o.w = 0; SFX.ok(); } } else { o.x += dx / d * v; o.y += dy / d * v; } }
+      else if (o.st === 'wait') { o.pt -= dt; const by = o.y - 152, f = o.pt / o.pm; g.fillStyle(0x4a2f1d, 1).fillRoundedRect(o.x - 37, by - 37, 74, 74, 14).fillTriangle(o.x - 12, by + 32, o.x + 12, by + 32, o.x, by + 50); g.fillStyle(0xfbf1d6, 1).fillRoundedRect(o.x - 33, by - 33, 66, 66, 11).fillTriangle(o.x - 8, by + 30, o.x + 8, by + 30, o.x, by + 43); this.bar(g, o.x, by + 21, 50, f, f > .5 ? 0x5fa84a : f > .25 ? 0xe8a23a : 0xd8503f); if (!o.ic) o.ic = this.add.image(0, 0, o.want).setScale(DEFS[o.want].s / DEFS[o.want].res * 1.05).setDepth(80002); o.ic.setPosition(o.x + (f < .25 ? rnd(-2, 2) : 0), by - 8); if (o.pt <= 0) { sv.miss++; SFX.no(); this.num(o.x, o.y - 120, '等太久了…', '#ffb0a0'); this.leave(o); UI.svBar(); } }
+      else if (o.st === 'eat') { if (o.ic) { o.ic.destroy(); o.ic = null; } o.t -= dt; o.w += dt * 6; if (o.t <= 0) this.leave(o); }
+      if (!o.one) o.spr.setFrame(o.f + (o.st === 'walk' || o.st === 'go' ? Math.floor(o.w) % 4 : 0)).setFlipX(o.fl); o.spr.setPosition(o.x, o.y + 4 - (o.st === 'eat' ? Math.abs(Math.sin(o.w)) * 4 : 0)).setDepth(o.y); return true;
     });
-    UI.svTime(sv.t); const more = Object.keys(ITEMS).some(k => ITEMS[k].dish && this.left(k) > 0);
-    if ((sv.t <= 0 || !more) && !sv.guests.length) this.endService();
+    UI.svTime(sv.t); if ((sv.t <= 0 || !this.dishes().some(k => this.left(k) > 0)) && !sv.guests.length) this.endService();
   }
   leave(o) { if (o.ic) { o.ic.destroy(); o.ic = null; } if (o.food) { o.food.destroy(); o.food = null; } this.sv.seat[o.seat] = null; o.st = 'go'; o.path = o.tb.x > 5 && o.tb.y < 8 ? [[7.2, 3.4]] : [[4.7, o.tb.sy], [4.7, 4.9], [7.2, 3.4]]; }
-  endService() { const sv = this.sv; this.hold.forEach(k => give(k)); this.hold = []; this.sv = null; S.min = Math.min(S.min + 150, 23 * 60); const tot = sv.money + sv.tip, rec = tot > (S.best || 0); if (rec) S.best = tot; save(); UI.svBar(); UI.hot(); UI.hud(); UI.serviceEnd(sv, rec && tot > 0); }
+  endService() { const sv = this.sv; this.hold.forEach(k => give(k)); this.hold = []; this.sv = null; S.min = Math.min(S.min + 150, 23 * 60); const tot = sv.money + sv.tip, rec = tot > (S.best || 0); if (rec) S.best = tot; exp('cook', 2); save(); UI.svBar(); UI.hot(); UI.hud(); UI.serviceEnd(sv, rec && tot > 0); }
 }
