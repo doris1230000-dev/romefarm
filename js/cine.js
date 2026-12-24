@@ -3,7 +3,7 @@
 "use strict";
 const STORY = (() => {
   const val = f => typeof f === 'function' ? f() : f, SEE = { '!': '！', '?': '？', '…': '…', '♥': '♥', '♪': '♪' }, GAP = 28, SPD = 190;
-  const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: S => S.pets[0] ? S.pets[0].n : '史萊姆' }, PIT = { leon: 210, dune: 170, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600 };
+  const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: '史萊姆', cow: S => S.sc.barton1 ? '花花' : '蜜露乳牛', sheep: '雲絮綿羊', hen: '晨曦咕咕雞' }, PIT = { leon: 210, dune: 170, barton: 150, dolly: 470, cow: 140, sheep: 330, hen: 620, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600 };
   const nameOf = k => VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'me' ? 'por_hero' : VIL[k] ? 'por_' + k : STAFF[k] ? 'face_w_' + k : 'mob_' + k;
   let C = null, el = null, typing = null;
 
@@ -20,7 +20,7 @@ const STORY = (() => {
   const place = (W, a) => { if (!W.M.room) return { x: a[0] * T, y: a[1] * T }; for (let r = 0; r < 6; r += .5) for (let k = 0; k < 12; k++) { const q = XY(a[0] + Math.cos(k / 12 * 6.283) * r, a[1] + Math.sin(k / 12 * 6.283) * r); if (!W.bad(q.x, q.y) && !Object.values(C.act).some(o => Math.hypot(o.x - q.x, o.y - q.y) < 60)) return q; } return XY(a[0], a[1]); };
   function actor(W, k, a) {
     const q = place(W, a), o = { k, x: q.x, y: q.y, f: 0, fl: false, w: 0, al: a[2] ? 0 : 1, to: null };
-    if (k === 'me') { o.spr = W.ps; o.sh = W.psh; } else { const key = (VIL[k] ? 'n_' : STAFF[k] ? 'w_' : 'm_') + k, mob = !VIL[k] && !STAFF[k]; o.mob = mob; o.one = PACK.sheets[key][2] === 1; o.sh = W.add.image(o.x, o.y, 'shade_').setScale(mob ? MOBS[k].r / 26 : .9); o.spr = o.one ? W.add.image(o.x, o.y, key).setScale(.44).setOrigin(.5, .985) : W.add.sprite(o.x, o.y, key, 0).setOrigin(.5, mob ? .96 : .955).setScale(mob ? MOBS[k].s * (k === 'snow' ? 1.15 : 1) : HV.npc); }
+    if (k === 'me') { o.spr = W.ps; o.sh = W.psh; } else { const key = (VIL[k] ? 'n_' : STAFF[k] ? 'w_' : 'm_') + k, mob = !VIL[k] && !STAFF[k]; o.mob = mob; o.one = PACK.sheets[key][2] === 1; o.sh = W.add.image(o.x, o.y, 'shade_').setScale(mob ? MOBS[k].r / 26 : .9); o.spr = o.one ? W.add.image(o.x, o.y, key).setScale(.44).setOrigin(.5, .985) : W.add.sprite(o.x, o.y, key, 0).setOrigin(.5, mob ? PACK.sheets[key][4] || .96 : .955).setScale(mob ? MOBS[k].s * (k === 'snow' ? 1.15 : 1) : HV.npc); }
     o.a = o.al; return o;
   }
   const look = (o, t) => { const dx = t.x - o.x, dy = t.y - o.y; if (o === t) return; if (o.mob || Math.abs(dx) > Math.abs(dy) * .6) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } };

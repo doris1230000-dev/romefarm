@@ -35,7 +35,7 @@ function exp(k, n) {
 /* 行動耗 RP；RP 不夠時改扣 HP（雙倍）。回傳是否成功執行 */
 let warned = 0;
 function spend(n, k) {
-  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
+  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : S.a === 'gear_rain' && S.wx !== 'sun' ? .8 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
   const lack = (n - S.rp) * 2; S.rp = 0; S.hp -= lack; UI.hud(); UI.flash(); if (S.hp <= 0) { S.hp = 0; WORLD.down('太勞累昏倒了'); return false; } return true;
 }
 const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07 + (k === 'forge' ? fest('forge', 0) : 0), .25, .99);           // 製作成功率
@@ -59,6 +59,36 @@ function checkQuest() {
   UI.quest();
 }
 
+/* ---------- 收成、果樹、魔物幫忙 ---------- */
+/* 收一格成熟的作物，回傳 [物品, 數量]。當季多 1 個 */
+function reap(id) { const p = S.plots[id], c = p.c, C = CROPS[c], q = C.yield + (inSea(c) ? 1 : 0) + (Math.random() < lv('farm') * .04 ? 1 : 0) + (Math.random() < Math.min(.35, S.pets.reduce((a, p) => a + (p.k === 'bee' && p.job !== 'go' ? p.f * .03 : 0), 0)) ? 1 : 0); if (C.regrow) { p.g = C.days - C.regrow; p.r = 1; } else S.plots[id] = { c: null, g: 0, w: p.w, was: c }; give('it_' + c, q); return ['it_' + c, q]; }
+const treeAt = id => { const [x, y] = id.split(',').map(Number); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (x - a) + ',' + (y - b); if (S.trees[k]) return k; } return null; };
+/* 從點到的格子推出 2×2 的位置；四格都空著才能種 */
+function treeFit(id) { const [x, y] = id.split(',').map(Number), F = FIELD, u = Math.min(x, F.x + F.w - 2), v = Math.min(y, F.y + F.h - 2); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (u + a) + ',' + (v + b); if (treeAt(k) || S.junk[k] || (S.plots[k] && S.plots[k].c)) return null; } return u + ',' + v; }
+/* 夥伴每天產的東西放在 p.bag。綿羊是 3 天剪一次毛 */
+const bagN = p => Object.values(p.bag || {}).reduce((a, n) => a + n, 0), shorn = p => p.k === 'sheep' && p.sh != null && S.day - p.sh < 3, rareP = p => p.f < 4 ? 0 : .15 + .04 * (p.f - 4);
+function petMake(p) {
+  const D = MOBS[p.k], b = p.bag = p.bag || {}, add = (k, n, m = 4) => { b[k] = Math.min(m, (b[k] || 0) + n); }; if (p.k === 'sheep') { if (!shorn(p) && !bagN(p)) { add('it_wool', 2 + (p.job === 'rest' ? 1 : 0) + (p.f >= 6 ? 1 : 0)); if (Math.random() < rareP(p) * 1.8) add(D.rare, 1); } return; }
+  add(D.out, 1 + (p.f >= 6 ? 1 : 0) + (p.job === 'rest' ? 1 : 0)); if (D.out2 && p.f >= 4) add(D.out2, 1); if (D.rare && Math.random() < rareP(p)) add([].concat(D.rare)[rint(0, [].concat(D.rare).length - 1)], 1, 3);
+}
+/* 收下牠的東西 */
+function petTake(p) { const b = p.bag || {}; for (const k in b) if (b[k]) { give(k, b[k]); UI.got(k, b[k]); } if (p.k === 'sheep' && bagN(p)) p.sh = S.day; p.bag = {}; }
+/* 帶在身邊的夥伴的本領 */
+const goPet = () => { const p = S.pets[S.go]; return p && p.job === 'go' ? MOBS[p.k].pet : ''; };
+const PETMAX = 12, HELP = [[3, '澆水'], [5, '收成'], [7, '播種'], [9, '翻土除草']], helpOf = p => HELP.filter(h => p.f >= h[0]).map(h => h[1]), helpN = p => 2 + p.f;
+function petFarm(p, R) {
+  let n = helpN(p); const did = [], each = (word, test, fn) => { let c = 0; for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) { const id = x + ',' + y; if (n > 0 && test(S.plots[id], id)) { fn(S.plots[id], id); n--; c++; } } if (c) { const o = did.findIndex(t => t.startsWith(word + ' ')); if (o < 0) did.push(`${word} ${c} 格`); else did[o] = `${word} ${parseInt(did[o].slice(word.length)) + c} 格`; } }, sd = q => 'seed_' + q.was;
+  if (p.f >= 5) { each('收成', q => q && q.c && !q.x && q.g >= CROPS[q.c].days, (q, id) => { const c = q.c; reap(id); if (R.ripe[c] && !--R.ripe[c]) delete R.ripe[c]; }); for (const id in S.trees) { const t = S.trees[id]; if (t.n > 0 && n > 0) { give('it_' + t.k, t.n); did.push(`摘了 ${t.n} 個${TREES[t.k].name}`); t.n = 0; n--; } } }
+  const wet = () => each('澆水', q => q && q.c && !q.x && !q.w && q.g < CROPS[q.c].days, q => { q.w = 1; if (q.s == null) q.s = S.min; });
+  wet();
+  if (p.f >= 9) each('除草翻土', (q, id) => !treeAt(id) && (S.junk[id] || (q && q.x)), (q, id) => { delete S.junk[id]; S.plots[id] = { c: null, g: 0, w: 0, was: q && q.c }; });
+  if (p.f >= 7) each('播種', q => q && !q.c && q.was && has(sd(q)), q => { take(sd(q)); Object.assign(q, { c: q.was, up: 0, g: 0, r: 0, d: 0, x: 0, s: q.w ? S.min : null }); });
+  if (p.f >= 7) wet();
+  if (did.length) R.pets.push(`${p.n}幫忙${did.join('、')}`);
+}
+/* 舊存檔：以前就在澆水的魔物，好感補到可以下田 */
+function petFix() { if (S.pv) return; S.pv = 1; S.trees = S.trees || {}; S.pets.forEach(p => { p.f = Math.max(3, p.f); }); }
+
 /* ---------- 換日 ---------- */
 const dateText = d => SEASON[Math.floor((d - 1) / 30) % 4] + ' ' + ((d - 1) % 30 + 1) + ' 日';
 function rollWx(day) { if (day < 3) return 'sun'; if (day === 3) return 'rain'; const r = Math.random(); return r < .6 ? 'sun' : r < .9 ? 'rain' : 'storm'; }
@@ -72,16 +102,19 @@ function nextDay(faint) {
   if (S.wx === 'storm') for (const id in S.plots) if (S.plots[id].c && Math.random() < .28) { S.plots[id].c = null; S.plots[id].g = 0; S.plots[id].x = 0; R.lost++; }
   if (S.wx !== 'sun') for (const id in S.plots) S.plots[id].w = 1;
   // 沒翻的地會長雜草、掉樹枝
-  let jn = Object.keys(S.junk).length; for (let i = 0; i < 3 && jn < 8; i++) { const id = rint(FIELD.x, FIELD.x + FIELD.w - 1) + ',' + rint(FIELD.y, FIELD.y + FIELD.h - 1); if (!S.plots[id] && !S.junk[id] && Math.random() < .6) { S.junk[id] = Math.random() < .65 ? 'weed' : 'twig'; jn++; } }
-  // 魔物夥伴
-  S.pets.forEach((p, i) => {
-    p.day = 0; if (p.job === 'farm') { let n = 0; for (const id in S.plots) if (S.plots[id].c && !S.plots[id].x && !S.plots[id].w && n < 8) { S.plots[id].w = 1; n++; } if (n) R.pets.push(`${p.n}幫忙澆了 ${n} 格`); }
-    else if (p.job === 'rest') { const k = { slime: 'it_gel', lava: 'it_gel', wolf: 'it_tail', snow: 'it_tail', boar: 'it_mushroom', iron: 'it_ore' }[p.k]; give(k, 1 + Math.floor(p.f / 5)); R.pets.push(`${p.n}送來${itemName(k)}`); }
-  });
+  let jn = Object.keys(S.junk).length; for (let i = 0; i < 3 && jn < 8; i++) { const id = rint(FIELD.x, FIELD.x + FIELD.w - 1) + ',' + rint(FIELD.y, FIELD.y + FIELD.h - 1); if (!S.plots[id] && !S.junk[id] && !treeAt(id) && Math.random() < .6) { S.junk[id] = Math.random() < .65 ? 'weed' : 'twig'; jn++; } }
+  // 果樹
+  for (const id in S.trees) { const t = S.trees[id]; t.g++; if (t.g < TREE_DAYS) continue; if (t.g === TREE_DAYS) { t.n = 3; R.notes.push(`${TREES[t.k].name}樹長大了，結了果子`); continue; } const s = TREES[t.k].se === seaOf(); if (s || t.g % 3 === 0) t.n = Math.min(TREE_MAX, (t.n || 0) + (s ? 2 : 1)); }
+  // 魔物夥伴：好感夠高的會下田，沒去冒險的每天會產東西
+  let outs = 0; const more = (k, w) => S.pets.reduce((a, p) => a + (p.k === k && p.job !== 'go' ? p.f * w : 0), 0), crow = Math.min(.3, more('hen', .02));
+  if (crow) { let c = 0; for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x && p.g < CROPS[p.c].days && Math.random() < crow) { p.g++; c++; if (p.g >= CROPS[p.c].days) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } } if (c) R.pets.push(`咕咕雞的啼叫讓 ${c} 格作物多長了一天`); }
+  S.pets.forEach(p => { p.day = 0; p.fed = 0; if (p.job === 'farm' && p.f >= HELP[0][0]) petFarm(p, R); if (p.job !== 'go') { petMake(p); if (bagN(p)) outs++; } });
+  if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去農場點牠們`);
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
+  if (S.day % 30 === 1) R.notes.unshift(['春天到了，櫻花開了。草莓、小麥、小黃瓜正當季', '夏天到了，天氣變熱了。玉米、蕃茄、藍莓正當季', '秋天到了，葉子都變色了。南瓜、地瓜、藍莓正當季', '冬天到了，風鈴鎮下雪了。白蘿蔔、地瓜、小麥正當季'][seaOf()]);
   // 日曆：節日、生日
   const f = festOf(S.day), b = bornOn(S.day), tm = bornOn(S.day + 1), nf = festOf(S.day + 1); if (f) R.notes.unshift(`今天是${f.name}：${f.x}`); b.forEach(k => R.notes.unshift(`今天是${whoName(k)}的生日${VIL[k] ? '，記得送禮物' : '，今晚餐廳收入多 20%'}`)); if (tm.length) R.notes.push(`明天是${tm.map(whoName).join('和')}的生日`); if (nf) R.notes.push(`明天是${nf.name}`);
-  if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
+  if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack', barton: 'it_milk', dolly: 'it_doll' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }
