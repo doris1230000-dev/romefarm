@@ -8,7 +8,7 @@
 
 - `index.html`、`style.css`：頁面與介面樣式
 - `js/`：遊戲程式（不需要編譯，改完直接生效）
-  - `js/story.js` 主線、小插曲、節日、員工；`js/tale.js` 居民的個人故事；`js/talk.js` 日常台詞
+  - `js/story.js` 第一部主線、小插曲、節日、員工；`js/story2.js` 第二部（第七到十四章）、章間的拜託、葛爺爺的信；`js/tale.js` 居民的個人故事；`js/talk.js` 日常台詞
 - `assets/`：圖片。`assets/art/` 的檔名和寬度登記在 `js/art-list.js`
 - `lib/`：Phaser 遊戲引擎
 - `tools/`：切圖用的小工具，遊戲本身用不到

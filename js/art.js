@@ -208,6 +208,7 @@ def('it_potato', 96, 96, .42); def('it_berry', 96, 96, .42);
 ['potato', 'tomato', 'wheat', 'berry', 'cucumber', 'strawberry', 'corn', 'pumpkin', 'radish'].forEach(k => def('seed_' + k, 96, 96, .42, packet('it_' + k)));
 /* 素材包裡的圖示 -> 遊戲用代號 */
 const PACK_ICON = { items: { it_snack: '寵物零食', gear_shield: '盾牌', it_bless: '祝福礦石', it_red: '紅色藥水', it_blue: '藍色藥水', ui_gold: '金幣袋', gear_sword: '鐵劍' }, faces: { f_novice: '初心者', f_sword: '劍士', f_bow: '弓箭手', f_mace: '服事', f_staff: '法師' }, skills: { sk_slash: '強力斬', sk_rush: '衝鋒', sk_double: '二連矢', sk_rain: '箭雨', sk_fire: '火球術', sk_bolt: '雷暴術', sk_heal: '治癒術', sk_holy: '聖光彈', fx_arrow: '射術修練' }, fx: { fx_fire: '火球', fx_ice: '冰球' }, cards: { cd_slime: '史萊姆卡片', cd_wolf: '灰狼卡片', cd_boar: '野豬卡片', cd_lava: '熔岩史萊姆卡片', cd_snow: '雪狼卡片', cd_iron: '鐵甲野豬卡片', cd_king: '野豬王卡片', cd_shade: '暗影狼王卡片' } };
+const FLOORS = ['cave', 'snowy', 'mine', 'barn'], FLOOR = {};     // 洞穴、雪山、坑道、魔物小屋的手繪地面
 const SHEET = {}, TILE = {};     // 人物怪物動畫圖、地圖磚塊
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
@@ -219,7 +220,7 @@ function pixelate(src, w, h) {
   x.putImageData(d, 0, 0); const o = canvas(w * 3, h * 3), y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(a, 0, 0, w * 3, h * 3); return o;
 }
 async function buildArt(onStep) {
-  const P = 'assets/pack/', jobs = { ...PHOTOS }; ['tiles', 'objs', 'items', 'skills', 'faces', 'cards', 'fx'].forEach(k => { jobs['@' + k] = P + k + '.png'; }); ['room', 'counter', 'island', 'hatch'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); jobs['@furn'] = P + 'furn.webp'; jobs['@home'] = P + 'homefurn.webp'; jobs['@hats'] = P + 'hats.png'; jobs['@wild'] = P + 'wild.png'; Object.keys(PAINTED).forEach(k => { jobs['@map_' + k] = 'assets/maps/' + k + '.webp'; }); ['home', 'hp1', 'hp2', 'hp3'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); Object.keys(PACK.sheets).forEach(k => { jobs['#' + k] = P + k + '.png'; }); const FILES = window.ART_FILES || {}; Object.keys(FILES).forEach(k => { jobs[k] = 'assets/art/' + k + '.png'; });
+  const P = 'assets/pack/', jobs = { ...PHOTOS }; ['tiles', 'objs', 'items', 'skills', 'faces', 'cards', 'fx'].forEach(k => { jobs['@' + k] = P + k + '.png'; }); ['room', 'counter', 'island', 'hatch'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); jobs['@furn'] = P + 'furn.webp'; jobs['@home'] = P + 'homefurn.webp'; jobs['@hats'] = P + 'hats.png'; jobs['@wild'] = P + 'wild.png'; Object.keys(PAINTED).forEach(k => { jobs['@map_' + k] = 'assets/maps/' + k + '.webp'; }); FLOORS.forEach(k => { jobs['@fl_' + k] = 'assets/maps/floor_' + k + '.webp'; }); ['home', 'hp1', 'hp2', 'hp3'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); Object.keys(PACK.sheets).forEach(k => { jobs['#' + k] = P + k + '.png'; }); const FILES = window.ART_FILES || {}; Object.keys(FILES).forEach(k => { jobs[k] = 'assets/art/' + k + '.png'; });
   const pics = {}, keys = Object.keys(jobs); let n = 0; await Promise.all(keys.map(async k => { pics[k] = await loadImg(jobs[k]); onStep && onStep(++n / keys.length); }));
   if (keys.some(k => /^[@#]/.test(k) && !pics[k])) throw new Error('素材沒有載入完整');
   Object.keys(PACK.sheets).forEach(k => { SHEET[k] = pics['#' + k]; }); for (const k in PACK.tiles) TILE[k] = cut(pics['@tiles'], PACK.tiles[k]);
@@ -230,6 +231,7 @@ async function buildArt(onStep) {
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
   for (const k in WILD_ART) { const r = WILD_ART[k]; ART['p_' + k] = cut(pics['@wild'], r); DEFS['p_' + k] = { s: r[4] / r[2], res: 1 }; }   // 湖畔、花田的物件
   for (const k in PAINTED) PAINTED[k].img = pics['@map_' + k];
+  FLOORS.forEach(k => { FLOOR[k] = pics['@fl_' + k]; });
   for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }
   for (const k in DEFS) {
     const d = DEFS[k]; if (!d.w) continue; const cvs = canvas(d.w * d.res, d.h * d.res), c = cvs.getContext('2d');
@@ -241,7 +243,7 @@ async function buildArt(onStep) {
   if (pics.ui_seed) Object.keys(CROPS).forEach(k => { const c = canvas(112, 112), x = c.getContext('2d'), b = ART.ui_seed, q = ART['it_' + k], z = 62 / Math.max(q.width, q.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, 96, 96); x.drawImage(q, 112 - q.width * z, 112 - q.height * z, q.width * z, q.height * z); ART['seed_' + k] = c; DEFS['seed_' + k] = { s: .38, res: 1 }; });
   ['n_leon', 'n_liv', 'n_vera', 'n_ceres', 'n_dune', 'n_popo'].forEach(k => { if (ART['face_' + k.slice(2)]) return; const [w, h, cols] = PACK.sheets[k]; ART['face_' + k.slice(2)] = cols === 1 ? cut(SHEET[k], [w * .1, 0, w * .74, w * .74], 1.6) : cut(SHEET[k], [w * .23, h * .1, w * .54, w * .54], 2); });
   Object.keys(STAFF).forEach(k => { ART['face_w_' + k] = ART['face_' + k] || cut(SHEET['w_' + k], [48, 38, 104, 104], 1.2); });
-  ['slime', 'lava', 'wolf', 'snow', 'boar', 'iron', 'king', 'shade', 'hen', 'cow', 'sheep', 'duck', 'bee', 'shroom', 'fox'].forEach(k => { const [w, h] = PACK.sheets['m_' + k]; ART['mob_' + k] = cut(SHEET['m_' + k], [0, 0, w, h]); });
+  ['slime', 'lava', 'wolf', 'snow', 'boar', 'iron', 'king', 'shade', 'hen', 'cow', 'sheep', 'duck', 'bee', 'shroom', 'fox', 'dawn', 'mushking', 'ironking'].forEach(k => { const [w, h] = PACK.sheets['m_' + k]; ART['mob_' + k] = cut(SHEET['m_' + k], [0, 0, w, h]); });
   /* 新魔物的卡片：用牠們的圖拼出來 */
   Object.entries({ cow: '#f3b7c0', sheep: '#cfe0f2', hen: '#f7c98a', duck: '#bfe3f0', bee: '#f6d27a', shroom: '#b9b2ec', fox: '#d9cdf5' }).forEach(([k, col]) => { const c = canvas(150, 200), x = c.getContext('2d'), a = ART['mob_' + k], z = Math.min(124 / a.width, 124 / a.height); sh(x, rr(5, 5, 140, 190, 14), '#f7ecd2', { lw: 7, ink: '#5a3a22' }); sh(x, rr(16, 18, 118, 134, 8), col, { lw: 4, ink: '#8a6238' }); x.drawImage(a, 75 - a.width * z / 2, 146 - a.height * z, a.width * z, a.height * z); sh(x, rr(26, 162, 98, 18, 6), '#c9a05a', { lw: 3, ink: '#8a6238' }); ART['cd_' + k] = c; DEFS['cd_' + k] = DEFS.cd_slime; });
 }

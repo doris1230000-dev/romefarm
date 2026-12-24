@@ -71,9 +71,17 @@ const ME = (t, btn, fn, sub) => UI.say(called('{n}'), 'face_hero', t, [{ t: btn,
 
 /* 對話主流程 */
 const NPC = {
-  mark(v) { const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; if (S.met[v] && NPC.born(v) && !S.gift[v]) return '禮'; return STORY.nextOf(v) ? '♥' : !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
+  mark(v) { const e = erNow(); if (e && e.v === v && (!erOn(e) || erReady(e)) || heard(v)) return '!'; if (v === 'ge') return ''; const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; if (S.met[v] && NPC.born(v) && !S.gift[v]) return '禮'; return STORY.nextOf(v) ? '♥' : !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
+  /* 葛爺爺：短暫回來的那幾天，站在餐廳門口 */
+  ge(t) { const i = S.er.ge == null ? -1 : S.er.ge; if (!t) S.er.ge = (i + 1) % GESAY.length; const c = [{ t: '再聊一下', fn: () => NPC.ge() }, { t: '離開', fn: UI.close }]; NPC.errand('ge', c, NPC.ge); UI.say('葛爺爺', 'face_ge', t || GESAY[S.er.ge], c, '以前的農場主人'); },
+  /* 章間的拜託：放在對話選單最上面 */
+  errand(v, c, menu) {
+    const e = erNow(), top = (t, fn) => c.unshift({ t, wide: 1, main: 1, fn }); if (!e) return;
+    if (heard(v)) top('昨天的鈴聲，你聽見是從哪裡來的？', () => { (S.er.ask = S.er.ask || {})[v] = 1; SFX.ok(); save(); UI.quest(); menu(HEARD[v]); if (erReady(e)) UI.toast('五個人都問完了，回去找薇拉', 1); });
+    if (e.v !== v) return; if (!erOn(e)) top(`有事想拜託你：${e.t}`, () => { UI.close(); STORY.play(e.ask); }); else if (erReady(e)) top(`交付：${e.t}`, () => { UI.close(); STORY.play(e.end); }); else c.unshift({ t: `${e.t}：${erText(e)}`, wide: 1, off: 1 });
+  },
   open(v) {
-    const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
+    if (v === 'ge') return NPC.ge(); const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
     if (!S.met[v]) {
       S.met[v] = 1; love(v, 20); count('meet');
       if (v === 'leon') return say(V.hi, [{ t: '收下鐵劍', fn: () => { S.own.push('gear_sword'); S.w = 'gear_sword'; WORLD.look(); count('weapon'); SFX.win(); say('這把鐵劍給你。點魔物就會自動走過去攻擊，右下角是劍士的招式。', [{ t: '謝謝！', fn: () => menu('還有什麼想問的嗎？') }]); } }]);
@@ -85,6 +93,7 @@ const NPC = {
     if (S.wed === v) return say(SAY[v].eve, [{ t: '明天見', fn: UI.close }]);
     if (NPC.born(v) && !S.gift[v]) return menu(HB[v][0]);
     if (myDay() && !S.talk[v]) return menu(isLove(v) ? SAY[v].me : HB[v][2]);
+    const nw = chapNew(v); if (nw) return menu(nw);
     if (STORY.nextOf(v)) return menu(SAY[v].q);
     menu(S.spouse === v ? NPC.home(v) : S.wx !== 'sun' && Math.random() < .4 ? (seaOf() === 3 ? '下雪了，走路小心，別滑倒。' : S.wx === 'rain' ? '下雨了，今天田裡不用澆水呢。' : '颱風天就別走太遠了，注意安全。') : pickOne(isLove(v) ? SAY[v].l : SAY[v].o));
   },
@@ -97,7 +106,7 @@ const NPC = {
     if (S.mate === v) c.push({ t: '今天先到這裡', fn: () => { S.mate = null; WORLD.mateOff(); UI.say(V.name, 'face_' + v, '好，那我先回去了。下次再叫我。', [{ t: '謝謝你', fn: UI.close }]); } });
     else if (MATE[v]) c.push({ t: canGo(v) ? '一起去冒險' : '一起冒險（3 心）', off: !canGo(v), fn: () => { S.mate = v; WORLD.mateOn(v); SFX.love(); UI.say(V.name, 'face_' + v, MATE[v].go, [{ t: '出發！', main: 1, fn: UI.close }], MATE[v].job); } });
     if (canDate(v)) { const w = 3 - (S.day - ((S.dt = S.dt || {})[v] || -9)); c.push({ t: w > 0 ? `約會（${w} 天後）` : '約會', off: w > 0 || S.min >= 21 * 60, fn: () => NPC.date(v) }); }
-    if (tale) c.unshift({ t: `♥ ${V.name}好像有話想說`, wide: 1, main: 1, fn: () => { UI.close(); STORY.play(tale); } }); c.push({ t: '離開', fn: UI.close }); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
+    if (tale) c.unshift({ t: `♥ ${V.name}好像有話想說`, wide: 1, main: 1, fn: () => { UI.close(); STORY.play(tale); } }); c.push({ t: '離開', fn: UI.close }); NPC.errand(v, c, t => NPC.menu(v, t)); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
   },
   /* 每天第一次聊天會聊一個話題，可以選怎麼回答；之後是隨口說的話 */
   chat(v) {
@@ -105,7 +114,7 @@ const NPC = {
       S.talk[v] = 1; love(v, 14); if (fest('red', 0)) { give('coin', fest('red')); UI.toast(`${V.name}給了你一個紅包`, 1); } exp('social', 2); const P = TOPIC[v].concat(!taken(v) && FLIRT[v] || []), l = P.map((t, i) => i).filter(i => h >= P[i][0]), old = (S.tp = S.tp || {})[v] || [], fresh = l.filter(i => !old.includes(i)), i = pickOne(fresh.length ? fresh : l), t = P[i]; S.tp[v] = fresh.length > 1 ? old.concat(i) : [i];
       return UI.say(V.name, f, t[1], t.slice(2).map(([a, b, n]) => ({ t: a, wide: 1, fn: () => { love(v, n); SFX.ok(); UI.say(called('{n}'), 'face_hero', a, [{ t: '……', fn: () => NPC.menu(v, b) }]); } })), V.job);
     }
-    const now = NOTE[v].filter(n => n[0]() && !(seaOf() === 3 && /雨/.test(n[1]))).map(n => n[1]), pool = NPC.pool(v); let t = pickOne(now.length && Math.random() < .5 ? now : pool); if (t === NPC.last) t = pickOne(pool); NPC.last = t; NPC.menu(v, t);
+    const now = NOTE[v].filter(n => n[0]() && !(seaOf() === 3 && /雨/.test(n[1]))).map(n => n[1]), pool = NPC.pool(v), cs = chapSay(v); if (cs) now.push(cs, cs); let t = pickOne(now.length && Math.random() < .5 ? now : pool); if (t === NPC.last) t = pickOne(pool); NPC.last = t; NPC.menu(v, t);
   },
   /* 目前的關係可以說的話 */
   pool(v) { const V = SAY[v], h = hearts(v); if (S.spouse === v) return V.w.d.concat(V.w[S.min < 720 ? 'm' : S.min >= OPEN_AT ? 'n' : 'd']); if (isLove(v)) return V.l.concat(V.s, V.c); return h >= 6 ? V.c.concat(V.b, taken(v) ? [] : V.s || []) : h >= 3 ? V.b.concat(V.a) : V.a; },
