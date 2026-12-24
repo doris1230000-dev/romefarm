@@ -67,9 +67,13 @@ const treeAt = id => { const [x, y] = id.split(',').map(Number); for (let b = 0;
 function treeFit(id) { const [x, y] = id.split(',').map(Number), F = FIELD, u = Math.min(x, F.x + F.w - 2), v = Math.min(y, F.y + F.h - 2); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (u + a) + ',' + (v + b); if (treeAt(k) || S.junk[k] || (S.plots[k] && S.plots[k].c)) return null; } return u + ',' + v; }
 /* 夥伴每天產的東西放在 p.bag。綿羊是 3 天剪一次毛 */
 const bagN = p => Object.values(p.bag || {}).reduce((a, n) => a + n, 0), shorn = p => p.k === 'sheep' && p.sh != null && S.day - p.sh < 3, rareP = p => p.f < 4 ? 0 : .15 + .04 * (p.f - 4);
-function petMake(p) {
-  const D = MOBS[p.k], b = p.bag = p.bag || {}, add = (k, n, m = 4) => { b[k] = Math.min(m, (b[k] || 0) + n); }; if (p.k === 'sheep') { if (!shorn(p) && !bagN(p)) { add('it_wool', 2 + (p.job === 'rest' ? 1 : 0) + (p.f >= 6 ? 1 : 0)); if (Math.random() < rareP(p) * 1.8) add(D.rare, 1); } return; }
-  add(D.out, 1 + (p.f >= 6 ? 1 : 0) + (p.job === 'rest' ? 1 : 0)); if (D.out2 && p.f >= 4) add(D.out2, 1); if (D.rare && Math.random() < rareP(p)) add([].concat(D.rare)[rint(0, [].concat(D.rare).length - 1)], 1, 3);
+/* 三種飼料，由便宜到貴。一隻一天餵一次 */
+const FEEDS = Object.keys(ITEMS).filter(k => ITEMS[k].feed);
+function petFeed(p, k) { if (p.fed || !has(k)) return false; take(k); p.fed = k; p.f = Math.min(10, p.f + ITEMS[k].feed); exp('tame', 2); return true; }
+function petMake(p, k) {
+  const more = k && ITEMS[k] && ITEMS[k].more ? 1 : 0;
+  const D = MOBS[p.k], b = p.bag = p.bag || {}, add = (k, n, m = 4) => { b[k] = Math.min(m, (b[k] || 0) + n); }; if (p.k === 'sheep') { if (!shorn(p) && !bagN(p)) { add('it_wool', 2 + more + (p.job === 'rest' ? 1 : 0) + (p.f >= 6 ? 1 : 0)); if (Math.random() < rareP(p) * (1.8 + more * .7)) add(D.rare, 1); } return; }
+  add(D.out, 1 + more + (p.f >= 6 ? 1 : 0) + (p.job === 'rest' ? 1 : 0)); if (D.out2 && p.f >= 4) add(D.out2, 1); if (D.rare && Math.random() < rareP(p) * (1 + more * .5)) add([].concat(D.rare)[rint(0, [].concat(D.rare).length - 1)], 1, 3);
 }
 /* 收下牠的東西 */
 function petTake(p) { const b = p.bag || {}; for (const k in b) if (b[k]) { give(k, b[k]); UI.got(k, b[k]); } if (p.k === 'sheep' && bagN(p)) p.sh = S.day; p.bag = {}; }
@@ -110,7 +114,7 @@ function nextDay(faint) {
   // 魔物夥伴：好感夠高的會下田，沒去冒險的每天會產東西
   let outs = 0; const more = (k, w) => S.pets.reduce((a, p) => a + (p.k === k && p.job !== 'go' ? p.f * w : 0), 0), crow = Math.min(.3, more('hen', .02));
   if (crow) { let c = 0; for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x && p.g < CROPS[p.c].days && Math.random() < crow) { p.g++; c++; if (p.g >= CROPS[p.c].days) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } } if (c) R.pets.push(`咕咕雞的啼叫讓 ${c} 格作物多長了一天`); }
-  S.pets.forEach(p => { p.day = 0; p.fed = 0; if (p.job === 'farm' && p.f >= HELP[0][0]) petFarm(p, R); if (p.job !== 'go') { petMake(p); if (bagN(p)) outs++; } });
+  S.pets.forEach(p => { const fed = p.fed; p.day = 0; p.fed = 0; if (p.job === 'farm' && p.f >= HELP[0][0]) petFarm(p, R); if (p.job !== 'go') { petMake(p, fed); if (bagN(p)) outs++; } });
   if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去魔物小屋收`);
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }

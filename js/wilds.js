@@ -105,10 +105,10 @@ const STALL = Array.from({ length: PETMAX }, (_, i) => [2.4 + (i % 3) * 3.1, 6 +
   };
   MAPS.barn = {
     name: '魔物小屋', w, h: H, up: -34, g, bg: '#1f140e', indoor: 1, wall, paint, solid: [[1, 2.9, 1.8, .7], [3, 2.9, 1.3, .7], [4.7, 2.9, 2.6, .7], [7.9, 2.9, 2, .7]], start: { x: 5.5, y: 14.9 }, glow: [], back: [],
-    props: [['u_barrel', 1.75, 3.75], ['o_board', 3.6, 3.72], ['u_veggie', 5.95, 3.95], ['o_box', 8.5, 3.72], ['u_crate_apple', 9.5, 3.8]],
+    props: [['u_barrel', 1.75, 3.75], ['o_board', 3.6, 3.72], ['o_box', 8.5, 3.72], ['u_crate_apple', 9.5, 3.8]],
     acts: [
       { x: 3.6, y: 3.9, r: 1.3, hit: [2.8, 2.2, 1.6, 1.7], name: '魔物圖鑑', ty: 4.25, snd: 'page', fn: () => UI.dex() },
-      { x: 5.95, y: 4, r: 1.3, hit: [4.7, 2.4, 2.5, 1.7], name: '飼料槽', ty: 4.25, fn: () => WORLD.feedAll() },
+      { x: 5.95, y: 4, r: 1.3, hit: [4.7, 2.4, 2.5, 1.7], name: '飼料槽', ty: 4.25, snd: 'chest', fn: () => UI.trough() },
       { x: 8.5, y: 3.9, r: 1.3, hit: [7.6, 2.4, 2.3, 1.6], name: '產物箱', ty: 4.25, snd: 'chest', fn: () => WORLD.takeAll() },
     ],
     exits: [{ x: 3.8, y: 15.3, w: 3.4, h: 2, to: 'farm' }], from: { farm: { x: 5.5, y: 14.9, f: 1 } },

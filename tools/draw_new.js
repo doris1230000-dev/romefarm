@@ -1,4 +1,5 @@
-/* 畫出沒有現成素材的圖：四季作物、果樹果實、飾品。
+/* 畫出沒有現成素材的圖：四季作物、果樹果實、飾品。作物、果實、果樹苗、飾品和布偶後來都換成正式圖了，
+   重跑本檔之後，要再跑 build_crops.py 和 build_gear2.py 才會換回正式圖。
    用法：node tools/draw_new.js <farm 資料夾>（需要 Playwright）。要換成正式圖時，直接覆蓋同名 PNG 就好 */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.');
 (async () => {

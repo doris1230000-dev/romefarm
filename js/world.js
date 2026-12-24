@@ -27,7 +27,7 @@ class World extends Phaser.Scene {
     if (this.mapId === 'farm') { if (S.spouse && S.spouse !== S.mate) this.npc(S.spouse, [7.2, 7.6]); this.add.rectangle(FIELD.x * T - 8, FIELD.y * T - 8, FIELD.w * T + 16, FIELD.h * T + 16, 0x6b4a2a, .2).setOrigin(0).setDepth(-950); for (const id in S.plots) this.cell(id); for (const id in S.junk) this.cell(id); for (const id in S.trees) this.treeSpr(id); }
     (M.mobs || []).forEach(([k, x, y, on]) => { if (on && !on()) return; if (!(MOBS[k].boss && S.gone[k] === S.day)) this.mobs.push(this.mkMob(k, x * T, y * T)); });
     (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day) return; if (k === 'wild' || k === 'ftree') return this.wild(k, x, y, i, id); const tex = { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
-    this.pets = []; this.penPets(); S.pets.forEach((p, i) => { if (i === S.go && !M.room) this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); });
+    this.trough(); this.pets = []; this.penPets(); S.pets.forEach((p, i) => { if (i === S.go && !M.room) this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); });
     if (S.mate && !M.room) this.mateOn(S.mate);
     if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
     this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 20, 18, 30); UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.skills(); this.last = 0; SFX.loop('sizzle', 0);
@@ -47,7 +47,7 @@ class World extends Phaser.Scene {
   treeSpr(id) {
     const t = S.trees[id], L = this.trs[id]; if (L) L.forEach(o => o.destroy()); delete this.trs[id]; if (!t) return; const [x, y] = id.split(',').map(Number), X = (x + 1) * T, Y = (y + 2) * T - 14, D = TREES[t.k], o = [this.add.image(X, Y - 6, 'soil_dry').setDisplaySize(T * 1.5, T * .9).setDepth(-899).setAlpha(.75)];
     if (t.g < TREE_DAYS) { const m = this.put('ft_sapling', X, Y); m.setScale(T * (.8 + .75 * t.g / TREE_DAYS) / m.height); o.push(m); }
-    else { const m = this.put('p_樹' + D.art, X, Y); o.push(m); const d = DEFS['ft_' + t.k], h = m.displayHeight, lo = D.art === 1 ? .3 : .42; [[-.26, .62], [.2, .7], [-.02, .5], [.29, lo], [-.31, lo], [.02, .82]].slice(0, t.n || 0).forEach(([a, b]) => o.push(this.add.image(X + a * m.displayWidth, Y - b * h, 'ft_' + t.k).setScale(d.s / d.res).setDepth(Y + .5))); } this.trs[id] = o; o.y = Y; o.x = X;
+    else { const n = t.n || 0, m = this.put(n ? `ftree_${t.k}_${n > 4 ? 3 : n > 2 ? 2 : 1}` : 'ftree_0', X, Y + 4); m.setScale(T * 2.35 / m.height); o.push(m); } this.trs[id] = o; o.y = Y; o.x = X;
   }
   put(k, x, y) { k = SEAS.key(k, this.sea); const d = DEFS[k] || { s: 1, res: 1 }; return this.add.image(x, y, k).setOrigin(.5, 1).setScale(d.s / d.res).setDepth(y); }
   npc(v, [x, y]) {
@@ -192,7 +192,7 @@ class World extends Phaser.Scene {
     else if (n === 'plant') { const k = treeFit(c.id), s = S.seed, t = ITEMS[s].tree; if (!k || !has(s)) return; take(s); const [x, y] = k.split(',').map(Number); S.trees[k] = { k: t, g: 0, n: 0 }; for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const id = (x + a) + ',' + (y + b); delete S.plots[id]; this.cell(id); } this.treeSpr(k); puff(6, 0xb98850, -40); exp('farm', 4); this.queue = null; UI.toast(`種下${TREES[t].name}樹了，不用澆水，${TREE_DAYS} 天後結果`, 1); UI.hot(); UI.hud(); save(); }
     else if (n === 'fruit') { const id = treeAt(c.id), t = S.trees[id], q = t.n, k = 'it_' + t.k; t.n = 0; give(k, q); UI.got(k, q); exp('farm', 2); count('harvest'); this.treeSpr(id); for (let i = 0; i < 4; i++) this.part('fx_leaf', this.trs[id].x + rnd(-40, 40), c.y - 60, rnd(-20, 20), 50, .7, .6); this.lift(k, c); }
     else if (n === 'cut') { const k = pl.c, a = cropLv(k); S.plots[c.id] = { c: null, g: 0, w: pl.w }; S.cl[k] = (S.cl[k] || 0) + 1; give('seed_' + k, 2); UI.got('seed_' + k, 2); exp('farm', 2); count('harvest'); this.part('fx_leaf', c.x, c.y - 20, 50, -70, .6, .6); this.part('fx_leaf', c.x, c.y - 20, -50, -70, .6, .6); if (cropLv(k) > a) { SFX.level(); UI.toast(`${CROPS[k].name}升到 ${cropLv(k)} 級，賣得更貴了！`, 1); } }
-    else if (n === 'clear') { const j = S.junk[c.id]; if (j) { delete S.junk[c.id]; const k = j === 'twig' ? 'it_wood' : Math.random() < .4 ? 'it_herb' : ''; if (k) { give(k); UI.got(k, 1); this.lift(k, c); } } else S.plots[c.id] = { c: null, g: 0, w: pl.w }; this.part('fx_leaf', c.x, c.y - 16, 40, -60, .5, .5); }
+    else if (n === 'clear') { const j = S.junk[c.id]; if (j) { delete S.junk[c.id]; const k = j === 'twig' ? 'it_wood' : Math.random() < .35 ? 'it_herb' : 'it_hay'; if (k) { give(k); UI.got(k, 1); this.lift(k, c); } } else S.plots[c.id] = { c: null, g: 0, w: pl.w }; this.part('fx_leaf', c.x, c.y - 16, 40, -60, .5, .5); }
   }
   /* 拿起來舉過頭，再收進背包 */
   lift(k, c) { const d = DEFS[k], z = d.s / d.res, o = this.add.image(c.x, c.y - 12, k).setScale(z).setDepth(c.y + 220); this.tweens.add({ targets: o, x: this.p.x, y: this.p.y - 112, scale: z * 1.15, duration: 190, ease: 'Quad.easeOut', onComplete: () => this.tweens.add({ targets: o, y: this.p.y - 60, scale: z * .3, alpha: .4, delay: 230, duration: 150, onComplete: () => o.destroy() }) }); }
@@ -319,10 +319,14 @@ class World extends Phaser.Scene {
   /* 換了一起冒險的夥伴：馬上換過來 */
   goPets() { const q = S.pets[S.go], o = this.pets.find(o => o.go); if (this.M.room || (o && o.p === q)) return; if (o) { [o.spr, o.sh].forEach(a => a.destroy()); this.pets.splice(this.pets.indexOf(o), 1); } if (q) this.pets.push(this.mkPet(q, this.p.x - 40, this.p.y + 10, 1)); }
   tag(o) { if (o.tg && o.tg.scene) o.tg.setText(`${o.p.n}　♥${o.p.f}`); }
-  feedAll() {
-    const L = S.pets.filter(p => !p.fed); if (!S.pets.length) return UI.toast('小屋裡還沒有魔物'); if (!L.length) return UI.toast('大家今天都吃飽了'); if (!has('it_snack')) return UI.toast('沒有寵物零食了。雜貨攤有賣，爐灶用地瓜和小麥也能做', 1);
-    let n = 0; L.forEach(p => { if (!has('it_snack')) return; take('it_snack'); p.fed = 1; p.f = Math.min(10, p.f + 1); exp('tame', 2); n++; const o = this.pets.find(q => q.p === p); if (o) { o.sk = 1; this.tag(o); for (let i = 0; i < 3; i++) this.part('fx_heart', o.x + rnd(-24, 24), o.y - rnd(30, 60), 0, -60, .8, .4); } }); SFX.love(); save(); UI.hot(); UI.toast(n < L.length ? `餵了 ${n} 隻，零食不夠了` : `${n} 隻都吃飽了，好感 +1`, 1);
+  /* 飼料槽：選一種飼料，餵今天還沒吃的 */
+  feedAll(k) {
+    const L = S.pets.filter(p => !p.fed); if (!L.length) return; let n = 0, up = 0;
+    L.forEach(p => { const a = p.f; if (!petFeed(p, k)) return; n++; up += p.f - a; const o = this.pets.find(q => q.p === p); if (o) { o.sk = 1; this.tag(o); for (let i = 0; i < 3; i++) this.part('fx_heart', o.x + rnd(-24, 24), o.y - rnd(30, 60), 0, -60, .8, .4); } });
+    if (!n) return SFX.no(); this.trough(); SFX.sow(); SFX.love(); save(); UI.toast(n < L.length ? `餵了 ${n} 隻，${ITEMS[k].name}不夠了` : `${n} 隻都吃飽了` + (ITEMS[k].more ? '，明天會產更多' : up ? '，好感提高了' : ''), 1);
   }
+  /* 今天餵過就是滿的，隔天又空了 */
+  trough() { if (this.mapId !== 'barn') return; const k = 'o_trough' + (S.pets.some(p => p.fed) ? 1 : 0); if (this.tro && this.tro.scene) this.tro.destroy(); this.tro = this.put(k, 5.95 * T, 3.98 * T); }
   takeAll() { const n = S.pets.reduce((a, p) => a + bagN(p), 0); if (!n) return UI.toast('今天的東西都收下了，明天再來看看'); S.pets.forEach(petTake); this.pets.forEach(o => { if (o.pk) { o.pk.destroy(); o.pk = null; } }); SFX.pick(); save(); UI.toast(`收下 ${n} 個產物`, 1); }
   /* 附近有水，或正在下雨 */
   wet(x, y) { if (this.M.lava) return false; if (S.wx !== 'sun' && !this.M.indoor && !this.M.dark) return true; const i = Math.floor(x / T), j = Math.floor(y / T); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if ((this.M.g[j + b] || [])[i + a] === 'w') return true; return false; }

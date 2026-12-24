@@ -1,11 +1,11 @@
 /* 四季：把同一套素材換成春櫻、秋葉、冬雪。只在需要時才產生，夏天就是原本的樣子 */
 "use strict";
 const SEAS = (() => {
-  const LEAF = /^p_(樹|灌木|蕨類|草叢|小草|盆栽|尖木柵|長草)/, HOUSE = /^(b_|o_|p_)/;
+  const LEAF = /^(p_(樹|灌木|蕨類|草叢|小草|盆栽|尖木柵|長草)|ftree_)/, HOUSE = /^(b_|o_|p_)/;
   /* 綠色部分依明暗換成 [暗, 亮]；null 表示不變 */
   const GRASS = [[[70, 128, 62], [176, 220, 116]], null, [[112, 92, 44], [214, 184, 98]], [[150, 172, 196], [246, 250, 254]]];
-  const TREE = { 樹0: [[[60, 118, 62], [170, 218, 110]], null, [[122, 44, 22], [240, 146, 56]], 0], 樹1: [[[60, 118, 62], [170, 218, 110]], null, [[112, 32, 28], [226, 96, 60]], 0], 樹2: [[[176, 82, 116], [255, 214, 228]], null, [[128, 84, 20], [248, 208, 88]], 0], 灌木: [[[60, 118, 62], [180, 224, 120]], null, [[112, 74, 30], [220, 168, 78]], 0] }, FROST = [[64, 92, 112], [240, 247, 252]];
-  const ramp = (k, s) => { const n = k.slice(2), t = TREE[n] || (n.startsWith('灌木') ? TREE.灌木 : null); return s === 3 ? FROST : t ? t[s] : GRASS[s]; };
+  const TREE = { 樹0: [[[60, 118, 62], [170, 218, 110]], null, [[122, 44, 22], [240, 146, 56]], 0], 樹1: [[[60, 118, 62], [170, 218, 110]], null, [[112, 32, 28], [226, 96, 60]], 0], 樹2: [[[176, 82, 116], [255, 214, 228]], null, [[128, 84, 20], [248, 208, 88]], 0], 果樹: [[[60, 118, 62], [170, 218, 110]], null, [[104, 92, 34], [216, 186, 92]], 0], 灌木: [[[60, 118, 62], [180, 224, 120]], null, [[112, 74, 30], [220, 168, 78]], 0] }, FROST = [[64, 92, 112], [240, 247, 252]];
+  const ramp = (k, s) => { const n = k.slice(2), t = k.startsWith('ftree') ? TREE.果樹 : TREE[n] || (n.startsWith('灌木') ? TREE.灌木 : null); return s === 3 ? FROST : t ? t[s] : GRASS[s]; };
   function recolor(src, R, snow, white) {
     const c = canvas(src.width, src.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); const w = c.width, h = c.height, d = x.getImageData(0, 0, w, h), p = d.data;
     for (let i = 0; i < p.length; i += 4) {

@@ -73,7 +73,7 @@ const NPC = {
     if (!S.met[v]) {
       S.met[v] = 1; love(v, 20); count('meet');
       if (v === 'leon') return say(V.hi, [{ t: '收下鐵劍', fn: () => { S.own.push('gear_sword'); S.w = 'gear_sword'; WORLD.look(); count('weapon'); SFX.win(); say('這把鐵劍給你。點魔物就會自動走過去攻擊，右下角是劍士的招式。', [{ t: '謝謝！', fn: () => menu('還有什麼想問的嗎？') }]); } }]);
-      if (v === 'barton') { give('it_snack', 3); UI.skills(); }
+      if (v === 'barton') { give('it_snack', 3); give('it_hay', 5); UI.skills(); }
       return say(V.hi, [{ t: '請多指教', fn: () => menu('有什麼事嗎？') }]);
     }
     const r = S.rq.find(q => q.v === v);

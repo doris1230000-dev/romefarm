@@ -39,7 +39,8 @@ const ITEMS = {
   it_wood: { name: '木材', cat: '素材', sell: 6, from: '森林樹樁' }, it_ore: { name: '鐵礦石', cat: '素材', sell: 12, from: '森林礦石' }, it_bless: { name: '祝福礦石', cat: '素材', sell: 150, from: '頭目或委託' },
   it_gel: { name: '史萊姆黏液', cat: '素材', sell: 10, from: '晶露史萊姆' }, it_tusk: { name: '野豬大牙', cat: '素材', sell: 18, from: '岩鬃野豬' }, it_tail: { name: '銀狼毛皮', cat: '素材', sell: 24, from: '霜牙銀狼' },
   it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_pow: { name: '力量藥水', cat: '道具', sell: 45, hp: 30, buff: 'atk', bt: 180 }, it_grd: { name: '守護藥水', cat: '道具', sell: 45, hp: 30, buff: 'def', bt: 180 }, it_win: { name: '疾風藥水', cat: '道具', sell: 40, hp: 30, buff: 'spd', bt: 180 }, it_elx: { name: '萬能藥水', cat: '道具', sell: 80, hp: 150, rp: 100 },
-  it_snack: { name: '寵物零食', cat: '道具', sell: 12 }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
+  it_snack: { name: '寵物零食', cat: '道具', sell: 12, from: '捕捉魔物用' },
+  it_hay: { name: '牧草飼料', cat: '道具', sell: 3, feed: 1, from: '餵魔物，好感 +1' }, it_feed: { name: '優質飼料', cat: '道具', sell: 22, feed: 2, from: '餵魔物，好感 +2' }, it_mfeed: { name: '魔物飼料', cat: '道具', sell: 18, feed: 1, more: 1, from: '餵魔物，好感 +1，隔天產物變多' }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
 Object.keys(CROPS).forEach(k => { ITEMS['seed_' + k] = { name: CROPS[k].name + '種子', cat: '種子', seed: k, sell: Math.floor(CROPS[k].seed / 2) }; });
 Object.keys(TREES).forEach(k => { ITEMS['tree_' + k] = { name: TREES[k].name + '樹苗', cat: '種子', tree: k, sell: Math.floor(TREES[k].price / 2) }; });
@@ -51,7 +52,7 @@ const AREA = [[[0, 0]], [[-1, 0], [0, 0], [1, 0]], [-1, 0, 1].flatMap(y => [-1, 
 const toolUp = t => S.tl[t] >= 3 ? null : { need: S.tl[t] === 1 ? { it_ore: 3, it_wood: 4 } : { it_ore: 8, it_bristle: 3 }, coin: S.tl[t] === 1 ? 200 : 700 };
 const BUFFS = { atk: { name: '攻擊 +30%', t: 90 }, def: { name: '受傷減半', t: 90 }, spd: { name: '跑速 +25%', t: 90 }, regen: { name: 'HP 慢慢恢復', t: 90 }, all: { name: '攻擊、防禦、跑速都提升', t: 120 } };
 const RECIPES = [
-  { id: 'it_snack', need: { it_potato: 1, it_wheat: 1 }, lv: 1, n: 2 },
+  { id: 'it_snack', need: { it_potato: 1, it_wheat: 1 }, lv: 1, n: 2 }, { id: 'it_feed', need: { it_wheat: 2, it_corn: 1 }, lv: 1, n: 3 }, { id: 'it_mfeed', need: { it_wheat: 1, it_herb: 2 }, lv: 1, n: 3 },
   /* 藥水：在鎮上的魔法屋或農場爐灶調製 */
   { id: 'it_red', need: { it_herb: 2, it_gel: 1 }, lv: 0, brew: 1 },
   { id: 'it_blue', need: { it_herb: 1, it_gel: 2 }, lv: 0, brew: 1 },
@@ -141,7 +142,7 @@ const PETS = {
   sting: { go: '從遠處射針，有機會麻痺敵人', farm: '傳花粉，作物有機會多收 1 個' }, bell: { go: '撞退敵人，受傷時搖鈴幫你補 HP' }, spore: { go: '照亮暗處，撒孢子讓附近的敵人睡著' }, star: { go: '召喚幻影迷惑敵人，掉寶率提高 35%' },
   slow: { go: '黏住敵人，讓牠變慢' }, fang: { go: '三成機率打出會心一擊' }, dig: { go: '走在野外時會挖出松露、地下塊根、蘑菇或礦石' },
 };
-const GOODS = [...Object.keys(CROPS).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_snack', 30], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
+const GOODS = [...Object.keys(CROPS).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_snack', 30], ['it_hay', 8], ['it_feed', 45], ['it_mfeed', 40], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
 const priceOf = g => g[1] || Math.ceil(CROPS[ITEMS[g[0]].seed].seed * fest('seed'));
 const QUESTS = [
   { t: '用鋤頭翻土，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },
