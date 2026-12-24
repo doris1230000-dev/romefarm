@@ -314,7 +314,7 @@ class World extends Phaser.Scene {
   /* 農場只看得到正在下田的；其他都在小屋裡，晚上和雨天全部回小屋 */
   penPets() {
     const farm = this.mapId === 'farm'; if (!farm && this.mapId !== 'barn') return; this.pets = this.pets.filter(o => { if (!o.go) [o.spr, o.sh, o.pk, o.tg].forEach(q => q && q.destroy()); return o.go; });
-    S.pets.forEach((p, i) => { if (i === S.go || petOut(p) !== farm) return; const at = STALL[i % STALL.length], o = this.mkPet(p, at[0] * T, (at[1] + .12) * T, 0); this.pets.push(o); if (!farm) { o.tg = this.add.text(at[0] * T, (at[1] + .84) * T, '', { fontFamily: FONT, fontStyle: 'bold', fontSize: '23px', color: '#fff3d0', stroke: '#3a2417', strokeThickness: 6 }).setOrigin(.5).setDepth(79000).setResolution(2); this.tag(o); } });
+    S.pets.forEach((p, i) => { if (i === S.go || petOut(p) !== farm) return; const at = STALL[i % STALL.length], o = this.mkPet(p, at[0] * T, (at[1] + .12) * T, 0); this.pets.push(o); if (!farm) { o.t = rnd(0, 2.5); o.tg = this.add.text(o.x, o.y + 20, '', { fontFamily: FONT, fontStyle: 'bold', fontSize: '23px', color: '#fff3d0', stroke: '#3a2417', strokeThickness: 6 }).setOrigin(.5).setDepth(79000).setResolution(2); this.tag(o); } });
   }
   /* 換了一起冒險的夥伴：馬上換過來 */
   goPets() { const q = S.pets[S.go], o = this.pets.find(o => o.go); if (this.M.room || (o && o.p === q)) return; if (o) { [o.spr, o.sh].forEach(a => a.destroy()); this.pets.splice(this.pets.indexOf(o), 1); } if (q) this.pets.push(this.mkPet(q, this.p.x - 40, this.p.y + 10, 1)); }
@@ -327,7 +327,7 @@ class World extends Phaser.Scene {
   /* 附近有水，或正在下雨 */
   wet(x, y) { if (this.M.lava) return false; if (S.wx !== 'sun' && !this.M.indoor && !this.M.dark) return true; const i = Math.floor(x / T), j = Math.floor(y / T); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if ((this.M.g[j + b] || [])[i + a] === 'w') return true; return false; }
   petsUp(dt) {
-    const p = this.p, night = S.min >= 20 * 60 || S.min < 5 * 60; this.pets.forEach(o => {
+    const p = this.p, night = S.min >= 20 * 60 || S.min < 5 * 60, c0 = this.cmd && this.cmd.k === 'pet' && this.cmd.o, tagged = c0 || this.pets.reduce((a, o) => { const d = Math.hypot(o.x - p.x, o.y - p.y); return !o.go && d < 2.4 * T && (!a || d < a.d) ? { o, d } : a; }, null); this.pets.forEach(o => {
       let vx = 0, vy = 0; o.t -= dt; o.cd -= dt; if (o.sk > 0) o.sk -= dt; const D = o.D, A = D.pet, live = q => q.st !== 'die' && !(q.stun > 0); let nap = 0;
       if (o.go) {
         const L = this.mobs.filter(q => q.st !== 'die' && q.st !== 'idle' && Math.hypot(q.x - o.x, q.y - o.y) < 4 * T), m = this.M.dungeon && ((this.cmd && this.cmd.k === 'mob' && this.cmd.m.st !== 'die' && this.cmd.m) || L.find(live) || L[0]), fast = A === 'splash' && this.wet(o.x, o.y) ? 2 : 1, far = A === 'sting';
@@ -341,13 +341,19 @@ class World extends Phaser.Scene {
           else if (A === 'dig' && this.M.dungeon && !m && Math.hypot(vx, vy) > 60) { o.ab = rnd(16, 28); const n = S.dig && Math.floor(S.dig / 10) === S.day ? S.dig % 10 : 0; if (n < 5) { S.dig = S.day * 10 + n + 1; const r = Math.random(), k = r < .12 + o.p.f * .02 ? 'it_truffle' : r < .42 ? 'it_root' : r < .7 ? 'it_mushroom' : 'it_ore'; o.a = .5; SFX.rustle(); for (let i = 0; i < 4; i++) this.part('fx_puff', o.x, o.y, rnd(-50, 50), -40, .4, .12, 0xb98850); this.drop(k, o.x, o.y, 1); if (k === 'it_truffle') UI.toast(`${o.p.n}挖到松露了！`, 1); } }
           else o.ab = .5; }
       } else if (night && D.f8) nap = 1;
+      else if (this.mapId === 'barn') {   // 屋裡：挑個地方慢慢走過去，停一下，再走
+        const near = Math.hypot(p.x - o.x, p.y - o.y), here = this.cmd && this.cmd.o === o;
+        if (o.t <= 0 && !o.to && !here) { for (let i = 0; i < 8 && !o.to; i++) { const x = rnd(1.6, 9.4) * T, y = rnd(4.6, 13.7) * T; if (!this.bad(x, y) && this.los(o.x, o.y, x, y) && !this.pets.some(q => q !== o && Math.hypot(q.x - x, (q.y - y) * 1.4) < 1.3 * T)) o.to = { x, y, t: 7 }; } o.t = o.to ? 0 : 1; o.v = clamp(D.spd * .62, 38, 76); if (D.f8 && Math.random() < .2) o.sk = 1; }
+        if (o.to) { const dx = o.to.x - o.x, dy = o.to.y - o.y, d = Math.hypot(dx, dy); o.to.t -= dt; if (here || d < 8 || o.to.t <= 0 || near < 46) { o.to = null; o.t = rnd(1, 5); } else { vx = dx / d * o.v; vy = dy / d * o.v; } }
+        this.pets.forEach(q => { const a = o.x - q.x, b = (o.y - q.y) * 1.3, e = Math.hypot(a, b), r = (D.r + q.D.r) * .95; if (q !== o && !q.go && e < r) { const f = (r - e) * 2.4; vx += (e ? a / e : 1) * f; vy += (e ? b / e : 0) * f; } }); if (this.bad(o.x + vx * dt, o.y)) vx = 0; if (this.bad(o.x, o.y + vy * dt)) vy = 0;
+      }
       else {
         if (o.work && o.cd <= 0) { o.cd = rnd(3, 6); for (let i = 0; i < 4; i++) this.part('fx_puff', o.x + rnd(-18, 18), o.y - 26, 0, 80, .33, .07, 0x7cc4ea); } const near = Math.hypot(p.x - o.x, p.y - o.y);
         if (o.t <= 0) { o.t = rnd(1.5, 4); o.w = Math.random() < (o.work ? .8 : .5) ? rnd(0, 6.3) : null; if (D.f8 && Math.random() < .12) o.sk = 1; if (Math.hypot(o.x - o.hx, o.y - o.hy) > (o.work ? 150 : 60)) o.w = Math.atan2(o.hy - o.y, o.hx - o.x); }
         if (A === 'bell' && o.p.f >= 6 && near < 3.5 * T && near > 62) { vx = (p.x - o.x) / near * 80; vy = (p.y - o.y) / near * 80; } else if (o.w != null && near > 40) { vx = Math.cos(o.w) * 26; vy = Math.sin(o.w) * 26; }
       }
       o.x += vx * dt; o.y += vy * dt; if (Math.abs(vx) > 6) o.fl = vx < 0; const mv = Math.hypot(vx, vy) > 8, bald = shorn(o.p); o.fr += dt * (mv ? 8 : 3); if (o.a > 0) o.a -= dt; const up = nap ? 0 : D.fly ? D.fly + Math.sin(performance.now() / 170 + o.hx) * 5 : bald && mv ? Math.abs(Math.sin(o.fr)) * 5 : 0;
-      o.spr.setPosition(o.x, o.y + 4 - up).setDepth(o.y).setFlipX(!!o.fl).setFrame(nap ? 10 : bald ? 7 : o.a > 0 ? D.cols + 1 : o.sk > 0 && D.f8 ? 7 : Math.floor(o.fr) % (mv || D.cols === 5 ? 4 : 1)); o.sh.setPosition(o.x, o.y); if (o.pk) o.pk.setPosition(o.x, o.y - o.spr.displayHeight * .86 - 12 - up + Math.sin(performance.now() / 260 + o.hx) * 3).setDepth(79000);
+      o.spr.setPosition(o.x, o.y + 4 - up).setDepth(o.y).setFlipX(!!o.fl).setFrame(nap ? 10 : bald ? 7 : o.a > 0 ? D.cols + 1 : o.sk > 0 && D.f8 ? 7 : Math.floor(o.fr) % (mv || D.cols === 5 ? 4 : 1)); o.sh.setPosition(o.x, o.y); if (o.tg) o.tg.setPosition(o.x, o.y + 20).setVisible(o === (tagged && tagged.o || tagged)); if (o.pk) o.pk.setPosition(o.x, o.y - o.spr.displayHeight * .86 - 12 - up + Math.sin(performance.now() / 260 + o.hx) * 3).setDepth(79000);
     });
   }
   /* 同行的居民：跟著走，看到魔物會幫忙 */

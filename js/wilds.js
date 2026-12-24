@@ -88,7 +88,8 @@ const wash = (M, col, mode = 'multiply') => c => { c.globalCompositeOperation = 
   };
 })();
 
-/* ---------- 魔物小屋（室內）：一隻一格，最多 12 隻 ---------- */
+/* ---------- 魔物小屋（室內）：魔物在屋裡自由走動，最多 12 隻 ---------- */
+/* 進門時各自站的位置，之後就到處走 */
 const STALL = Array.from({ length: PETMAX }, (_, i) => [2.4 + (i % 3) * 3.1, 6 + Math.floor(i / 3) * 2.25]);
 (() => {
   const w = 11, h = 16.2, H = Math.ceil(h), g = mkGrid(w, H, 'd'), wall = (x, y) => y < 3 || x < 1 || x > 9 || (y > 14 && (x < 4 || x > 6));
@@ -101,13 +102,10 @@ const STALL = Array.from({ length: PETMAX }, (_, i) => [2.4 + (i % 3) * 3.1, 6 +
     beam(P, .4 * P, 9 * P, 20); beam(P, 2.82 * P, 9 * P, 16); [1, 3.95, 6.8, 9.75].forEach(x => beam(x * P, .4 * P, 17, 2.6 * P));
     [[2.05, 1], [7.7, 1]].forEach(([x, y]) => { beam(x * P, y * P, 1.3 * P, 1.2 * P); const q = c.createLinearGradient(0, y * P, 0, (y + 1.2) * P); q.addColorStop(0, '#bfe4f5'); q.addColorStop(1, '#fbeebc'); c.fillStyle = q; c.fillRect(x * P + 10, y * P + 10, 1.3 * P - 20, 1.2 * P - 20); c.fillStyle = '#5a3820'; c.fillRect((x + .62) * P, y * P + 8, 5, 1.2 * P - 16); c.fillRect(x * P + 8, (y + .57) * P, 1.3 * P - 16, 5); });
     [0, 1].forEach(i => { c.fillStyle = '#4a2d19'; c.fillRect(i ? 10 * P : P - 14, .4 * P, 14, 14.6 * P); }); c.fillStyle = 'rgba(30,14,4,.28)'; c.fillRect(P, 3.05 * P, 9 * P, 14);
-    /* 乾草窩 */
-    STALL.forEach(([x, y]) => { c.fillStyle = 'rgba(60,32,10,.28)'; c.beginPath(); c.ellipse(x * P, (y + .06) * P, 1.24 * P, .66 * P, 0, 0, 7); c.fill(); for (let i = 0; i < 330; i++) { const t = R() * 6.283, d = Math.sqrt(R()), X = x * P + Math.cos(t) * d * 1.14 * P, Y = y * P + Math.sin(t) * d * .56 * P, a = R() * 3.1, l = 7 + R() * 9; c.strokeStyle = ['#e8c468', '#d6a848', '#f4db8e', '#b98a34'][Math.floor(R() * 4)]; c.lineWidth = 2.6; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l * .55); c.stroke(); } });
   };
-  const fences = []; for (let r = 0; r < 4; r++) for (let i = 0; i < 3; i++) for (const d of [-.5, .5]) fences.push(['p_木柵欄' + (i + r) % 3, STALL[r * 3 + i][0] + d, STALL[r * 3][1] - .72]);
   MAPS.barn = {
     name: '魔物小屋', w, h: H, up: -34, g, bg: '#1f140e', indoor: 1, wall, paint, solid: [[1, 2.9, 1.8, .7], [3, 2.9, 1.3, .7], [4.7, 2.9, 2.6, .7], [7.9, 2.9, 2, .7]], start: { x: 5.5, y: 14.9 }, glow: [], back: [],
-    props: [...fences, ['u_barrel', 1.75, 3.75], ['o_board', 3.6, 3.72], ['u_veggie', 5.95, 3.95], ['o_box', 8.5, 3.72], ['u_crate_apple', 9.5, 3.8]],
+    props: [['u_barrel', 1.75, 3.75], ['o_board', 3.6, 3.72], ['u_veggie', 5.95, 3.95], ['o_box', 8.5, 3.72], ['u_crate_apple', 9.5, 3.8]],
     acts: [
       { x: 3.6, y: 3.9, r: 1.3, hit: [2.8, 2.2, 1.6, 1.7], name: '魔物圖鑑', ty: 4.25, snd: 'page', fn: () => UI.dex() },
       { x: 5.95, y: 4, r: 1.3, hit: [4.7, 2.4, 2.5, 1.7], name: '飼料槽', ty: 4.25, fn: () => WORLD.feedAll() },
