@@ -55,6 +55,12 @@ const GEAR = {
   gear_cloak: { name: '狼毛披風', acc: 1, desc: '跑速加快 12%', need: { it_tail: 6 }, coin: 220 },
   gear_charm: { name: '凝膠護符', acc: 1, desc: '做任何事少耗 15% RP', need: { it_gel: 8, it_ore: 2 }, coin: 220 },
   gear_sachet: { name: '草藥香囊', acc: 1, desc: 'HP 會慢慢恢復', need: { it_herb: 6, it_mushroom: 3 }, coin: 220 },
+  /* 頭飾：戴了會直接出現在主角頭上。圖示 assets/art/hat_*.png，戴起來的樣子由 tools/build_hats.py 產生 */
+  hat_cloth: { name: '布帽', hat: 1, desc: '暖暖的，做任何事少耗 6% RP', need: { it_tail: 3 }, coin: 60 },
+  hat_leather: { name: '冒險者皮盔', hat: 1, def: .12, desc: '受到的傷害減少 12%', need: { it_tail: 4, it_tusk: 2 }, coin: 180 },
+  hat_wreath: { name: '草藥花冠', hat: 1, desc: '增加的好感多 20%', need: { it_herb: 6, it_mushroom: 2 }, coin: 90 },
+  hat_miner: { name: '礦工頭燈帽', hat: 1, def: .06, desc: '照亮晚上和遺跡，敲礦石多拿 1 個', need: { it_ore: 6, it_gel: 2 }, coin: 220 },
+  hat_slime: { name: '史萊姆帽', hat: 1, desc: '收服魔物的成功率提高 35%', need: { it_gel: 10 }, coin: 200 },
   gear_shield: { name: '木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
 };
 const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
@@ -62,7 +68,7 @@ const SKILLS = {
   sk_slash: { name: '強力斬', rp: 8, cd: 3 }, sk_rush: { name: '衝鋒', rp: 10, cd: 5 }, sk_double: { name: '二連矢', rp: 8, cd: 3 }, sk_rain: { name: '箭雨', rp: 15, cd: 7 },
   sk_fire: { name: '火球術', rp: 10, cd: 3 }, sk_bolt: { name: '雷暴術', rp: 18, cd: 8 }, sk_heal: { name: '治癒術', rp: 14, cd: 5 }, sk_holy: { name: '聖光彈', rp: 9, cd: 3 },
 };
-const guard = () => S.s ? GEAR[S.s].def : 0;
+const guard = () => 1 - [S.s, S.hat].reduce((m, g) => m * (1 - (g && GEAR[g].def || 0)), 1), slotOf = G => G.atk ? 'w' : G.acc ? 'a' : G.hat ? 'hat' : 's';
 /* 餐廳：員工、桌子、星級 */
 const STAFF = {
   mia: { name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
@@ -108,6 +114,6 @@ const QUESTS = [
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
 const newSave = () => ({
-  v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 10 }, plots: {}, own: [], w: null, s: null, a: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
+  v: 2, staff: { mia: 1 }, rep: 0, off: {}, day: 1, min: DAY_START, hp: 100, mhp: 100, rp: 80, mrp: 80, coin: 150, tool: 'hoe', tl: { hoe: 1, can: 1 }, cl: {}, junk: { '8,14': 'weed', '4,16': 'twig', '9,17': 'weed' }, inv: { seed_potato: 5, seed_wheat: 4, it_potato: 10 }, plots: {}, own: [], w: null, s: null, a: null, hat: null, up: {}, q: 0, stat: {}, seed: 'seed_potato', opened: 0, buff: null, best: 0, sound: 1,
   sk: {}, wx: 'sun', wn: 'sun', f: {}, met: {}, talk: {}, gift: {}, rq: [], rd: {}, kills: {}, cards: {}, box: {}, ship: {}, pets: [], go: -1, spouse: null, wed: null, school: 0, ev: {}, gone: {}, fog: {}, rl: {}, book: {}, full: 0, home: null, rest: 0,
 });

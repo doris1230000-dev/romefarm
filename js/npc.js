@@ -31,7 +31,7 @@ const REQ = {
   dune: [{ t: '爐子餓了', x: '木材。五根。', type: 'item', k: 'it_wood', n: 5, gift: { it_ore: 4 } }, { t: '好鐵難求', x: '想試新的打法，需要礦石。', type: 'item', k: 'it_ore', n: 6, gift: { coin: 220 } }, { t: '野豬牙刀柄', x: '野豬牙當刀柄最順手，幫我找三根。', type: 'item', k: 'it_tusk', n: 3, gift: { it_bless: 1 } }],
 };
 const hearts = v => Math.min(10, Math.floor((S.f[v] || 0) / 100));
-function love(v, n) { const h = hearts(v); S.f[v] = clamp((S.f[v] || 0) + Math.round(n * (1 + (lv('social') - 1) * .05)), 0, 1000); if (hearts(v) > h) { UI.toast(`和${VIL[v].name}的好感變成 ${hearts(v)} 顆心`, 1); SFX.love(); } }
+function love(v, n) { const h = hearts(v); S.f[v] = clamp((S.f[v] || 0) + Math.round(n * (1 + (lv('social') - 1) * .05) * (n > 0 && S.hat === 'hat_wreath' ? 1.2 : 1)), 0, 1000); if (hearts(v) > h) { UI.toast(`和${VIL[v].name}的好感變成 ${hearts(v)} 顆心`, 1); SFX.love(); } }
 /* 同行冒險：各人的打法。約會：最喜歡的地點與當時說的話 */
 const MATE = {
   leon: { d: 9, cd: 1, a: 'hit', c: 0xdfeaff, job: '近身揮劍', go: '走吧，我走你旁邊。危險的時候退到我後面。' }, dune: { d: 13, cd: 1.7, a: 'hit', c: 0xffc27a, job: '重擊，打退魔物', go: '……鎚子帶了。走。' },
