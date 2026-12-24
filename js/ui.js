@@ -87,12 +87,12 @@ const UI = (() => {
     else if (bt === 'ppl') h = `<div class="list">${Object.keys(VIL).map(v => S.met[v] ? li('face_' + v, '', VIL[v].name + sm2(S.spouse === v ? '伴侶' : S.wed === v ? '明天結婚' : isLove(v) ? '戀人' : VIL[v].job), `<span class="ht">${'♥'.repeat(hearts(v))}<s>${'♥'.repeat(10 - hearts(v))}</s></span>` + sm(`${hearts(v) > 9 ? '' : `下一顆心 ${Math.floor((S.f[v] || 0) % 100)}%　`}生日 ${bdText(BDAY[v])}${NPC.born(v) ? '，就是今天' : ''}`) + sm(`依賴 ${Math.min(3, S.rd[v] || 0)}/3　${S.gift[v] ? '今天送過禮' : '今天還沒送禮'}`)) : li('face_' + v, '', '？？？', sm('還不認識，到風鈴鎮打招呼吧'))).join('')}</div><p class="mut">里昂、莉芙、薇拉、賽絲、杜恩可以談戀愛：9 顆心會告白，只能和一位成為戀人。主線終章以後，10 顆心加上訂婚戒指就能求婚。</p>`;
     else if (bt === 'tale') h = STORY.tab();
     else h = reqList();
-    show(head('手冊') + tabs([['bag', '背包'], ['gear', '裝備'], ['abi', '能力'], ['ppl', '居民'], ['tale', '故事'], ['req', '委託']], bt, 'bt') + h + `<div class="row">${MAPS[map].dungeon ? btn('回農場', 'home', 'o') : ''}${btn('餐廳員工', 'st:crew')}${btn('魔物圖鑑', 'dex')}</div><div class="row">${btn('日曆', 'cal')}${btn('設定存檔', 'set')}</div>`, { keep, onClose: null });
+    show(head('手冊') + tabs([['bag', '背包'], ['gear', '裝備'], ['abi', '能力'], ['ppl', '居民'], ['tale', '故事'], ['req', '委託']], bt, 'bt') + h + `<div class="row">${btn('餐廳員工', 'st:crew')}${btn('魔物圖鑑', 'dex')}</div><div class="row">${btn('日曆', 'cal')}${btn('設定存檔', 'set')}</div>`, { keep, onClose: null });
   }
   const sm2 = t => `<em class="jb">${t}</em>`;
   const reqList = () => S.rq.length ? `<div class="list">${S.rq.map(r => li('face_' + r.v, '', r.t, sm(`${VIL[r.v].name}：${r.x}`) + `<span class="gl ${reqReady(r) ? 'ok' : ''}">${reqGoal(r)}（${reqNow(r)}/${r.n}）</span>`)).join('')}</div>` : '<p class="mut">目前沒有接委託。看鎮上的告示板，或直接問居民有什麼要幫忙。</p>';
   acts.bt = t => { bt = t; SFX.step(); draw(); }; acts.pick = k => { pick = k; SFX.pick(); draw(1); }; acts.eat = k => { eat(k); draw(1); };
-  acts.equip = g => { const G = GEAR[g]; const k = slotOf(G); S[k] = S[k] === g && !G.atk ? null : g; SFX.equip(); WORLD.look(); draw(1); }; acts.home = () => { close(1); WORLD.go('farm'); };
+  acts.equip = g => { const G = GEAR[g]; const k = slotOf(G); S[k] = S[k] === g && !G.atk ? null : g; SFX.equip(); WORLD.look(); draw(1); };
 
   /* ---------- 設定 ---------- */
   acts.set = m => show(head('設定存檔') + `<div class="row">${btn('音效：' + (S.sound ? '開' : '關'), 'snd')}${btn('試聽', 'hear')}${btn('名字生日', 'me')}</div><p class="mut" id="smsg"></p><p>遊戲會自動存在這個瀏覽器。${saveOK ? '' : '<b class="bad">目前瀏覽器不允許存檔，請用存檔碼保留進度。</b>'}換手機時，把存檔碼複製過去就能接著玩。</p><textarea id="code" rows="3" spellcheck="false" aria-label="存檔碼">${esc(saveCode())}</textarea><p class="mut" id="cmsg">${m || '要讀取別的進度，把存檔碼貼進上面的框，再按「讀取」。'}</p><div class="row">${btn('複製存檔碼', 'copy', 'g')}${btn('讀取', 'loadc')}</div><div class="row">${btn('重新開始遊戲', 'reset', 'r')}</div>`);
