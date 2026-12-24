@@ -57,7 +57,7 @@ const STORY = (() => {
   const OPS = {
     mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : { x: x * T, y: y * T }; return hold({ k: 'mv', o }); },
     show: ([, k]) => { C.act[k].al = 1; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); }, hide: ([, k]) => { C.act[k].al = 0; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); },
-    shake: () => { WORLD.cameras.main.shake(380, .007); return hold({ k: 't', t: .4 }); }, howl: () => { SFX.howl(); el.box.classList.add('mute'); return hold({ k: 't', t: 1 }); }, chime: () => { SFX.chime(); el.box.classList.add('mute'); return hold({ k: 't', t: 2 }); },
+    shake: () => { WORLD.cameras.main.shake(380, .007); return hold({ k: 't', t: .4 }); }, howl: () => { SFX.howl(); el.box.classList.add('mute'); return hold({ k: 't', t: 1 }); }, chime: () => { SFX.windbell(); el.box.classList.add('mute'); return hold({ k: 't', t: 2 }); },
   };
   async function pick(q) {
     el.box.classList.remove('mute'); portrait('me'); el.ln.innerHTML = '<span class="ask">要怎麼說？</span>'; el.box.classList.remove('end'); el.ch.innerHTML = q.map((o, i) => `<button data-a="cpick:${i}">${o[0]}</button>`).join('');

@@ -125,7 +125,9 @@ class World extends Phaser.Scene {
     this.pets.forEach(o => { if (o.go) return; const d = Math.hypot(o.x - w.x, o.y - 24 - w.y), F = FIELD, inF = this.mapId === 'farm' && w.y > F.y * T && w.y < (F.y + F.h) * T && w.x < (F.x + F.w) * T; if (d < (!inF ? 44 : bagN(o.p) || !o.p.day ? 30 : 0) && d < bd) { bd = d; b = o; } }); if (b) return { k: 'pet', o: b, x: b.x, y: b.y, r: 1.1 * T };
     this.nodes.forEach(o => { const d = Math.hypot(o.x - w.x, o.y - (o.up || 8) - w.y); if (d < (o.up ? 66 : 46) && d < bd) { bd = d; b = o; } }); if (b) return { k: 'node', o: b, x: b.x, y: b.y, r: 1.15 * T };
     const a = this.M.acts.find(q => { if (q.hitf) return q.hitf(w); const [x, y, ww, h] = q.hit; return w.x > x * T && w.x < (x + ww) * T && w.y > y * T && w.y < (y + h) * T; }); if (a) return { k: 'act', a, x: a.x * T, y: a.y * T, r: a.r * T };
-    const c = this.fieldCell(w); if (c) { if (this.todo(c.id)) return c; const tk = treeAt(c.id); if (tk) { const t = S.trees[tk]; UI.toast(t.g < TREE_DAYS ? `${TREES[t.k].name}樹還在長，再 ${TREE_DAYS - t.g} 天會結果` : `${TREES[t.k].name}樹還沒有果子。${TREES[t.k].se === seaOf() ? '當季每天都會結' : '現在不是產季，每 3 天結 1 個'}`); } else if (S.tool === 'seed' && ITEMS[S.seed] && ITEMS[S.seed].tree) UI.toast('果樹要 2×2 共四格空地'); else this.hint(this.need(c.id)); }
+    const c = this.fieldCell(w); if (c && this.todo(c.id)) return c;
+    const f = this.sv ? null : this.pets.find(o => o.go && Math.hypot(o.x - w.x, o.y - 24 - w.y) < 36); if (f && !this.mobs.some(m => m.st !== 'die' && m.st !== 'idle' && Math.hypot(m.x - f.x, m.y - f.y) < 6 * T)) return { k: 'pet', o: f, x: f.x, y: f.y, r: 3 * T };
+    if (c) { const tk = treeAt(c.id); if (tk) { const t = S.trees[tk]; UI.toast(t.g < TREE_DAYS ? `${TREES[t.k].name}樹還在長，再 ${TREE_DAYS - t.g} 天會結果` : `${TREES[t.k].name}樹還沒有果子。${TREES[t.k].se === seaOf() ? '當季每天都會結' : '現在不是產季，每 3 天結 1 個'}`); } else if (S.tool === 'seed' && ITEMS[S.seed] && ITEMS[S.seed].tree) UI.toast('果樹要 2×2 共四格空地'); else this.hint(this.need(c.id)); }
     return null;
   }
   fieldCell(w) { if (this.mapId !== 'farm') return null; const x = Math.floor(w.x / T), y = Math.floor(w.y / T), F = FIELD; return x >= F.x && y >= F.y && x < F.x + F.w && y < F.y + F.h ? { k: 'cell', id: x + ',' + y, x: (x + .5) * T, y: (y + .5) * T, r: .95 * T } : null; }
@@ -304,12 +306,18 @@ class World extends Phaser.Scene {
   snack() {
     const p = this.p, m = (this.cmd && this.cmd.k === 'mob' && this.cmd.m.st !== 'die' && this.cmd.m) || this.near(p.x, p.y, 4 * T); if (!m) return UI.toast('靠近魔物再丟零食'); if (m.D.boss) return UI.toast('頭目對零食沒興趣'); if (S.pets.length >= PETMAX) return UI.toast('魔物小屋住滿了'); if (!has('it_snack')) return UI.toast('捕捉要用寵物零食，雜貨攤有賣，爐灶也能做', 1);
     take('it_snack'); UI.skills(); this.cmd = null; p.path = null; this.turn(m.x, m.y); this.pose(.3); const s = this.add.image(p.x, p.y - 60, 'it_snack').setScale(.3).setDepth(70001); SFX.swing();
-    this.tweens.add({ targets: s, x: m.x, y: m.y - 20, duration: 320, onComplete: () => { s.destroy(); if (m.st === 'die') return; exp('tame', 3); const r = this.tameRate(m); if (Math.random() < r) { const n = m.D.name + (S.pets.filter(q => q.k === m.k).length + 1); S.pets.push({ k: m.k, n, f: 1, job: 'rest', day: 0, bag: {} }); if (S.go < 0) { S.go = S.pets.length - 1; S.pets[S.go].job = 'go'; } for (let i = 0; i < 6; i++) this.part('fx_heart', m.x + rnd(-30, 30), m.y - rnd(20, 60), 0, -70, .9, .5); m.spr.destroy(); m.sh.destroy(); this.mobs.splice(this.mobs.indexOf(m), 1); SFX.love(); UI.toast(`${n}成為夥伴了！${S.go === S.pets.length - 1 ? '現在會跟著你戰鬥' : '回魔物小屋可以安排工作'}`, 1); if (S.go === S.pets.length - 1) this.pets.push(this.mkPet(S.pets[S.go], m.x, m.y, 1)); count('tame'); save(); } else { this.num(m.x, m.y - 80, '沒成功', '#ffd6a8'); SFX.no(); m.seen = 1; } } });
+    this.tweens.add({ targets: s, x: m.x, y: m.y - 20, duration: 320, onComplete: () => { s.destroy(); if (m.st === 'die') return; exp('tame', 3); const r = this.tameRate(m); if (Math.random() < r) { const n = m.D.name + (S.pets.filter(q => q.k === m.k).length + 1); S.pets.push({ k: m.k, n, f: 1, job: 'rest', day: 0, bag: {} }); if (S.go < 0) { S.go = S.pets.length - 1; S.pets[S.go].job = 'go'; } for (let i = 0; i < 6; i++) this.part('fx_heart', m.x + rnd(-30, 30), m.y - rnd(20, 60), 0, -70, .9, .5); m.spr.destroy(); m.sh.destroy(); this.mobs.splice(this.mobs.indexOf(m), 1); SFX.love(); UI.toast(`${n}成為夥伴了！${S.go === S.pets.length - 1 ? '會跟著你走，點牠可以叫牠回小屋' : '已經先回魔物小屋了'}`, 1); if (S.go === S.pets.length - 1) this.pets.push(this.mkPet(S.pets[S.go], m.x, m.y, 1)); count('tame'); save(); } else { this.num(m.x, m.y - 80, '沒成功', '#ffd6a8'); SFX.no(); m.seen = 1; } } });
   }
   /* 點農場上的魔物：收牠產的東西，順便摸摸 */
-  petTap(o) {
+  petTap(o, pat) {
+    if (o.p === S.pets[S.go] && !pat) return UI.petMenu(o);
     const p = o.p, k = Object.keys(p.bag || {}).reverse().find(q => p.bag[q]); if (!k && p.day) return UI.barn(S.pets.indexOf(p)); o.sk = 1; if (k) { petTake(p); this.lift(k, { x: o.x, y: o.y }); if (o.pk) { o.pk.destroy(); o.pk = null; } }
     if (!p.day) { p.day = 1; const a = p.f; p.f = Math.min(10, p.f + 1); exp('tame', 3); for (let i = 0; i < 4; i++) this.part('fx_heart', o.x + rnd(-24, 24), o.y - rnd(30, 60), 0, -60, .8, .4); const h = HELP.find(q => q[0] === p.f); if (h && p.f > a) UI.toast(`${p.n}好感 ${p.f}，會幫忙${h[1]}了！到魔物小屋選「農耕」`, 1); } SFX.love(); this.tag(o); save();
+  }
+  /* 叫跟著自己的魔物回小屋 */
+  petHome(o) {
+    const p = o.p, i = S.pets.indexOf(p); if (i < 0 || i !== S.go) return; S.go = -1; p.job = 'rest'; for (let j = 0; j < 5; j++) this.part('fx_heart', o.x + rnd(-24, 24), o.y - rnd(20, 60), 0, -60, .8, .4);
+    this.goPets(); if (this.mapId === 'barn') { this.penPets(); const n = this.pets.find(q => q.p === p); if (n && !this.bad(o.x, o.y)) { n.x = o.x; n.y = o.y; } } SFX.love(); save(); UI.toast(this.mapId === 'barn' ? `${p.n}留在小屋休息了` : `${p.n}先回魔物小屋了`, 1);
   }
   /* 農場只看得到正在下田的；其他都在小屋裡，晚上和雨天全部回小屋 */
   penPets() {
