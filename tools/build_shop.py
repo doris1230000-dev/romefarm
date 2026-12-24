@@ -137,3 +137,14 @@ fg = mask([q1((28, 545), (45, 450), (125, 450), (150, 500), (205, 515), (205, 57
 isl = mask([q1((484, 520), (520, 490), (560, 450), (600, 465), (820, 575), (812, 690), (710, 738), (690, 730), (490, 635))])
 for n, m in (('counter', fg), ('island', isl)):
     b = np.asarray(res).copy(); b[..., 3] = np.where(m & ~gap, b[..., 3], 0); im2 = Image.fromarray(b); bb = im2.getbbox(); im2.crop(bb).save(os.path.join(A, n + '.webp'), quality=92, method=6); print(n, [bb[0] - CR[0], bb[1] - CR[1], bb[2] - bb[0], bb[3] - bb[1]])
+# 6) 鎮上的家具行：拿穀倉換成藍屋頂，院子擺上家具
+import colorsys
+bn = Image.open(os.path.join(R, 'assets/art/b_barn.png')).convert('RGBA'); px = bn.load(); rm = Image.new('L', bn.size); ImageDraw.Draw(rm).polygon([(88, 66), (100, 78), (246, 14), (282, 62), (306, 134), (172, 206), (160, 150), (134, 104), (98, 84)], fill=255); rp = rm.load()
+for y in range(bn.height):
+    for x in range(bn.width):
+        r_, g_, b_, a_ = px[x, y]; h_, l_, s_ = colorsys.rgb_to_hls(r_ / 255, g_ / 255, b_ / 255)
+        if rp[x, y] and a_ and .085 < h_ < .17 and s_ > .3 and l_ > .3: r_, g_, b_ = colorsys.hls_to_rgb(.53, l_ * .86, s_ * .62); px[x, y] = (int(r_ * 255), int(g_ * 255), int(b_ * 255), a_)
+cv_ = Image.new('RGBA', (350, 330)); cv_.alpha_composite(bn, (0, 4))
+for k, z, x, y in [('hutch', .5, 296, 262), ('chair_blue', .52, 193, 292), ('table_red', .72, 252, 326), ('lamp', .5, 322, 306), ('chair_white', .54, 160, 316)]:
+    i_ = items[k]; i_ = i_.resize((round(i_.width * z), round(i_.height * z)), Image.LANCZOS); cv_.alpha_composite(i_, (min(350 - i_.width, round(x - i_.width / 2)), y - i_.height))
+cv_.quantize(255, method=Image.Quantize.FASTOCTREE).save(os.path.join(R, 'assets/art/b_furn.png'), optimize=True)

@@ -230,7 +230,7 @@ async function buildArt(onStep) {
   if (keys.some(k => /^[@#]/.test(k) && !pics[k])) throw new Error('素材沒有載入完整');
   Object.keys(PACK.sheets).forEach(k => { SHEET[k] = pics['#' + k]; }); for (const k in PACK.tiles) TILE[k] = cut(pics['@tiles'], PACK.tiles[k]);
   ['room', 'counter', 'island', 'hatch'].forEach(k => { const p = pics['@r_' + k]; ART['r_' + k] = cut(p, [0, 0, p.width, p.height]); DEFS['r_' + k] = { s: 1, res: 1 }; });
-  for (const k in PACK.furn) { const a = ART['u_' + k] = cut(pics['@furn'], PACK.furn[k]), b = ART['u_' + k + '_f'] = canvas(a.width, a.height), x = b.getContext('2d'); x.translate(a.width, 0); x.scale(-1, 1); x.drawImage(a, 0, 0); DEFS['u_' + k] = DEFS['u_' + k + '_f'] = { s: 1, res: 1 }; }   // 家具：正反兩面
+  for (const k in PACK.furn) { const a = ART['u_' + k] = cut(pics['@furn'], PACK.furn[k]), b = ART['u_' + k + '_f'] = canvas(a.width, a.height), x = b.getContext('2d'); x.translate(a.width, 0); x.scale(-1, 1); x.drawImage(a, 0, 0); DEFS['u_' + k] = DEFS['u_' + k + '_f'] = { s: (FURN[k] || { s: 1 }).s, res: 1 }; }   // 家具：正反兩面
   for (const g in PACK_ICON) for (const k in PACK_ICON[g]) { ART[k] = cut(pics['@' + g], PACK[g][PACK_ICON[g][k]]); DEFS[k] = { s: .38, res: 1 }; }
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
   for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }

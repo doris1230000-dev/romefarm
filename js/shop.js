@@ -19,10 +19,18 @@ const FURN = {
 };
 const MAX_TABLE = 9, charm = () => { const n = {}; return S.room.reduce((a, f) => { n[f.k] = (n[f.k] || 0) + 1; return a + (n[f.k] <= 3 ? FURN[f.k].c : 0); }, 0); };   // 同一種最多算三件
 const foot = f => { const D = FURN[f.k]; return f.f && D.g !== 'chair' ? [D.h, D.w] : [D.w, D.h]; };
+/* 一開始只有兩張桌子（各配兩張椅子），其他都要到家具行買 */
 function firstRoom(n) {
   const L = [], t = (k, u, v, ...c) => { L.push({ k, u, v }); c.forEach(([a, b]) => L.push({ k: 'chair_' + (k === 'table_red' ? 'red' : 'white'), u: a, v: b })); };
-  [['table_red', 3, 9, [2, 9], [4, 8]], ['table_lamp', 8, 9, [7, 9], [9, 8]], ['table_red', 10, 3, [9, 3], [11, 2]], ['table_lamp', 3, 13, [2, 13], [4, 12]], ['table_red', 9, 13, [8, 13], [10, 12]], ['table_lamp', 13, 5, [12, 6], [14, 4]]].slice(0, n).forEach(a => t(...a));
-  return L.concat([{ k: 'rug_big', u: 8, v: 8 }, { k: 'plant', u: 0, v: 14 }, { k: 'plant2', u: 14, v: 0 }, { k: 'plant', u: 14, v: 14 }, { k: 'sign', u: 14, v: 11 }, { k: 'planter', u: 6, v: 11 }]);
+  [['table_red', 3, 9, [2, 9], [4, 8]], ['table_lamp', 8, 9, [7, 9], [9, 8]], ['table_red', 10, 3, [9, 3], [11, 2]], ['table_lamp', 3, 13, [2, 13], [4, 12]]].slice(0, n).forEach(a => t(...a)); return L;
+}
+/* 舊存檔整理：家具原本誤放在出荷箱的欄位，搬到自己的倉庫；上一版免費送的東西收回，只留兩桌（買過的都保留） */
+function roomFix() {
+  S.furn = S.furn || {}; for (const k in S.box) if (FURN[k]) { S.furn[k] = (S.furn[k] || 0) + S.box[k]; delete S.box[k]; } for (const k in S.ship) if (FURN[k]) delete S.ship[k];
+  if (S.rv === 2) return; S.rv = 2; if (!S.room) { S.room = firstRoom(2 + clamp((S.tables || 4) - 4, 0, 2)); return; }
+  /* 免費的排在前面、買的在後面，所以收回的是前面那幾件 */
+  const drop = (k, nth, near) => { if (S.furn[k]) { if (!--S.furn[k]) delete S.furn[k]; return null; } const L = S.room.filter(f => f.k === k), o = (near && L.find(f => Math.hypot(f.u - near.u - .5, f.v - near.v - .5) < 2.3)) || L[Math.min(nth, L.length - 1)]; if (o) S.room.splice(S.room.indexOf(o), 1); return o; };
+  [['table_red', 'chair_red'], ['table_lamp', 'chair_white']].forEach(([t, c]) => { const o = drop(t, 1); drop(c, 2, o); drop(c, 2, o); }); ['rug_big', 'plant', 'plant', 'plant2', 'sign', 'planter'].forEach(k => drop(k, 0));
 }
 /* 不能擺東西的格子：廚房、櫃台小門前、固定的酒桶、大門 */
 const FIXED = [[0, 0, 9, 6], [2, 6, 2, 1], [0, 6, 2, 3], [11, 0, 2, 2]], DOORWAY = [13, 8, 3, 3], hit4 = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
@@ -32,7 +40,7 @@ const DOOR = [17, 9.2];
 MAPS.shop = {
   name: '餐廳', w: 27, h: 17.5, cs: 16, bg: '#2f2019', indoor: 1, room: 1, solid: [], props: [], tables: [], wall: () => false,
   start: { x: XY(14.3, 9.2).x / T, y: XY(14.3, 9.2).y / T }, exits: [{ x: 1200 / T, y: 890 / T, w: 4, h: 3, to: 'town' }], from: {},
-  prep() { if (!S.room) S.room = firstRoom(S.tables || 4); if (!S.box) S.box = {}; },
+ 
   dep(x, y) { const { u, v } = UV(x, y); return u < 8.25 && v < 5.42 ? y - 3000 : y; },
   blocked(x, y) {
     const { u, v } = UV(x, y), p = .16; if (u > 15 && v > 7.7 && v < 10.7) return u > 17.5; if (u < .3 || v < .3 || u > 15.35 || v > 15.35) return true;
@@ -107,13 +115,15 @@ Object.assign(World.prototype, {
   spot(f, cu, cv, m = 1e9) { const [w, h] = foot(f), L = []; for (let u = 0; u <= 15 - w; u++) for (let v = 0; v <= 15 - h; v++) { const d = Math.hypot(u + w / 2 - cu, v + h / 2 - cv); if (d < m && this.fits(f, u, v)) L.push([d, u, v]); } L.sort((a, b) => a[0] - b[0]); return L.length ? (FURN[f.k].t === 'rug' ? L[0] : L.slice(0, 40).find(c => this.clear(f, c[1], c[2])) || L[0]).slice(1) : null; },
   /* 擺在這裡會不會堵住廚房或讓別的座位走不到 */
   clear(f, u, v) { const a = [f.u, f.v], on = S.room.includes(f); f.u = u; f.v = v; if (!on) S.room.push(f); this.grid(this.M); this.flood(); const p = XY(3, 6.6), ok = this.canReach(p.x, p.y) && this.M.tables.every(t => t.f === f || this.canReach(t.ax * T, t.ay * T)); if (!on) S.room.pop(); [f.u, f.v] = a; return ok; },
+  /* 新椅子優先放到椅子最少的桌子旁邊 */
+  byTable(f, c) { const L = []; S.room.forEach(t => { if (FURN[t.k].g !== 'table') return; const n = this.fs.filter(o => o.tb === t).length, d = Math.hypot(t.u + 1 - c.u, t.v + 1 - c.v) / 100; [[-1, 0], [0, -1], [2, 1], [1, 2], [-1, 1], [1, -1], [2, 0], [0, 2]].forEach(([a, b], i) => { if (n < 4 && this.fits(f, t.u + a, t.v + b)) L.push([n + d + i / 1e4, t.u + a, t.v + b]); }); }); const o = L.sort((a, b) => a[0] - b[0]).find(q => this.clear(f, q[1], q[2])); return o && o.slice(1); },
   edAdd(k) {
-    const E = this.ed, D = FURN[k], own = S.box[k] > 0; if (!own && S.coin < D.cost) { SFX.no(); return UI.toast(`還差 ${D.cost - S.coin} 元`); } if (D.g === 'table' && S.room.filter(f => FURN[f.k].g === 'table').length >= MAX_TABLE) { SFX.no(); return UI.toast(`最多擺 ${MAX_TABLE} 張桌子`); }
-    const c = UV(this.cx, this.cy), f = { k, u: 0, v: 0 }, [w, h] = foot(f), b = this.spot(f, c.u, c.v);
-    if (!b) { SFX.no(); return UI.toast('沒有空位了，先收起一些東西'); } [f.u, f.v] = b; if (own) { if (!--S.box[k]) delete S.box[k]; } else { S.coin -= D.cost; SFX.coin(); } S.room.push(f); E.sel = f; const p = XY(f.u + w / 2, f.v + h / 2); E.cx += (p.x - E.cx) * .6; E.cy += (p.y - E.cy) * .6; this.room(); save(); UI.hud(); UI.edit();
+    const E = this.ed, D = FURN[k]; if (!S.furn[k]) return; if (D.g === 'table' && S.room.filter(f => FURN[f.k].g === 'table').length >= MAX_TABLE) { SFX.no(); return UI.toast(`最多擺 ${MAX_TABLE} 張桌子`); }
+    const c = UV(this.cx, this.cy), f = { k, u: 0, v: 0 }, [w, h] = foot(f), b = (D.g === 'chair' && this.byTable(f, c)) || this.spot(f, c.u, c.v);
+    if (!b) { SFX.no(); return UI.toast('沒有空位了，先收起一些東西'); } [f.u, f.v] = b; if (!--S.furn[k]) delete S.furn[k]; SFX.step(); S.room.push(f); E.sel = f; const p = XY(f.u + w / 2, f.v + h / 2); E.cx += (p.x - E.cx) * .6; E.cy += (p.y - E.cy) * .6; this.room(); save(); UI.hud(); UI.edit();
   },
   edTurn() { const f = this.ed.sel; if (!f) return; const o = f.f, [a, c] = foot(f); f.f = o ? 0 : 1; const b = this.spot(f, f.u + a / 2, f.v + c / 2, 4); if (!b) { f.f = o; SFX.no(); return UI.toast('轉向的空間不夠'); } [f.u, f.v] = b; SFX.step(); this.room(); save(); },
-  edStore() { const f = this.ed.sel; if (!f) return; S.room.splice(S.room.indexOf(f), 1); S.box[f.k] = (S.box[f.k] || 0) + 1; this.ed.sel = null; SFX.pick(); this.room(); save(); UI.edit(); },
+  edStore() { const f = this.ed.sel; if (!f) return; S.room.splice(S.room.indexOf(f), 1); S.furn[f.k] = (S.furn[f.k] || 0) + 1; this.ed.sel = null; SFX.pick(); this.room(); save(); UI.edit(); },
   edUpd(dt) {
     const E = this.ed, g = this.mark, z = this.cameras.main, W = z.width / z.zoom, H = z.height / z.zoom; if (E.at) { const m = 40, w = z.width / GAME.dpr, h = z.height / GAME.dpr - $('#edbar').offsetHeight, v = 420 * dt; let mv = 0; if (E.at.sx < m) { E.cx -= v; mv = 1; } if (E.at.sx > w - m) { E.cx += v; mv = 1; } if (E.at.sy < m) { E.cy -= v; mv = 1; } if (E.at.sy > h - m) { E.cy += v; mv = 1; } if (mv) this.edMove(E.at.sx, E.at.sy); }
     const lim = (c, a, m) => a >= m ? clamp(c, m / 2 - 90, m / 2 + 130) : clamp(c, a / 2 - 60, m - a / 2 + 60); E.cx = lim(E.cx, W, this.M.w * T); E.cy = clamp(E.cy, Math.min(420, H / 2 - 60), Math.max(860, this.M.h * T - H / 2 + 180)); this.cx = E.cx; this.cy = E.cy; z.centerOn(this.cx, this.cy);

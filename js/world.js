@@ -7,7 +7,7 @@ class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
   create() {
-    WORLD = this; const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M); if (this.mapId === 'shop') extraSheets();
+    WORLD = this; roomFix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M); if (this.mapId === 'shop') extraSheets();
     for (const k in ART) if (!tx.exists(k)) tx.addCanvas(k, ART[k]);
     for (const k in SHEET) if (!tx.exists(k)) { const [w, h, c] = PACK.sheets[k]; if (c === 1) tx.addImage(k, SHEET[k]); else tx.addSpriteSheet(k, SHEET[k], { frameWidth: w, frameHeight: h }); }
     if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addCanvas('shade_', c); }
