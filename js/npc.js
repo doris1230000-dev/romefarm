@@ -38,7 +38,9 @@ const REQ = {
   dolly: [{ t: '小布的新衣服', x: '「我要新衣服！」……需要兩團羊毛。', type: 'item', k: 'it_wool', n: 2, gift: { it_doll: 1, coin: 120 } }, { t: '紅色的顏料', x: '……草莓的紅色，染出來最漂亮。可以給我四顆嗎？', type: 'item', k: 'it_strawberry', n: 4, gift: { coin: 260 } }, { t: '最小的箱子', x: '「朵莉要做展示用的小房子！」……木材，六根。', type: 'item', k: 'it_wood', n: 6, gift: { it_bless: 1 } }],
 };
 const hearts = v => Math.min(10, Math.floor((S.f[v] || 0) / 100));
-function love(v, n) { const h = hearts(v); S.f[v] = clamp((S.f[v] || 0) + Math.round(n * (1 + (lv('social') - 1) * .05) * (n > 0 && S.hat === 'hat_wreath' ? 1.2 : 1) * (n > 0 ? fest('love') : 1)), 0, 1000); if (hearts(v) > h) { UI.toast(`和${VIL[v].name}的好感變成 ${hearts(v)} 顆心`, 1); SFX.love(); } }
+/* 越熟，日常互動（聊天、送禮、委託、約會）加得越慢；看故事和生日禮物（full）不打折。照一般玩法，大約一個季節走到 9 顆心 */
+const SLOW = [1, .7, .45, .3, .2, .15, .11, .09, .07, .06];
+function love(v, n, full) { const h = hearts(v), k = n > 0 && !full ? SLOW[Math.min(9, h)] : 1; S.f[v] = clamp(Math.round(((S.f[v] || 0) + n * k * (1 + (lv('social') - 1) * .05) * (n > 0 && S.hat === 'hat_wreath' ? 1.2 : 1) * (n > 0 ? fest('love') : 1)) * 10) / 10, 0, 1000); if (hearts(v) > h) { UI.toast(`和${VIL[v].name}的好感變成 ${hearts(v)} 顆心`, 1); SFX.love(); } }
 /* 同行冒險：各人的打法。約會：最喜歡的地點與當時說的話 */
 const MATE = {
   leon: { d: 9, cd: 1, a: 'hit', c: 0xdfeaff, job: '近身揮劍', go: '走吧，我走你旁邊。危險的時候退到我後面。' }, dune: { d: 13, cd: 1.7, a: 'hit', c: 0xffc27a, job: '重擊，打退魔物', go: '……鎚子帶了。走。' },
@@ -108,7 +110,7 @@ const NPC = {
   /* 目前的關係可以說的話 */
   pool(v) { const V = SAY[v], h = hearts(v); if (S.spouse === v) return V.w.d.concat(V.w[S.min < 720 ? 'm' : S.min >= OPEN_AT ? 'n' : 'd']); if (isLove(v)) return V.l.concat(V.s, V.c); return h >= 6 ? V.c.concat(V.b, taken(v) ? [] : V.s || []) : h >= 3 ? V.b.concat(V.a) : V.a; },
   home(v) { const w = SAY[v].w; return pickOne(festOf(S.day) ? w.f : S.min < 720 ? w.m : S.min >= OPEN_AT ? w.n : w.d); },
-  gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const bd = NPC.born(v); const b = V.best.includes(k), l = V.like.includes(k); love(v, (b ? 80 : l ? 45 : 22) * (bd ? 5 : 1)); if (bd) { SFX.win(); return UI.say(V.name, 'face_' + v, HB[v][1], [{ t: '生日快樂！', main: 1, fn: () => NPC.menu(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)) }], '生日'); } SFX[b || l ? 'love' : 'ok'](); NPC.event(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)); },
+  gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const bd = NPC.born(v); const b = V.best.includes(k), l = V.like.includes(k); love(v, (b ? 80 : l ? 45 : 22) * (bd ? 5 : 1), bd); if (bd) { SFX.win(); return UI.say(V.name, 'face_' + v, HB[v][1], [{ t: '生日快樂！', main: 1, fn: () => NPC.menu(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)) }], '生日'); } SFX[b || l ? 'love' : 'ok'](); NPC.event(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)); },
   event(v, t) { NPC.menu(v, t); },
   born: v => onDay(BDAY[v]),
   /* 約會：選地點，選對了加更多好感 */

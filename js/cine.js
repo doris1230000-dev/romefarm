@@ -76,7 +76,7 @@ const STORY = (() => {
   function finish(c) {
     if (C !== c) return; const W = WORLD, sc = c.sc, ok = !c.no || c.re, first = !c.re && !S.sc[sc.id] && ok; if (!ok) (S.vd = S.vd || {})[sc.v] = S.day; if (c.re && !S.sc[sc.id]) { S.sc[sc.id] = S.day; save(); } clearInterval(typing); typing = null; C = null; el = null;
     if (first) { S.sc[sc.id] = S.day; if (!sc.v) S.sd = S.day; else (S.vd = S.vd || {})[sc.v] = S.day; if (sc.done) sc.done(); if (sc.conf) S.lover = sc.v; if (sc.prop) { take('it_ring'); S.lover = S.wed = sc.v; S.wedAt = S.day + 1; } if (sc.rep) S.rep = (S.rep || 0) + sc.rep; }
-    W.after = !first ? null : () => { for (const k in sc.gift) give(k, sc.gift[k]); if (sc.v) c.gain[sc.v] = (c.gain[sc.v] || 0) + 20; const l = Object.keys(c.gain); l.forEach(v => S.met[v] && love(v, c.gain[v])); exp('social', 3); UI.toast(`故事「${sc.t}」收進手冊了${sc.gift ? '，收到' + giftText(sc.gift) : ''}${sc.rep ? `，餐廳評價 +${sc.rep}` : ''}${sc.note ? '。' + sc.note : ''}${sc.conf ? `。你和${VIL[sc.v].name}成為戀人了` : ''}${sc.prop ? '。明天早上到風鈴鎮的廣場舉行婚禮' : ''}`, 1); SFX.love(); UI.hud(); UI.hot(); save(); };
+    W.after = !first ? null : () => { for (const k in sc.gift) give(k, sc.gift[k]); if (sc.v) c.gain[sc.v] = (c.gain[sc.v] || 0) + 20; const l = Object.keys(c.gain); l.forEach(v => S.met[v] && love(v, c.gain[v], 1)); exp('social', 3); UI.toast(`故事「${sc.t}」收進手冊了${sc.gift ? '，收到' + giftText(sc.gift) : ''}${sc.rep ? `，餐廳評價 +${sc.rep}` : ''}${sc.note ? '。' + sc.note : ''}${sc.conf ? `。你和${VIL[sc.v].name}成為戀人了` : ''}${sc.prop ? '。明天早上到風鈴鎮的廣場舉行婚禮' : ''}`, 1); SFX.love(); UI.hud(); UI.hot(); save(); };
     W.backAt = c.back; W.go(c.back.map); UI.close(); $('#app').classList.remove('cine');
   }
 
