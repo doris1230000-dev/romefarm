@@ -104,3 +104,4 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 #skills .tame.on{animation:tame 1s infinite}@keyframes tame{50%{box-shadow:0 0 0 2px var(--gold),0 0 0 7px #ffe27a}}@media(prefers-reduced-motion:reduce){#skills .tame.on{animation:none;box-shadow:0 0 0 5px #ffe27a}}
 
 .fd{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.fd button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:2px solid #cfb98a;border-radius:8px;background:#fff8e4;color:inherit;font:inherit}.fd .ico{width:34px;height:34px}.fd small{margin:0!important;font-size:12px}.fd b{position:absolute;right:4px;top:3px;min-width:18px;padding:0 4px;border-radius:9px;background:#3a2417;color:#fff;font-size:11px;line-height:18px;text-align:center}.fd button:disabled{opacity:.45}
+.two{display:grid;gap:8px}

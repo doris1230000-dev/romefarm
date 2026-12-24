@@ -4,7 +4,7 @@
 const STORY = (() => {
   const val = f => typeof f === 'function' ? f() : f, SEE = { '!': '！', '?': '？', '…': '…', '♥': '♥', '♪': '♪' }, GAP = 28, SPD = 190;
   const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: '史萊姆', cow: S => S.sc.barton1 ? '花花' : '蜜露乳牛', sheep: '雲絮綿羊', hen: '晨曦咕咕雞' }, PIT = { leon: 210, dune: 170, barton: 150, dolly: 470, cow: 140, sheep: 330, hen: 620, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600 };
-  const nameOf = k => VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'me' ? 'por_hero' : VIL[k] ? 'por_' + k : STAFF[k] ? 'face_w_' + k : 'mob_' + k;
+  const nameOf = k => VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'me' ? 'por_hero' : VIL[k] ? 'por_' + k : STAFF[k] ? (ART['por_' + k] ? 'por_' : 'face_w_') + k : 'mob_' + k;
   let C = null, el = null, typing = null;
 
   /* ---------- 哪一段可以演 ---------- */

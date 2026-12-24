@@ -1,11 +1,11 @@
 /* 四季：把同一套素材換成春櫻、秋葉、冬雪。只在需要時才產生，夏天就是原本的樣子 */
 "use strict";
 const SEAS = (() => {
-  const LEAF = /^(p_(樹|灌木|蕨類|草叢|小草|盆栽|尖木柵|長草)|ftree_)/, HOUSE = /^(b_|o_|p_)/;
+  const LEAF = /^(p_(樹|灌木|蕨類|草叢|小草|盆栽|尖木柵|長草|蘆叢|香蒲|採草|莓叢|香草|野花|向日葵|薰衣草|玫瑰叢|鳶尾|睡蓮)|ftree_)/, HOUSE = /^(b_|o_|p_)/;
   /* 綠色部分依明暗換成 [暗, 亮]；null 表示不變 */
   const GRASS = [[[70, 128, 62], [176, 220, 116]], null, [[112, 92, 44], [214, 184, 98]], [[150, 172, 196], [246, 250, 254]]];
   const TREE = { 樹0: [[[60, 118, 62], [170, 218, 110]], null, [[122, 44, 22], [240, 146, 56]], 0], 樹1: [[[60, 118, 62], [170, 218, 110]], null, [[112, 32, 28], [226, 96, 60]], 0], 樹2: [[[176, 82, 116], [255, 214, 228]], null, [[128, 84, 20], [248, 208, 88]], 0], 果樹: [[[60, 118, 62], [170, 218, 110]], null, [[104, 92, 34], [216, 186, 92]], 0], 灌木: [[[60, 118, 62], [180, 224, 120]], null, [[112, 74, 30], [220, 168, 78]], 0] }, FROST = [[64, 92, 112], [240, 247, 252]];
-  const ramp = (k, s) => { const n = k.slice(2), t = k.startsWith('ftree') ? TREE.果樹 : TREE[n] || (n.startsWith('灌木') ? TREE.灌木 : null); return s === 3 ? FROST : t ? t[s] : GRASS[s]; };
+  const ramp = (k, s) => { const n = k.slice(2), t = k.startsWith('ftree') ? TREE.果樹 : TREE[n] || (n.startsWith('灌木') ? TREE.灌木 : n.startsWith('樹大') ? TREE.樹0 : n.startsWith('樹') ? TREE.果樹 : null); return s === 3 ? FROST : t ? t[s] : GRASS[s]; };
   function recolor(src, R, snow, white) {
     const c = canvas(src.width, src.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0); const w = c.width, h = c.height, d = x.getImageData(0, 0, w, h), p = d.data;
     for (let i = 0; i < p.length; i += 4) {
@@ -19,6 +19,16 @@ const SEAS = (() => {
   function key(k, s = seaOf()) {
     if (s === 1 || !ART[k] || k.includes('@')) return k; const leaf = LEAF.test(k); if (!leaf && !(s === 3 && HOUSE.test(k))) return k;
     const n = k + '@' + s; if (!ART[n]) { ART[n] = recolor(ART[k], leaf || s === 3 ? ramp(leaf ? k : 'p_', s) : null, s === 3 ? leaf ? .06 : k[0] === 'b' ? .05 : .13 : 0); DEFS[n] = DEFS[k]; } return n;
+  }
+  /* 手繪地圖換季：草地、樹木、其他（水、路、花）分開處理；夏天是原圖 */
+  const PAINT = [{ g: [[74, 132, 66], [184, 226, 122]], t: [[52, 104, 66], [150, 206, 112]], m: null }, null, { g: [[116, 98, 48], [222, 194, 108]], t: [[96, 40, 26], [226, 128, 52]], m: null }, { g: [[142, 164, 190], [246, 250, 254]], t: [[64, 92, 112], [206, 222, 236]], m: [[238, 244, 250], .3] }];
+  function paint(c, img, s, w, h) {
+    c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, w, h); const P = PAINT[s]; if (!P) return; const d = c.getImageData(0, 0, w, h), p = d.data;
+    for (let i = 0; i < p.length; i += 4) {
+      const r = p[i], g = p[i + 1], b = p[i + 2]; const l = r * .3 + g * .59 + b * .11; if (g > r * 1.03 && (g > b * 1.04 && !(b > r * 1.25) || g > b && l < 95)) { const t = clamp((l - 24) / 158, 0, 1), a = clamp((l - 88) / 34, 0, 1), A = P.t, B = P.g; for (let k = 0; k < 3; k++) { const u = A[0][k] + (A[1][k] - A[0][k]) * t, v = B[0][k] + (B[1][k] - B[0][k]) * t; p[i + k] = u + (v - u) * a; } }
+      else if (P.m) for (let k = 0; k < 3; k++) p[i + k] += (P.m[0][k] - p[i + k]) * P.m[1];
+    }
+    c.putImageData(d, 0, 0);
   }
   const tiles = {}; function tile(k, s) { if (s === 1 || /^(石板|碎石)/.test(k) && s !== 3) return TILE[k]; const n = k + s; return tiles[n] || (tiles[n] = recolor(TILE[k], /^水/.test(k) ? GRASS[s] : GRASS[s], 0, s === 3 ? /^水/.test(k) ? .3 : .22 : 0)); }
   /* 地上的小花、落葉、雪堆 */
@@ -38,5 +48,5 @@ const SEAS = (() => {
     const K = SKY[s]; if (!K) return; const st = s === 3 && wx !== 'sun', n = st ? wx === 'storm' ? 150 : 80 : K.n, R = rng(5 + s), slant = st && wx === 'storm' ? 190 : 26;
     for (let i = 0; i < n; i++) { const a = R(), b = R(), z = .7 + R() * .7, c = K.c[Math.floor(R() * K.c.length)], y = (b * v.height + t * K.v * z * (st ? 2.2 : 1)) % (v.height + 30) - 15, x = ((a * v.width - t * slant * z + Math.sin(t * 1.3 * z + a * 9) * 22) % (v.width + 30) + v.width + 30) % (v.width + 30) - 15, f = Math.abs(Math.sin(t * 2 * z + b * 9)); g.fillStyle(c, .9).fillEllipse(v.x + x, v.y + y, K.w * 2 * z * (s === 3 ? 1 : .5 + f * .5), K.h * 2 * z); }
   }
-  return { key, tile, scatter, sky, grass: ['#93cc6c', '#7fb35a', '#cda85c', '#e6eef4'], bg: ['#7fb65c', null, '#a88a4c', '#cfdbe6'] };
+  return { key, tile, paint, scatter, sky, grass: ['#93cc6c', '#7fb35a', '#cda85c', '#e6eef4'], bg: ['#7fb65c', null, '#a88a4c', '#cfdbe6'] };
 })();

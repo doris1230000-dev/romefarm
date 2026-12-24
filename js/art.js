@@ -219,7 +219,7 @@ function pixelate(src, w, h) {
   x.putImageData(d, 0, 0); const o = canvas(w * 3, h * 3), y = o.getContext('2d'); y.imageSmoothingEnabled = false; y.drawImage(a, 0, 0, w * 3, h * 3); return o;
 }
 async function buildArt(onStep) {
-  const P = 'assets/pack/', jobs = { ...PHOTOS }; ['tiles', 'objs', 'items', 'skills', 'faces', 'cards', 'fx'].forEach(k => { jobs['@' + k] = P + k + '.png'; }); ['room', 'counter', 'island', 'hatch'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); jobs['@furn'] = P + 'furn.webp'; jobs['@home'] = P + 'homefurn.webp'; jobs['@hats'] = P + 'hats.png'; ['home', 'hp1', 'hp2', 'hp3'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); Object.keys(PACK.sheets).forEach(k => { jobs['#' + k] = P + k + '.png'; }); const FILES = window.ART_FILES || {}; Object.keys(FILES).forEach(k => { jobs[k] = 'assets/art/' + k + '.png'; });
+  const P = 'assets/pack/', jobs = { ...PHOTOS }; ['tiles', 'objs', 'items', 'skills', 'faces', 'cards', 'fx'].forEach(k => { jobs['@' + k] = P + k + '.png'; }); ['room', 'counter', 'island', 'hatch'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); jobs['@furn'] = P + 'furn.webp'; jobs['@home'] = P + 'homefurn.webp'; jobs['@hats'] = P + 'hats.png'; jobs['@wild'] = P + 'wild.png'; Object.keys(PAINTED).forEach(k => { jobs['@map_' + k] = 'assets/maps/' + k + '.webp'; }); ['home', 'hp1', 'hp2', 'hp3'].forEach(k => { jobs['@r_' + k] = 'assets/shop/' + k + '.webp'; }); Object.keys(PACK.sheets).forEach(k => { jobs['#' + k] = P + k + '.png'; }); const FILES = window.ART_FILES || {}; Object.keys(FILES).forEach(k => { jobs[k] = 'assets/art/' + k + '.png'; });
   const pics = {}, keys = Object.keys(jobs); let n = 0; await Promise.all(keys.map(async k => { pics[k] = await loadImg(jobs[k]); onStep && onStep(++n / keys.length); }));
   if (keys.some(k => /^[@#]/.test(k) && !pics[k])) throw new Error('素材沒有載入完整');
   Object.keys(PACK.sheets).forEach(k => { SHEET[k] = pics['#' + k]; }); for (const k in PACK.tiles) TILE[k] = cut(pics['@tiles'], PACK.tiles[k]);
@@ -228,6 +228,8 @@ async function buildArt(onStep) {
   for (const k in PACK.hats) PACK.hats[k].forEach((r, i) => { ART['w_' + k + '_' + i] = cut(pics['@hats'], r); DEFS['w_' + k + '_' + i] = { s: 1, res: 1 }; });   // 頭飾：正面、背面、側面
   for (const g in PACK_ICON) for (const k in PACK_ICON[g]) { ART[k] = cut(pics['@' + g], PACK[g][PACK_ICON[g][k]]); DEFS[k] = { s: .38, res: 1 }; }
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
+  for (const k in WILD_ART) { const r = WILD_ART[k]; ART['p_' + k] = cut(pics['@wild'], r); DEFS['p_' + k] = { s: r[4] / r[2], res: 1 }; }   // 湖畔、花田的物件
+  for (const k in PAINTED) PAINTED[k].img = pics['@map_' + k];
   for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }
   for (const k in DEFS) {
     const d = DEFS[k]; if (!d.w) continue; const cvs = canvas(d.w * d.res, d.h * d.res), c = cvs.getContext('2d');
@@ -238,7 +240,7 @@ async function buildArt(onStep) {
   // 種子袋右下角貼上作物圖，一眼看出是哪一種
   if (pics.ui_seed) Object.keys(CROPS).forEach(k => { const c = canvas(112, 112), x = c.getContext('2d'), b = ART.ui_seed, q = ART['it_' + k], z = 62 / Math.max(q.width, q.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, 96, 96); x.drawImage(q, 112 - q.width * z, 112 - q.height * z, q.width * z, q.height * z); ART['seed_' + k] = c; DEFS['seed_' + k] = { s: .38, res: 1 }; });
   ['n_leon', 'n_liv', 'n_vera', 'n_ceres', 'n_dune', 'n_popo'].forEach(k => { if (ART['face_' + k.slice(2)]) return; const [w, h, cols] = PACK.sheets[k]; ART['face_' + k.slice(2)] = cols === 1 ? cut(SHEET[k], [w * .1, 0, w * .74, w * .74], 1.6) : cut(SHEET[k], [w * .23, h * .1, w * .54, w * .54], 2); });
-  Object.keys(STAFF).forEach(k => { ART['face_w_' + k] = cut(SHEET['w_' + k], [48, 38, 104, 104], 1.2); });
+  Object.keys(STAFF).forEach(k => { ART['face_w_' + k] = ART['face_' + k] || cut(SHEET['w_' + k], [48, 38, 104, 104], 1.2); });
   ['slime', 'lava', 'wolf', 'snow', 'boar', 'iron', 'king', 'shade', 'hen', 'cow', 'sheep', 'duck', 'bee', 'shroom', 'fox'].forEach(k => { const [w, h] = PACK.sheets['m_' + k]; ART['mob_' + k] = cut(SHEET['m_' + k], [0, 0, w, h]); });
   /* 新魔物的卡片：用牠們的圖拼出來 */
   Object.entries({ cow: '#f3b7c0', sheep: '#cfe0f2', hen: '#f7c98a', duck: '#bfe3f0', bee: '#f6d27a', shroom: '#b9b2ec', fox: '#d9cdf5' }).forEach(([k, col]) => { const c = canvas(150, 200), x = c.getContext('2d'), a = ART['mob_' + k], z = Math.min(124 / a.width, 124 / a.height); sh(x, rr(5, 5, 140, 190, 14), '#f7ecd2', { lw: 7, ink: '#5a3a22' }); sh(x, rr(16, 18, 118, 134, 8), col, { lw: 4, ink: '#8a6238' }); x.drawImage(a, 75 - a.width * z / 2, 146 - a.height * z, a.width * z, a.height * z); sh(x, rr(26, 162, 98, 18, 6), '#c9a05a', { lw: 3, ink: '#8a6238' }); ART['cd_' + k] = c; DEFS['cd_' + k] = DEFS.cd_slime; });

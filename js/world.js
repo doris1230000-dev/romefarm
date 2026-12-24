@@ -26,7 +26,7 @@ class World extends Phaser.Scene {
     if (this.mapId === 'town') Object.keys(VIL).forEach(v => { if (v !== S.spouse && v !== S.mate) this.npc(v, VIL[v][S.min >= OPEN_AT ? 'eve' : 'day']); });
     if (this.mapId === 'farm') { if (S.spouse && S.spouse !== S.mate) this.npc(S.spouse, [7.2, 7.6]); this.add.rectangle(FIELD.x * T - 8, FIELD.y * T - 8, FIELD.w * T + 16, FIELD.h * T + 16, 0x6b4a2a, .2).setOrigin(0).setDepth(-950); for (const id in S.plots) this.cell(id); for (const id in S.junk) this.cell(id); for (const id in S.trees) this.treeSpr(id); }
     (M.mobs || []).forEach(([k, x, y, on]) => { if (on && !on()) return; if (!(MOBS[k].boss && S.gone[k] === S.day)) this.mobs.push(this.mkMob(k, x * T, y * T)); });
-    (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day) return; if (k === 'wild' || k === 'ftree') return this.wild(k, x, y, i, id); const tex = { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
+    (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day) return; if (k === 'wild' || k === 'ftree') return this.wild(k, x, y, i, id); if (k === 'bush') { this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: this.put('p_莓叢', x * T, (y + .5) * T), hp: 1, item: 'berry' }); return; } const alt = (M.tex || {})[k], tex = alt ? alt[i % alt.length] : { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
     this.trough(); this.pets = []; this.penPets(); S.pets.forEach((p, i) => { if (i === S.go && !M.room) this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); });
     if (S.mate && !M.room) this.mateOn(S.mate);
     if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
@@ -37,7 +37,7 @@ class World extends Phaser.Scene {
   }
   /* ---------- 建立 ---------- */
   ground(M) {
-    const c = canvas(M.w * GP, M.h * GP), x = c.getContext('2d'); if (M.paint) { M.paint(x); return c; } paintTiles(x, M.g, this.sea, M.tile); if (M.after && !M.dark) M.after(x, this.sea); (M.back || []).forEach(([k, a, b, s = 1]) => { const d = DEFS[k], i = ART[SEAS.key(k, this.sea)], w = i.width * d.s * s / d.res, h = i.height * d.s * s / d.res; x.drawImage(i, a * GP - w / 2, b * GP - h, w, h); }); if (M.after && M.dark) M.after(x, this.sea); return c;
+    const c = canvas(M.w * GP, M.h * GP), x = c.getContext('2d'); if (M.paint) { M.paint(x, this.sea); return c; } paintTiles(x, M.g, this.sea, M.tile); if (M.after && !M.dark) M.after(x, this.sea); (M.back || []).forEach(([k, a, b, s = 1]) => { const d = DEFS[k], i = ART[SEAS.key(k, this.sea)], w = i.width * d.s * s / d.res, h = i.height * d.s * s / d.res; x.drawImage(i, a * GP - w / 2, b * GP - h, w, h); }); if (M.after && M.dark) M.after(x, this.sea); return c;
   }
   /* 野外的季節食材與結果子的樹 */
   wild(k, x, y, i, id) {
@@ -84,7 +84,7 @@ class World extends Phaser.Scene {
   grid(M) {
     const cs = this.cs = M.cs || 32; if (M.blocked) { const W = this.gw = Math.ceil(M.w * T / cs), H = this.gh = Math.ceil(M.h * T / cs), b = this.blk = new Uint8Array(W * H); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) b[j * W + i] = M.blocked((i + .5) * cs, (j + .5) * cs) ? 1 : 0; return; }
     const W = this.gw = M.w * 2, H = this.gh = Math.ceil(M.h * 2), b = this.blk = new Uint8Array(W * H), pad = .3, ex = M.exits || [];
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / 2, y = (j + .5) / 2; let v = M.wall(Math.floor(x), Math.floor(y)); if (!v) for (const [a, c, w, h] of M.solid) if (x > a - pad && x < a + w + pad && y > c - .12 && y < c + h + pad) { v = true; break; } if (v) for (const e of ex) if (x > e.x && x < e.x + e.w && y > e.y && y < e.y + e.h) v = false; b[j * W + i] = v ? 1 : 0; }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (i + .5) / 2, y = (j + .5) / 2; let v = M.half ? M.half[j][i] === '#' : M.wall(Math.floor(x), Math.floor(y)); if (!v) for (const [a, c, w, h] of M.solid) if (x > a - pad && x < a + w + pad && y > c - .12 && y < c + h + pad) { v = true; break; } if (v) for (const e of ex) if (x > e.x && x < e.x + e.w && y > e.y && y < e.y + e.h) v = false; b[j * W + i] = v ? 1 : 0; }
   }
   bad(x, y) { const i = Math.floor(x / this.cs), j = Math.floor(y / this.cs); return i < 0 || j < 0 || i >= this.gw || j >= this.gh || this.blk[j * this.gw + i] === 1; }
   los(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 14), nx = -(y1 - y0) / (d || 1) * 9, ny = (x1 - x0) / (d || 1) * 9; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; if (this.bad(x + nx, y + ny) || this.bad(x - nx, y - ny)) return false; } return true; }

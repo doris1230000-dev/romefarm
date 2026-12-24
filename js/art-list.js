@@ -9,5 +9,6 @@ window.ART_FILES = {
   dish_corn: 42, dish_strawmilk: 42, dish_applepie: 42, dish_orange: 42, dish_pumpkin: 42, dish_radish: 42,
   dish_skewer: 42, dish_salad: 42, dish_toast: 42, dish_garden: 42, dish_tea: 42, dish_pie: 42, dish_jelly: 42, dish_pasta: 42, dish_medley: 42, dish_mushegg: 42, dish_stew: 42, it_pow: 42, it_grd: 42, it_win: 42, it_elx: 42, gear_fang: 42, gear_wolf: 42, gear_gel: 42, gear_herb: 42, gear_tusk: 42, gear_cloak: 42, gear_charm: 42, gear_sachet: 42,
 };
+['mia', 'noa', 'erin', 'emma', 'ruby'].forEach(k => { window.ART_FILES['por_' + k] = 100; window.ART_FILES['face_' + k] = 64; });
 ['cherry', 'peach', 'apple', 'orange'].forEach(k => [1, 2, 3].forEach(n => { window.ART_FILES[`ftree_${k}_${n}`] = 150; }));
 ['potato', 'wheat', 'tomato', 'berry', 'cucumber', 'strawberry', 'corn', 'pumpkin', 'radish'].forEach(k => ['sprout', 'grow', 'ripe'].forEach(s => { window.ART_FILES[`crop_${k}_${s}`] = 64; }));

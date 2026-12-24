@@ -101,11 +101,11 @@ const SKILLS = {
 const guard = () => 1 - [S.s, S.hat].reduce((m, g) => m * (1 - (g && GEAR[g].def || 0)), 1), slotOf = G => G.atk ? 'w' : G.acc ? 'a' : G.hat ? 'hat' : 's';
 /* 餐廳：員工、桌子、星級 */
 const STAFF = {
-  mia: { name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
-  noa: { name: '諾亞', job: '服務生', role: 'floor', hire: 400, wage: 40, desc: '第二位服務生，客人多時快很多' },
-  erin: { name: '艾琳', job: '服務生', role: 'floor', hire: 900, wage: 50, desc: '雙胞胎姊姊，桌子變多時請她來幫忙' },
-  emma: { name: '艾瑪', job: '服務生', role: 'floor', hire: 1200, wage: 50, desc: '雙胞胎妹妹，坐滿客人也不會亂' },
-  ruby: { name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
+  mia: { hi: '以前這裡是葛爺爺在管的，現在換你了。我會好好幫忙的！', say: ['今天的桌子我都擦過兩遍了，亮晶晶的。', '客人說湯很好喝的時候，我也會跟著高興。', '要是累了就坐一下，我泡杯熱茶給你。'], name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
+  noa: { hi: '請多指教。端盤子這種事，交給我就好。', say: ['三個杯子一次端，祕訣是不要看杯子。', '客人走進來的樣子，大概就知道想坐哪裡。', '下班前我會把圍裙燙好，習慣了。'], name: '諾亞', job: '服務生', role: 'floor', hire: 400, wage: 40, desc: '第二位服務生，客人多時快很多' },
+  erin: { hi: '嗨！我是姊姊艾琳。菜單我昨天晚上就背好了！', say: ['有人認錯我和艾瑪的話，看頭髮長的就是我！', '客人越多我越有精神，今天也坐滿吧！', '這本點單夾是我們第一次領薪水買的。'], name: '艾琳', job: '服務生', role: 'floor', hire: 900, wage: 50, desc: '雙胞胎姊姊，桌子變多時請她來幫忙' },
+  emma: { hi: '我是妹妹艾瑪。桌號和順序，我都會記下來。', say: ['點單我都寫兩份，一份給廚房，一份自己留。', '姊姊負責熱鬧，我負責不要送錯。', '今天賣得最好的菜，我幫你記在本子上了。'], name: '艾瑪', job: '服務生', role: 'floor', hire: 1200, wage: 50, desc: '雙胞胎妹妹，坐滿客人也不會亂' },
+  ruby: { hi: '廚房就是我的舞台！想吃什麼，儘管說！', say: ['湯要先聞再嘗，嘗之前先笑一下，會比較好喝。', '蘑菇別洗太久，香味會跑掉喔！', '這支湯勺跟了我五年，比我還會煮。'], name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
 };
 const STARS = [0, 12, 35, 70, 120], starOf = () => STARS.filter(n => (S.rep || 0) >= n).length, trainCost = l => 120 * l;
 const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, brew: 4, craft: 6, gather: 2, school: 6 };
