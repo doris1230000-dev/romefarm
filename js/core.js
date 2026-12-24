@@ -9,10 +9,13 @@ function rng(seed) { seed = (seed % 2147483646) + 1; return () => (seed = (seed 
 /* ---------- 存檔 ---------- */
 let saveOK = true;
 function validSave(j) { return !!(j && j.v === 2 && j.inv && j.plots && Array.isArray(j.own) && Array.isArray(j.pets) && j.day > 0); }
-function readSave() { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); return validSave(j) ? Object.assign(newSave(), j) : null; } catch (e) { return null; } }
+/* 釣魚拿掉了：舊存檔裡的魚換成金幣，跟魚有關的委託取消 */
+const GONE = { it_carp: 18, it_trout: 32, it_rainbow: 90, it_can: 1, dish_fish: 70 };
+function unfish(s) { for (const k in GONE) for (const o of [s.inv, s.box, s.ship]) if (o && o[k]) { if (o !== s.ship) s.coin += GONE[k] * o[k]; delete o[k]; } s.rq = (s.rq || []).filter(r => !(r.k in GONE)); return s; }
+function readSave() { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); return validSave(j) ? unfish(Object.assign(newSave(), j)) : null; } catch (e) { return null; } }
 function save() { if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); saveOK = true; } catch (e) { saveOK = false; } }
 function saveCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
-function readCode(t) { try { const j = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); return validSave(j) ? Object.assign(newSave(), j) : null; } catch (e) { return null; } }
+function readCode(t) { try { const j = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); return validSave(j) ? unfish(Object.assign(newSave(), j)) : null; } catch (e) { return null; } }
 
 /* ---------- 背包 ---------- */
 const has = k => S.inv[k] || 0;
@@ -75,6 +78,7 @@ function nextDay(faint) {
     p.day = 0; if (p.job === 'farm') { let n = 0; for (const id in S.plots) if (S.plots[id].c && !S.plots[id].x && !S.plots[id].w && n < 8) { S.plots[id].w = 1; n++; } if (n) R.pets.push(`${p.n}幫忙澆了 ${n} 格`); }
     else if (p.job === 'rest') { const k = { slime: 'it_gel', lava: 'it_gel', wolf: 'it_tail', snow: 'it_tail', boar: 'it_mushroom', iron: 'it_ore' }[p.k]; give(k, 1 + Math.floor(p.f / 5)); R.pets.push(`${p.n}送來${itemName(k)}`); }
   });
+  if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }

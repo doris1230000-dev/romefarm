@@ -8,7 +8,7 @@ const UI = (() => {
   const tabs = (l, cur, a, r = '') => `<div class="tabs">${l.map(([k, n]) => `<button class="${k === cur ? 'on' : ''}" data-a="${a}:${k}">${n}</button>`).join('')}${r}</div>`;
   const coin = () => `<span class="cn">${ico('fx_coin')}${S.coin}</span>`;
   const li = (pic, n, t, s, r = '') => `<div class="li"><div class="pic">${ico(pic)}${n === '' ? '' : `<i>${n}</i>`}</div><div class="tx"><b>${t}</b>${s}</div>${r}</div>`, sm = t => `<small>${t}</small>`;
-  function show(h, o = {}) { cancelAnimationFrame(raf); const top = o.keep ? box.scrollTop : 0; open = true; box.className = o.cls || ''; box.innerHTML = h; panel.hidden = false; panel.className = o.cls === 'say' ? 'talk' : ''; onClose = o.onClose || null; panel.dataset.lock = o.lock ? 1 : ''; box.scrollTop = top; if (WORLD && WORLD.up1) WORLD.up1(); }
+  function show(h, o = {}) { cancelAnimationFrame(raf); const top = o.keep ? box.scrollTop : 0; open = true; box.className = o.cls || ''; box.innerHTML = h; panel.hidden = false; panel.className = o.cls === 'say' ? 'talk' : o.cls === 'band' ? 'bandp' : ''; onClose = o.onClose || null; panel.dataset.lock = o.lock ? 1 : ''; box.scrollTop = top; if (WORLD && WORLD.up1) WORLD.up1(); }
   function close(force) { if (!open || (panel.dataset.lock && force !== 1)) return; cancelAnimationFrame(raf); open = false; panel.hidden = true; box.innerHTML = ''; const f = onClose; onClose = null; save(); f && f(); hud(); hot(); quest(); }
   let opened = 0; panel.addEventListener('click', e => { if (performance.now() - opened < 120) return; if (e.target === panel) return close(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const [a, ...v] = b.dataset.a.split(':'); SFX.unlock(); if (a === 'close') close(1); else acts[a] && acts[a](...v); });
 
@@ -45,11 +45,12 @@ const UI = (() => {
     if (!S) return []; const h = WORLD && WORLD.hold || [], ks = Object.keys(ITEMS).filter(k => has(k) || h.includes(k)); if (map === 'farm') return ['ui_hoe', 'ui_can', 'ui_sic', ...ks.filter(k => ITEMS[k].seed)]; if (map === 'shop') return ks.filter(isDish);
     return ks.filter(k => k === 'it_snack' ? MAPS[map].dungeon : (ITEMS[k].hp || ITEMS[k].rp)).sort((a, b) => (b === 'it_snack') - (a === 'it_snack') || (isDish(b) || ITEMS[b].cat === '道具') - (isDish(a) || ITEMS[a].cat === '道具') || (ITEMS[b].hp || 0) - (ITEMS[a].hp || 0));
   }
+  const TST = { new: '待煮', cook: '烹煮', pass: '出餐', hero: '端著', crew: '送餐' };
   function hot() {
-    if (!S) return; const l = hotList(), farm = map === 'farm'; if (farm && !has(S.seed)) { if (l[3]) S.seed = l[3]; if (S.tool === 'seed') S.tool = 'hoe'; } const tip = { shop: '沒有料理，先到農場爐灶下廚' }[map] || '沒有能吃的東西';
+    if (!S) return; if (map === 'shop' && WORLD && WORLD.sv) { const l = WORLD.sv.tix; $('#hot').innerHTML = l.length ? l.map((t, i) => `<button data-k="${t.k}" data-i="${i}" class="tix ${t.st}" aria-label="${ITEMS[t.k].name}${TST[t.st]}">${ico(t.k)}<b>${TST[t.st]}</b></button>`).join('') : '<em>等客人點餐，點單會出現在這裡</em>'; return; } const l = hotList(), farm = map === 'farm'; if (farm && !has(S.seed)) { if (l[3]) S.seed = l[3]; if (S.tool === 'seed') S.tool = 'hoe'; } const tip = { shop: '點爐子或櫃台準備開店' }[map] || '沒有能吃的東西';
     $('#hot').innerHTML = l.length ? l.map(k => `<button data-k="${k}" class="${farm && k === toolPic() ? 'sel' : ''}${ITEMS[k] ? '' : ' tl'}" aria-label="${TOOL[k] || ITEMS[k].name}">${ico(k)}${ITEMS[k] ? `<b>${has(k)}</b>` : ''}</button>`).join('') : `<em>${tip}</em>`;
   }
-  $('#hot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || open || !WORLD || WORLD.leaving) return; const k = b.dataset.k; SFX.unlock(); if (map === 'farm') { if (TOOL[k]) S.tool = k.slice(3); else { S.tool = 'seed'; S.seed = k; } SFX.pick(); bar(toolBar(k)); hot(); hud(); } else if (map === 'shop') { if (WORLD.sv) WORLD.pickDish(k); else toast('點櫃台開店後才能端料理'); } else if (k === 'it_snack') WORLD.snack(); else eat(k); });
+  $('#hot').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || open || !WORLD || WORLD.leaving) return; const k = b.dataset.k; SFX.unlock(); if (map === 'farm') { if (TOOL[k]) S.tool = k.slice(3); else { S.tool = 'seed'; S.seed = k; } SFX.pick(); bar(toolBar(k)); hot(); hud(); } else if (map === 'shop') { if (WORLD.sv) WORLD.pickTix(+b.dataset.i); else toast('點櫃台開店後才能端料理'); } else if (k === 'it_snack') WORLD.snack(); else eat(k); });
   function skills() { const d = MAPS[map] && MAPS[map].dungeon, l = d ? weapon().sk : []; $('#skills').innerHTML = l.map(k => `<button data-k="${k}" aria-label="${SKILLS[k].name}">${ico(k)}<u></u><b>${SKILLS[k].name}</b></button>`).join(''); }
   $('#skills').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !open && WORLD) { e.preventDefault(); SFX.unlock(); WORLD.skill(b.dataset.k); } });
 
@@ -90,15 +91,25 @@ const UI = (() => {
   /* ---------- 製作：時機小遊戲＋能力決定成功率 ---------- */
   const needs = n => Object.keys(n).map(k => `<span class="nd ${has(k) >= n[k] ? '' : 'no'}">${ico(k)}${has(k)}/${n[k]}</span>`).join('');
   const pct = v => Math.round(v * 100) + '%';
-  function kitchen(keep) { show(head('爐灶') + `<p class="mut">料理 Lv ${lv('cook')}。指針停在綠色區一定成功，還會多一份；沒停準就看成功率。</p><div class="list">` + RECIPES.map(r => { const it = ITEMS[r.id], ok = canMake(r); return li(r.id, has(r.id), it.name, sm(`${eff(it) || '收服魔物用'}${it.price ? `，售價 ${it.price}` : ''}，成功率 ${pct(rate('cook', r.lv))}`) + `<div class="nds">${needs(r.need)}</div>`, btn('下廚', 'cook:' + r.id, 'g', !ok)); }).join('') + '</div>', { keep: keep === 1 }); }
+  /* 廚房：上面挑料理，中間看材料，下面按 OK */
+  let ks = null;
+  function kitchen(keep) {
+    if (!ks || !RECIPES.some(r => r.id === ks)) ks = (RECIPES.find(canMake) || RECIPES[0]).id; const r = RECIPES.find(q => q.id === ks), it = ITEMS[ks], n = Object.keys(r.need), ok = canMake(r);
+    show(head('廚房') + `<div class="rfwin"><h4>食譜</h4><div class="rfs">${RECIPES.map(q => `<button class="rfslot ${q.id === ks ? 'sel' : ''} ${canMake(q) ? '' : 'dim'}" data-a="ks:${q.id}" aria-label="${ITEMS[q.id].name}">${ico(q.id)}${has(q.id) ? `<b>${has(q.id)}</b>` : ''}</button>`).join('')}</div></div>
+      <div class="paper"><h4>材料</h4><div class="rfs">${[0, 1, 2].map(i => n[i] ? `<div class="rfslot dash ${has(n[i]) >= r.need[n[i]] ? '' : 'dim'}">${ico(n[i])}<b class="${has(n[i]) >= r.need[n[i]] ? '' : 'no'}">${has(n[i])}/${r.need[n[i]]}</b><small>${ITEMS[n[i]].name}</small></div>` : '<div class="rfslot dash"></div>').join('')}</div></div>
+      <div class="rfgo"><i></i><button class="rfok" data-a="cook:${ks}" ${ok ? '' : 'disabled'}>OK</button></div>
+      <div class="rfinfo"><b>${it.name}</b>【${it.price ? `售價 ${it.price}` : '收服魔物用'}】【耗 ${COST.cook} RP】<br>${eff(it) || ''}<br>成功率 ${pct(rate('cook', r.lv))}，料理 Lv ${lv('cook')}</div>`, { keep: keep === 1, cls: 'rf' });
+  }
+  acts.ks = k => { ks = k; SFX.pick(); kitchen(1); };
+  /* 橫幅畫面：進度跑到金色格時按下去就是完美 */
   let ck = null;
   function gauge(o) {
-    const w = clamp(15 + lv(o.k) * 1.6, 16, 42), x = rnd(24, 92 - w); ck = { ...o, x, w, v: 0, t0: performance.now(), done: 0 };
-    show(head(o.title, 0) + `<div class="cook"><div class="big">${ico(o.icon)}</div><div class="gauge"><i style="left:${x}%;width:${w}%"></i><u id="ndl"></u></div><p id="cres">指針進到綠色區時按下去！</p><div class="row" id="cbtn">${btn(o.verb, 'done', 'o xl')}</div></div>`, { lock: 1 });
-    const go = t => { if (!ck || ck.done) return; const q = ((t - ck.t0) / 1150) % 2; ck.v = (q > 1 ? 2 - q : q) * 100; const n = $('#ndl'); if (n) n.style.left = ck.v + '%'; raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
+    const w = clamp(15 + lv(o.k) * 1.6, 16, 42), g = Math.round(10 - w / 10 + .2); ck = { ...o, z: g * 10, v: 0, t0: performance.now(), d: rnd(1700, 2500), done: 0 };
+    show(`<div class="pan"><img src="${iconURL(o.k === 'cook' ? 'cook_pan' : 'cook_anvil')}" alt=""><span class="ings ${o.k}" id="ings">${(o.items || [o.icon]).slice(0, 3).map(k => ico(k)).join('')}</span>${o.k === 'cook' ? '<i></i><i></i><i></i>' : ''}</div><h2>${o.title}</h2><div class="prog"><img src="${iconURL('ui_leaf')}" alt=""><div class="seg">${Array.from({ length: 10 }, (_, i) => `<i class="${i >= g ? 'au' : ''}"></i>`).join('')}</div><b id="pc">0%</b><img src="${iconURL('ui_leaf')}" alt=""></div><p id="cres">跑到金色格時按下去！</p><div class="row" id="cbtn">${btn(o.verb, 'done', 'o xl')}</div>`, { lock: 1, cls: 'band' });
+    const S_ = box.querySelectorAll('.seg i'), pc = $('#pc'); const go = t => { if (!ck || ck.done) return; const q = Math.max(0, (t - ck.t0) / ck.d); ck.v = Math.min(100, 100 * (q * .55 + q * q * .45)); const n = Math.floor(ck.v / 10 + .001); S_.forEach((e, i) => e.classList.toggle('on', i <= n && ck.v > i * 10)); pc.textContent = Math.round(ck.v) + '%'; if (q > 1.22) { ck.late = 1; return acts.done(); } raf = requestAnimationFrame(go); }; raf = requestAnimationFrame(go);
   }
-  acts.done = () => { if (!ck || ck.done) return; ck.done = 1; const hit = ck.v >= ck.x - 1 && ck.v <= ck.x + ck.w + 1, ok = hit || Math.random() < ck.rate; exp(ck.k, ok ? 5 : 3); ck.end(ok, hit); };
-  acts.cook = id => { const r = RECIPES.find(q => q.id === id); if (!canMake(r)) return; if (!spend(COST.cook, 'cook')) return; payFor(r); gauge({ k: 'cook', rate: rate('cook', r.lv), title: ITEMS[id].name, icon: id, verb: '起鍋！', end(ok, hit) { const n = (r.n || 1) + (hit ? 1 : 0); if (ok) { give(id, n); if (isDish(id)) count('cook'); hit ? SFX.win() : SFX.ok(); } else SFX.no(); $('#cres').innerHTML = hit ? `<b class="good">完美！得到 ${n} 份</b>` : ok ? `做好了，得到 ${n} 份` : '燒焦了……材料沒了，多練習就會進步'; $('#cbtn').innerHTML = btn('回菜單', 'kit') + btn('再做一次', 'cook:' + id, 'g', !canMake(r)); } }); };
+  acts.done = () => { if (!ck || ck.done) return; ck.done = 1; const hit = ck.v >= ck.z && !ck.late, ok = hit || Math.random() < ck.rate; exp(ck.k, ok ? 5 : 3); const g = $('#ings'); if (g) { g.className = 'ings fin ' + (ok ? 'ok' : 'bad'); if (ok) g.innerHTML = ico(ck.icon); } ck.end(ok, hit); };
+  acts.cook = id => { const r = RECIPES.find(q => q.id === id); if (!canMake(r)) return; if (!spend(COST.cook, 'cook')) return; payFor(r); gauge({ k: 'cook', rate: rate('cook', r.lv), title: ITEMS[id].name, icon: id, items: Object.keys(r.need), verb: '起鍋！', end(ok, hit) { const n = (r.n || 1) + (hit ? 1 : 0); if (ok) { give(id, n); if (isDish(id)) count('cook'); hit ? SFX.win() : SFX.ok(); } else SFX.no(); $('#cres').innerHTML = hit ? `<b class="good">完美！得到 ${n} 份</b>` : ok ? `做好了，得到 ${n} 份` : '燒焦了……材料沒了，多練習就會進步'; $('#cbtn').innerHTML = btn('回廚房', 'kit') + btn('再做一次', 'cook:' + id, 'g', !canMake(r)); } }); };
   acts.kit = () => kitchen();
   const upNeed = g => { const n = (S.up[g] || 0) + 1; return { need: { it_ore: n * 2, ...(n > 2 ? { it_tusk: n - 1 } : { it_gel: n }) }, coin: n * 80 }; };
   function bench(keep) {
@@ -113,7 +124,7 @@ const UI = (() => {
   /* ---------- 雜貨攤、出荷箱 ---------- */
   function shop(keep) { if (!S.met.popo) return NPC.open('popo'); show(head('雜貨攤') + `<div class="tabs"><span>東西要賣的話，請放進農場的出荷箱。</span>${coin()}</div><div class="list">` + GOODS.map(g => { const k = g[0], it = ITEMS[k], p = priceOf(g), C = it.seed && CROPS[it.seed]; return li(k, has(k), it.name, sm(C ? `${C.days} 天成熟，一次收 ${C.yield} 個${C.regrow ? `，之後每 ${C.regrow} 天再收` : ''}` : eff(it) || (k === 'it_egg' ? '料理材料' : '收服魔物用')), `<div class="two">${btn(p + ' 元', `buy:${k}:1`, 'g', S.coin < p)}${btn('買 5 個', `buy:${k}:5`, '', S.coin < p * 5)}</div>`); }).join('') + '</div>', { keep }); }
   acts.buy = (k, n) => { n = +n; const p = priceOf(GOODS.find(g => g[0] === k)) * n; if (S.coin < p) return SFX.no(); S.coin -= p; give(k, n); SFX.coin(); shop(1); };
-  let bc = '作物'; const CATS = ['作物', '料理', '魚類', '素材', '道具'];
+  let bc = '作物'; const CATS = ['作物', '料理', '素材', '道具'];
   function boxUI(keep) {
     const all = Object.keys(ITEMS).filter(k => ITEMS[k].cat === bc && k !== 'it_ring'), ks = all.filter(k => has(k) || S.box[k]), sum = Object.keys(S.box).reduce((a, k) => a + sellOf(k) * S.box[k], 0), rec = all.filter(k => S.ship[k]).length;
     show(head('出荷箱') + tabs(CATS.map(c => [c, c]), bc, 'bc') + `<div class="list">${ks.map(k => li(k, has(k), ITEMS[k].name, sm(`單價 ${sellOf(k)}${S.box[k] ? `，箱裡 ${S.box[k]} 個` : ''}`), `<div class="two h">${btn('放 1', `ship:${k}:1`, 'g', !has(k))}${btn('全放', `ship:${k}:99`, '', !has(k))}${S.box[k] ? btn('拿回', 'unship:' + k) : ''}</div>`)).join('') || `<p class="mut">沒有${bc}可以放。</p>`}</div><div class="info"><p>明天早上會收到 <b class="sumc">${sum}</b> 元</p></div><p class="mut">${bc}圖鑑：出荷過 ${rec}/${all.length} 種${rec ? `（${all.filter(k => S.ship[k]).map(k => ITEMS[k].name).join('、')}）` : ''}</p>`, { keep });
@@ -153,14 +164,24 @@ const UI = (() => {
   function faint(m) { morning(nextDay(1), `${m}，賽絲把你帶回家照顧。HP 和 RP 只恢復一半，東西都還在。`); }
 
   /* ---------- 餐廳 ---------- */
-  function openShop() {
-    const ds = Object.keys(ITEMS).filter(k => isDish(k) && has(k)), n = ds.reduce((a, k) => a + has(k), 0), early = S.min < OPEN_AT && S.opened !== S.day, why = S.opened === S.day ? '今天已經營業過了，明天再開。' : early ? '17:00 才有客人，先去種菜或冒險吧。' : !n ? '還沒有料理，先到農場的爐灶下廚。' : '';
-    show(head('準備開店') + `<p>${why || `今晚可以賣 ${n} 份。客人坐下後，點櫃台拿料理，再點客人送上。送得越快小費越多，一次最多端兩份。`}</p><div class="slots">${ds.map(k => `<div class="slot pr">${ico(k)}<b>${has(k)}</b><small>${ITEMS[k].price} 元</small></div>`).join('')}</div>${S.best ? `<p class="mut">單日最高營業額：${S.best}</p>` : ''}<div class="row">${early ? btn('休息到 17:00', 'wait') : ''}${btn('開始營業', 'open', 'g', !!why)}</div>`);
+  let st = 'open';
+  function openShop(keep) {
+    if (!keep) st = 'open';
+    const W = WORLD, star = starOf(), nx = STARS[star], tab = tabs([['open', '營業'], ['crew', '員工'], ['grow', '擴店']], st, 'st'), top = head('餐廳') + `<p class="star">${'★'.repeat(star)}${'☆'.repeat(5 - star)}<small>${nx ? `評價 ${S.rep}/${nx}` : `評價 ${S.rep}`}</small>${coin()}</p>` + tab; let h = '';
+    if (st === 'open') {
+      const ds = Object.keys(ITEMS).filter(isDish), n = W.portions ? W.portions() : 0, early = S.min < OPEN_AT && S.opened !== S.day, why = S.opened === S.day ? '今天已經營業過了，明天再開。' : early ? '17:00 才有客人，先去種菜或冒險吧。' : !n ? '沒有料理也沒有食材，先去收成吧。' : '';
+      h = `<p>${why || `大約能出 ${n >= 30 ? '30 份以上' : n + ' 份'}。${S.staff.ruby ? '露比負責下廚，' : '你負責下廚，'}米亞會帶位、點餐、送餐和結帳。忙不過來時，點客人或櫃台就能幫忙。`}</p><h3>今晚菜單<small>點一下可以下架</small></h3><div class="slots">${ds.map(k => { const r = RECIPES.find(q => q.id === k), ok = has(k) || canMake(r); return `<button class="slot pr ${S.off[k] ? 'offm' : ok ? '' : 'dim'}" data-a="off:${k}" aria-label="${ITEMS[k].name}">${ico(k)}${has(k) ? `<b>${has(k)}</b>` : ''}<small>${S.off[k] ? '下架' : ok ? ITEMS[k].price + ' 元' : '缺食材'}</small></button>`; }).join('')}</div>${S.best ? `<p class="mut">單日最高營業額：${S.best}</p>` : ''}<div class="row">${early ? btn('休息到 17:00', 'wait') : ''}${btn('開始營業', 'open', 'g', !!why)}</div>`;
+    } else if (st === 'crew') h = `<div class="list">${Object.keys(STAFF).map(k => { const D = STAFF[k], l = S.staff[k] || 0, c = l ? trainCost(l) : D.hire, max = l >= 5; return li('face_w_' + k, l ? 'Lv' + l : '', `${D.name}　${D.job}`, sm(D.desc) + sm((D.wage ? `每次營業薪水 ${D.wage}` : '老員工，不收薪水') + (max ? '，已經是最高等級' : l ? `，訓練 ${c} 元，動作更快` : `，聘請 ${c} 元`)), max ? '' : btn(l ? '訓練' : '聘請', 'staff:' + k, 'g', S.coin < c)); }).join('')}</div>`;
+    else { const c = TABLE_COST[S.tables]; h = `<div class="list">${li('b_seat', S.tables, '增加一張桌子', sm(c ? `現在 ${S.tables} 桌，加一桌 ${c} 元。桌子越多，客人來得越快。` : '六張桌子，已經坐滿整間店了。'), c ? btn('擴店', 'table', 'g', S.coin < c) : '')}</div><p class="mut">讓客人滿意就會累積評價。星級越高，餐點賣得越貴，客人也越多。</p>`; }
+    show(top + h, { keep: keep === 1 });
   }
+  acts.st = t => { st = t; SFX.step(); openShop(2); }; acts.off = k => { if (S.off[k]) delete S.off[k]; else S.off[k] = 1; SFX.pick(); openShop(1); };
+  acts.staff = k => { const l = S.staff[k] || 0, c = l ? trainCost(l) : STAFF[k].hire; if (S.coin < c || l >= 5) return; S.coin -= c; S.staff[k] = l + 1; SFX.win(); toast(l ? `${STAFF[k].name}升到 Lv ${l + 1}` : `${STAFF[k].name}加入餐廳了！`, 1); save(); hud(); openShop(1); };
+  acts.table = () => { const c = TABLE_COST[S.tables]; if (!c || S.coin < c) return; S.coin -= c; S.tables++; SFX.win(); save(); close(1); toast('多了一張桌子！', 1); WORLD.go('shop'); };
   acts.wait = () => { S.min = OPEN_AT; SFX.bell(); tick(); openShop(); }; acts.open = () => { close(1); WORLD.startService(); };
   function svBar() { const v = WORLD && WORLD.sv; $('#sv').hidden = !v; $('#app').classList.toggle('sv', !!v); if (v) { set('#svm', v.money + v.tip); set('#svo', v.ok); } }
-  function svTime(t) { $('#svf').style.width = clamp(t / 90, 0, 1) * 100 + '%'; }
-  function serviceEnd(v, rec) { SFX.win(); show(`<div class="dawn"><h2>${rec ? '新紀錄！' : '今晚打烊'}</h2><p class="sum">${v.money + v.tip}<small>元</small></p><ul>${Object.keys(v.sold).map(k => `<li>${ico(k)}${ITEMS[k].name} ×${v.sold[k]}</li>`).join('')}<li>料理 ${v.money} 元，小費 ${v.tip} 元</li><li>${v.miss ? `${v.miss} 位客人等不及走了` : '每位客人都很滿意'}</li></ul><div class="row">${btn('收店', 'close', 'g xl')}</div></div>`, { lock: 1 }); }
+  function svTime(t) { $('#svf').style.width = clamp(t, 0, 1) * 100 + '%'; }
+  function serviceEnd(v, rec) { SFX.win(); show(`<div class="dawn"><h2>${rec ? '新紀錄！' : '今晚打烊'}</h2><p class="sum">${v.money + v.tip}<small>元</small></p><ul>${Object.keys(v.sold).map(k => `<li>${ico(k)}${ITEMS[k].name} ×${v.sold[k]}</li>`).join('')}<li>料理 ${v.money} 元，小費 ${v.tip} 元</li>${v.wage ? `<li>員工薪水 ${v.wage} 元</li>` : ''}<li>${v.miss ? `${v.miss} 位客人等不及走了` : '每位客人都很滿意'}</li><li>評價 ${v.rep >= 0 ? '+' + v.rep : v.rep}${v.up ? '，餐廳升到 ' + starOf() + ' 星！' : ''}</li></ul><div class="row">${btn('收店', 'close', 'g xl')}</div></div>`, { lock: 1 }); }
   function clear(k) { const s = k === 'shade'; if (S.ev['c' + k]) return; S.ev['c' + k] = 1; show(`<div class="dawn"><div class="big">${ico('mob_' + k)}</div><h2>打敗${MOBS[k].name}！</h2><p>${s ? '遺跡恢復平靜，試玩版的冒險到這裡告一段落。' : '森林安靜下來了。風鈴鎮北邊的遺跡解開了封印。'}</p><ul><li>得到祝福礦石，可以打造訂婚戒指</li><li>${dateText(S.day)}，打倒 ${S.stat.kill || 0} 隻魔物</li>${s ? `<li>服務 ${S.stat.serve || 0} 位客人，完成 ${S.stat.req || 0} 件委託</li>` : ''}</ul><div class="row">${btn('繼續玩', 'close', 'g xl')}</div></div>`, { lock: 1 }); }
 
   /* ---------- 標題 ---------- */

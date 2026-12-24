@@ -5,19 +5,19 @@ const VIL = {
   leon: { name: '里昂', job: '學校教官', love: 1, day: [7.6, 12.2], eve: [12, 16.4], like: ['dish_bakedpotato', 'it_tusk', 'it_red'], best: ['dish_soup'],
     hi: '新來的農場主人？我是教官里昂。森林裡有魔物，空手進去太危險了。', a: ['作物每天都要澆水，跟練劍一樣，偷懶一天就看得出來。', '魔物攻擊前地上會出現紅色範圍，看到就快點走開。', '白天到學校上課，能力升得比較快。'], b: ['你最近的動作俐落多了，我都看在眼裡。', '以前我只想變強，現在覺得有人等著吃飯也不錯。'], c: ['傍晚的廣場很安靜。你在的時候，我不太想結束巡邏。', '下次一起去森林吧，我想站在你旁邊。'],
     ev: ['其實我小時候在森林迷路過，是這個小鎮的人找了一整夜才把我帶回來。所以我才當教官。', '我把這條護身帶給你。以後換我等你平安回來。'] },
-  liv: { name: '莉芙', job: '花店主人', love: 1, day: [12.2, 23.4], eve: [17.6, 16.4], like: ['it_tomato', 'it_herb', 'it_rainbow'], best: ['it_berry', 'dish_pancake'],
+  liv: { name: '莉芙', job: '花店主人', love: 1, day: [12.2, 23.4], eve: [17.6, 16.4], like: ['it_tomato', 'it_herb', 'it_cucumber'], best: ['it_berry', 'dish_pancake'],
     hi: '你好！我是花店的莉芙。農場又有人住了，土壤一定很高興。', a: ['番茄和藍莓收成以後還會再長，不要急著翻掉喔。', '聽說颱風天作物會被吹走，可以請薇拉幫忙改天氣。', '花跟人一樣，要每天打招呼。'], b: ['你種的菜有陽光的味道，我分得出來。', '我幫你留了一盆最漂亮的花，猜猜是哪一盆？'], c: ['我本來以為自己只喜歡花。', '如果你的農場有一小塊花圃，我可以每天去照顧嗎？'],
     ev: ['這家花店是外婆留給我的。關店那年只剩一包種子，我把它們全種活了。', '這朵花只在喜歡的人靠近時開。你看，它開了。'] },
   vera: { name: '薇拉', job: '天氣魔法師', love: 1, day: [17.8, 23.4], eve: [16.6, 14], like: ['it_gel', 'it_blue', 'it_herb'], best: ['it_mushroom', 'dish_soup'],
     hi: '我是薇拉，負責看管天氣祭壇。想換個天氣的話，可以來找我。', a: ['明天的天氣，祭壇早就告訴我了。你可以點祭壇看看。', '下雨天不用澆水，是最適合冒險的日子。', '北邊的遺跡有暗影在走動，先打敗野豬王再去吧。'], b: ['我通常不讓人靠近祭壇。你例外。', '你身上有雨後泥土的味道，我不討厭。'], c: ['我偷偷把你收成的那幾天都調成了晴天。', '預言裡沒有你。所以每次見面，我都很期待。'],
     ev: ['我年輕時想阻止一場暴風雨，結果反而讓它更大。從那以後我只做小小的改變。', '我看過很多種未來，最喜歡有你的那一種。'] },
-  ceres: { name: '賽絲', job: '診所服事', love: 1, day: [23.2, 23.4], eve: [18.6, 13.4], like: ['it_trout', 'it_herb', 'it_egg'], best: ['dish_pancake'],
+  ceres: { name: '賽絲', job: '診所服事', love: 1, day: [23.2, 23.4], eve: [18.6, 13.4], like: ['it_cucumber', 'it_herb', 'it_egg'], best: ['dish_pancake'],
     hi: '歡迎來到小鎮，我是診所的賽絲。受傷了就來找我，不要硬撐。', a: ['RP 用完還繼續做事會扣 HP，我最近一直在幫這種人包紮。', '森林的藥草可以直接吃，不過煮過的東西更有精神。', '早睡早起，HP 和 RP 都會補滿。'], b: ['你今天沒有受傷，我居然有點失落……不對，這樣很好。', '我烤了點心，剛好多一份。真的是剛好。'], c: ['我每晚都替你祈禱，後來發現我只是想唸你的名字。', '要是哪天你累了，我這裡永遠有位子。'],
     ev: ['我會來這個小鎮，是因為這裡沒有人願意當醫生。第一年我每天都哭，第二年大家開始送我蔬菜。', '照顧大家是我的工作，照顧你是我的願望。'] },
-  dune: { name: '杜恩', job: '鐵匠', love: 1, day: [6.8, 23.4], eve: [11.2, 14], like: ['it_ore', 'it_potato', 'it_tusk'], best: ['dish_fish'],
+  dune: { name: '杜恩', job: '鐵匠', love: 1, day: [6.8, 23.4], eve: [11.2, 14], like: ['it_ore', 'it_potato', 'it_tusk'], best: ['dish_salad'],
     hi: '杜恩，打鐵的。帶材料來，我就幫你做。', a: ['換一把武器，連穿著和打法都會不一樣。', '木材敲樹樁，礦石敲石頭，森林裡都有。', '武器可以強化，最多五次。'], b: ['你的武器我多磨了一遍。不用謝。', '爐火旁邊那張椅子，是留給你的。'], c: ['我打過很多把劍，第一次想打一枚戒指。', '……你今天可以晚一點再走。'],
     ev: ['我師父說，好鐵匠的手要燙得起，心也要。以前我只做到前一半。', '這塊礦石我留了三年，不知道要給誰。現在知道了。'] },
-  popo: { name: '波波', job: '旅行商人', day: [15.9, 12.2], eve: [15.9, 12.2], like: ['it_wheat', 'it_rainbow', 'it_bless'], best: ['dish_tomatoegg'],
+  popo: { name: '波波', job: '旅行商人', day: [15.9, 12.2], eve: [15.9, 12.2], like: ['it_wheat', 'it_cucumber', 'it_bless'], best: ['dish_tomatoegg'],
     hi: '哈囉哈囉！我是波波，種子、藥水、零食樣樣有，看看不用錢！', a: ['東西丟進農場的出荷箱，隔天早上就會收到錢。', '料理在餐廳賣的價錢最好，出荷箱是備案。', '寵物零食可以收服魔物，記得先把牠打累。'], b: ['你是我在這個鎮上最好的客人，也是最好的朋友。', '我走過很多地方，這裡的番茄炒蛋最好吃。'], c: ['我本來只打算待一個月，結果你看，招牌都釘好了。', '有你在，我就不想收攤了。'],
     ev: ['我背包裡最重的不是貨，是每個小鎮給我的回憶。你這一頁特別厚。', '這是我的傳家算盤……騙你的，但這袋金幣是真的！'] },
 };
@@ -27,15 +27,26 @@ const REQ = {
   popo: [{ t: '進貨缺口', x: '麵包店催我要小麥，救救我！', type: 'item', k: 'it_wheat', n: 5, gift: { seed_tomato: 3, coin: 90 } }, { t: '木箱不夠用', x: '貨太多沒箱子裝，給我一些木材吧。', type: 'item', k: 'it_wood', n: 6, gift: { it_blue: 3 } }, { t: '傳說的炒蛋', x: '聽說你的番茄炒蛋一絕，我要兩份！', type: 'item', k: 'dish_tomatoegg', n: 2, gift: { coin: 280 } }],
   liv: [{ t: '生病的盆栽', x: '有盆花沒精神，需要森林的藥草。', type: 'item', k: 'it_herb', n: 3, gift: { seed_berry: 3 } }, { t: '番茄比賽', x: '我想畫番茄的花，借我 4 顆觀察。', type: 'item', k: 'it_tomato', n: 4, gift: { coin: 150 } }, { t: '夕陽色的藍莓', x: '外婆的食譜要用新鮮藍莓。', type: 'item', k: 'it_berry', n: 4, gift: { it_bless: 1 } }],
   vera: [{ t: '實驗材料', x: '史萊姆凝膠，四份，不要搖。', type: 'item', k: 'it_gel', n: 4, gift: { it_blue: 3 } }, { t: '月光蘑菇', x: '占卜用的蘑菇，要剛採的。', type: 'item', k: 'it_mushroom', n: 5, gift: { coin: 180 } }, { t: '森林的騷動', x: '野豬王讓天氣也不安定，去讓牠冷靜。', type: 'kill', k: 'king', n: 1, gift: { it_bless: 1 } }],
-  ceres: [{ t: '藥箱補給', x: '藥草快用完了，可以幫我採一些嗎？', type: 'item', k: 'it_herb', n: 4, gift: { it_red: 3 } }, { t: '給病人的魚', x: '病人需要營養，溪鱒最好了。', type: 'item', k: 'it_trout', n: 2, gift: { coin: 200 } }, { t: '溫暖的早餐', x: '診所的孩子說，好想吃藍莓鬆餅。', type: 'item', k: 'dish_pancake', n: 1, gift: { it_bless: 1 } }],
+  ceres: [{ t: '藥箱補給', x: '藥草快用完了，可以幫我採一些嗎？', type: 'item', k: 'it_herb', n: 4, gift: { it_red: 3 } }, { t: '清爽的病人餐', x: '病人沒什麼胃口，新鮮的小黃瓜最好了。', type: 'item', k: 'it_cucumber', n: 4, gift: { coin: 200 } }, { t: '溫暖的早餐', x: '診所的孩子說，好想吃藍莓鬆餅。', type: 'item', k: 'dish_pancake', n: 1, gift: { it_bless: 1 } }],
   dune: [{ t: '爐子餓了', x: '木材。五根。', type: 'item', k: 'it_wood', n: 5, gift: { it_ore: 4 } }, { t: '好鐵難求', x: '想試新的打法，需要礦石。', type: 'item', k: 'it_ore', n: 6, gift: { coin: 220 } }, { t: '野豬牙刀柄', x: '野豬牙當刀柄最順手，幫我找三根。', type: 'item', k: 'it_tusk', n: 3, gift: { it_bless: 1 } }],
 };
 const hearts = v => Math.min(10, Math.floor((S.f[v] || 0) / 100));
 function love(v, n) { const h = hearts(v); S.f[v] = clamp((S.f[v] || 0) + Math.round(n * (1 + (lv('social') - 1) * .05)), 0, 1000); if (hearts(v) > h) { UI.toast(`和${VIL[v].name}的好感變成 ${hearts(v)} 顆心`, 1); SFX.love(); } }
+/* 同行冒險：各人的打法。約會：最喜歡的地點與當時說的話 */
+const MATE = {
+  leon: { d: 9, cd: 1, a: 'hit', c: 0xdfeaff, job: '近身揮劍', go: '走吧，我走你旁邊。危險的時候退到我後面。' }, dune: { d: 13, cd: 1.7, a: 'hit', c: 0xffc27a, job: '重擊，打退魔物', go: '……鎚子帶了。走。' },
+  vera: { d: 8, cd: 1.6, a: 'fx_fire', c: 0xffffff, job: '遠遠丟出火球', go: '今天的風向適合冒險。跟緊一點，別被我的火球嚇到。' }, liv: { d: 6, cd: 1.2, a: 'fx_ice', slow: 1.6, c: 0xffd0e8, job: '讓魔物變慢', go: '我也可以去嗎？等我一下，我帶上花粉！' },
+  ceres: { d: 6, cd: 1.5, a: 'fx_glow', heal: 1, c: 0xfff2b0, job: '會幫你補血', go: '繃帶、藥水、便當都帶了。我們出發吧！' },
+};
+const SPOT = ['農場池邊', '小鎮廣場', '低語森林'], DATE = {
+  leon: [2, '以前我進森林只看得到魔物。今天才發現，這裡的光這麼漂亮。', '那以後常來看', '你還是盯著魔物比較好'], liv: [0, '你看，水邊開了好多小白花。它們好像是專程來等我們的。', '我也是專程來的', '回去要記得澆水'], vera: [1, '廣場的人都在看我們。……沒關係，讓他們看。', '那就牽著手走', '他們是在看祭壇吧'],
+  ceres: [0, '好久沒有這樣坐著，什麼都不用做了。可以借我靠一下嗎？', '靠多久都可以', '你是不是發燒了'], dune: [1, '這張長椅的鐵架是我打的。……坐起來還行嗎？', '比家裡的椅子還舒服', '有一點歪'],
+}, DATE_ANY = ['池水好清澈，看得到我們兩個人的影子。', '傍晚的廣場很熱鬧，跟你一起走，好像特別慢。', '聽，風吹過樹葉的聲音。這裡只有我們兩個。'];
+const canGo = v => MATE[v] && (hearts(v) >= 3 || S.spouse === v), canDate = v => MATE[v] && hearts(v) >= 4 && (!S.spouse || S.spouse === v) && (!S.wed || S.wed === v);
 /* 目前能接的委託：先跑專屬三件，之後每天隨機一件 */
 function reqOf(v) {
   if (S.rq.some(r => r.v === v)) return null; const i = S.rd[v] || 0; if (i < 3) return { ...REQ[v][i], v };
-  if ((S.rl || {})[v] === S.day) return null; const R = rng(S.day * 97 + Object.keys(VIL).indexOf(v) * 31 + 5); R(); const p = [['it_potato', 4], ['it_wheat', 5], ['it_tomato', 3], ['it_carp', 2], ['it_mushroom', 3], ['it_wood', 4], ['it_ore', 3], ['dish_bakedpotato', 2]][Math.floor(R() * 8)];
+  if ((S.rl || {})[v] === S.day) return null; const R = rng(S.day * 97 + Object.keys(VIL).indexOf(v) * 31 + 5); R(); const p = [['it_potato', 4], ['it_wheat', 5], ['it_tomato', 3], ['it_cucumber', 4], ['it_mushroom', 3], ['it_wood', 4], ['it_ore', 3], ['dish_bakedpotato', 2]][Math.floor(R() * 8)];
   return { v, t: '日常小忙', x: `最近需要${ITEMS[p[0]].name}，有空再幫我帶來就好。`, type: 'item', k: p[0], n: p[1], gift: { coin: Math.round((ITEMS[p[0]].price || ITEMS[p[0]].sell) * p[1] * 1.6) } };
 }
 const reqGoal = r => r.type === 'kill' ? `打倒${MOBS[r.k].name} ×${r.n}` : `交付${ITEMS[r.k].name} ×${r.n}`;
@@ -69,15 +80,26 @@ const NPC = {
     else if (act) c.push({ t: `委託進度 ${reqNow(act)}/${act.n}`, fn: () => NPC.menu(v, `「${act.t}」就麻煩你了，${reqGoal(act)}。`) });
     const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather] }[v]; if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
     if (canWed(v)) c.push({ t: has('it_ring') ? '拿出訂婚戒指' : '（需要訂婚戒指才能求婚）', off: !has('it_ring'), fn: () => ME('我想和你一起，把往後的每一天都過好。請收下這個。', '遞出戒指', () => { take('it_ring'); S.wed = v; save(); SFX.love(); UI.say(V.name, 'face_' + v, `……這是給我的嗎？當然，我願意。明天早上，我們在廣場見。`, [{ t: '嗯，明天見', fn: UI.close }]); }) });
+    if (S.mate === v) c.push({ t: '今天先到這裡', fn: () => { S.mate = null; WORLD.mateOff(); UI.say(V.name, 'face_' + v, '好，那我先回去了。下次再叫我。', [{ t: '謝謝你', fn: UI.close }]); } });
+    else if (MATE[v]) c.push({ t: canGo(v) ? '一起去冒險' : '一起冒險（3 心）', off: !canGo(v), fn: () => { S.mate = v; WORLD.mateOn(v); SFX.love(); UI.say(V.name, 'face_' + v, MATE[v].go, [{ t: '出發！', main: 1, fn: UI.close }], MATE[v].job); } });
+    if (canDate(v)) { const w = 3 - (S.day - ((S.dt = S.dt || {})[v] || -9)); c.push({ t: w > 0 ? `約會（${w} 天後）` : '約會', off: w > 0 || S.min >= 21 * 60, fn: () => NPC.date(v) }); }
     c.push({ t: '離開', fn: UI.close }); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
   },
   chat(v) { const V = VIL[v], h = hearts(v), pool = h >= 6 ? V.c : h >= 3 ? V.b : V.a; if (!S.talk[v]) { S.talk[v] = 1; love(v, 14); exp('social', 2); } NPC.menu(v, pickOne(pool)); },
-  gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const b = V.best.includes(k), l = V.like.includes(k); love(v, b ? 80 : l ? 45 : k === 'it_can' ? -20 : 22); SFX[b || l ? 'love' : 'ok'](); NPC.event(v, b ? `${itemName(k)}！這是我最喜歡的，你怎麼知道？` : l ? `${itemName(k)}啊，我很喜歡。謝謝你！` : k === 'it_can' ? '這是……垃圾吧？' : '謝謝你特地帶來。'); },
+  gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const b = V.best.includes(k), l = V.like.includes(k); love(v, b ? 80 : l ? 45 : 22); SFX[b || l ? 'love' : 'ok'](); NPC.event(v, b ? `${itemName(k)}！這是我最喜歡的，你怎麼知道？` : l ? `${itemName(k)}啊，我很喜歡。謝謝你！` : '謝謝你特地帶來。'); },
   /* 好感到 3、6 顆心時各觸發一次特殊事件 */
   event(v, t) { const h = hearts(v), n = S.ev[v] || 0, V = VIL[v]; if ((n === 0 && h >= 3) || (n === 1 && h >= 6)) { S.ev[v] = n + 1; const g = n ? { it_bless: 1 } : { coin: 150 }; return UI.say(V.name, 'face_' + v, t, [{ t: '……還有什麼事嗎？', fn: () => { for (const k in g) give(k, g[k]); SFX.love(); UI.say(V.name, 'face_' + v, V.ev[n], [{ t: `收下${giftText(g)}`, fn: () => ME(n ? '我也是。能在這個小鎮認識你，真的太好了。' : '謝謝你願意告訴我。以後有什麼事，都可以來找我。', '微笑', () => NPC.menu(v, '能說出來真好。'), '特殊事件') }], '特殊事件'); } }]); } NPC.menu(v, t); },
+  /* 約會：選地點，選對了加更多好感 */
+  date(v) {
+    const V = VIL[v], D = DATE[v], face = 'face_' + v;
+    UI.say('你', 'face_hero', `今天想跟${V.name}去哪裡呢？`, SPOT.map((s, i) => ({ t: s, fn: () => {
+      (S.dt = S.dt || {})[v] = S.day; S.min += 90; const best = i === D[0], end = (n, t) => { love(v, n); exp('social', 4); SFX.love(); UI.hud(); save(); UI.say(V.name, face, t, [{ t: '一起走回去', fn: UI.close }], '約會'); };
+      UI.say(V.name, face, best ? D[1] : DATE_ANY[i], best ? [{ t: D[2], main: 1, fn: () => end(110, '……今天是我最近最開心的一天。') }, { t: D[3], fn: () => end(50, '你真是的。不過，跟你在一起很開心。') }] : [{ t: '跟你一起，去哪裡都好', main: 1, fn: () => end(60, '嗯，我也這麼覺得。') }, { t: '下次換你選地方', fn: () => end(50, '說好了喔。') }], SPOT[i]);
+    } })).concat({ t: '再想想', fn: () => NPC.menu(v, '沒關係，慢慢想。') }), '約會');
+  },
   wedding() { const v = S.wed, V = VIL[v]; S.spouse = v; S.wed = null; S.f[v] = 1000; save(); SFX.love(); UI.say(V.name, 'face_' + v, '鐘聲響了，全鎮的人都來了。從今天起，請多多指教。', [{ t: '請多多指教', fn: () => ME('我也是。以後農場的早晨，就是兩個人的了。', '牽起手', () => UI.say('旁白', 'it_ring', `你和${V.name}結婚了！${V.name}搬進農場，每天早上會幫你準備東西。`, [{ t: '回農場', fn: () => { UI.close(); WORLD.go('farm'); } }]), '婚禮') }], '婚禮'); },
 };
 /* 學校小考 */
 const QUIZ = [
-  ['下雨天的作物需要澆水嗎？', ['不用，雨會幫忙澆', '要，而且要澆兩次', '要先收成'], 0], ['RP 用完還繼續工作會怎樣？', ['會睡著', '會扣 HP', '會扣金幣'], 1], ['哪種作物收成後還會再長？', ['地瓜', '小麥', '番茄'], 2], ['怎樣比較容易收服魔物？', ['先把牠的 HP 打低', '大聲唱歌', '站著不動'], 0], ['地上出現紅色範圍代表？', ['有寶藏', '魔物快要攻擊那裡', '可以釣魚'], 1], ['放進出荷箱的東西什麼時候會變成錢？', ['馬上', '隔天早上', '冬天'], 1], ['餐廳幾點以後才會有客人？', ['早上 8 點', '中午', '17 點'], 2], ['颱風天要注意什麼？', ['作物可能被吹走', '魚會變多', '商店打折'], 0], ['頭腦系的能力提高，會怎樣？', ['跑得更快', '製作更容易成功', '背包變大'], 1], ['特殊系能力影響什麼？', ['交流好感與收服', '釣魚速度', '下雨機率'], 0],
+  ['下雨天的作物需要澆水嗎？', ['不用，雨會幫忙澆', '要，而且要澆兩次', '要先收成'], 0], ['RP 用完還繼續工作會怎樣？', ['會睡著', '會扣 HP', '會扣金幣'], 1], ['哪種作物收成後還會再長？', ['地瓜', '小麥', '番茄'], 2], ['怎樣比較容易收服魔物？', ['先把牠的 HP 打低', '大聲唱歌', '站著不動'], 0], ['地上出現紅色範圍代表？', ['有寶藏', '魔物快要攻擊那裡', '可以翻土'], 1], ['放進出荷箱的東西什麼時候會變成錢？', ['馬上', '隔天早上', '冬天'], 1], ['餐廳幾點以後才會有客人？', ['早上 8 點', '中午', '17 點'], 2], ['颱風天要注意什麼？', ['作物可能被吹走', '作物長得更快', '商店打折'], 0], ['頭腦系的能力提高，會怎樣？', ['跑得更快', '製作更容易成功', '背包變大'], 1], ['特殊系能力影響什麼？', ['交流好感與收服', '走路速度', '下雨機率'], 0],
 ];
