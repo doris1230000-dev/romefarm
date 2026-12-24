@@ -72,7 +72,7 @@ const STORY = (() => {
     shake: () => { WORLD.cameras.main.shake(380, .007); return hold({ k: 't', t: .4 }); }, howl: () => { SFX.howl(); el.box.classList.add('mute'); return hold({ k: 't', t: 1 }); }, chime: () => { SFX.windbell(); el.box.classList.add('mute'); return hold({ k: 't', t: 2 }); },
   };
   Object.assign(OPS, {
-    toll: ([, far]) => { SFX.toll(far); el.box.classList.add('mute'); return hold({ k: 't', t: far ? 3 : 2.2 }); }, ting: () => { SFX.clang(); return hold({ k: 't', t: .5 }); },
+    toll: ([, far]) => { SFX.toll(far); el.box.classList.add('mute'); return hold({ k: 't', t: far ? 3 : 2.2 }); }, ting: () => { SFX.ting(); return hold({ k: 't', t: .5 }); },
     lie: ([, k]) => { const o = C.act[k]; if (o) { o.lie = 1; el.box.classList.add('mute'); return hold({ k: 't', t: .7 }); } },
     grow: ([, k, s]) => { const o = C.act[k]; el.box.classList.add('mute'); WORLD.tweens.add({ targets: o.spr, scale: s, duration: 900, ease: 'Back.easeOut' }); WORLD.cameras.main.shake(500, .004); return hold({ k: 't', t: 1 }); },
     go: ([, l]) => { let o; el.box.classList.add('mute'); l.forEach(([k, x, y]) => { const a = C.act[k]; if (a) { a.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); o = a; } }); return hold({ k: 'mv', o }); },

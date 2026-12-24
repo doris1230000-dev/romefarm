@@ -89,4 +89,16 @@ for k, reg, avoid, W, H, B, O, z in (
     ('barn', (712, 452, 1300, 700), [(712, 452, 735, 700), (1285, 452, 1300, 700), (712, 640, 850, 700), (1175, 640, 1300, 700), (712, 452, 845, 505), (1170, 452, 1300, 530)], 384, 512, 100, 30, 1.5)):
     c = cv2.resize(quilt(reg, avoid, W, H, B, O, 7), None, fx=z, fy=z, interpolation=cv2.INTER_LANCZOS4); c = np.clip(c + (c - cv2.GaussianBlur(c, (0, 0), 1.6)) * .5, 0, 255).astype(np.uint8); Image.fromarray(c).save(os.path.join(R, 'assets/maps/floor_' + k + '.webp'), quality=78, method=6)
 
+# 三隻野外魔物和掉落物
+mob('07e9e613', 'm_deer', .6); mob('e3764739', 'm_beetle', .62); mob('4075a8e0', 'm_ferret', .62)
+D = np.asarray(src('1e624d5e').convert('RGBA')).copy(); al = D[..., 3].astype(np.float32); D[..., 3] = np.clip((al - 110) * 255 / 120, 0, 255); IC = {}
+N = [['it_moss', 'it_fur', 'it_spring', 'it_bellbit', 'it_talis'], ['it_rust', 'it_rivet', 'it_shell', 'it_gear', 'it_slag'], ['it_snowfur', 'it_icedust', 'it_wildberry', 'it_plume', 'it_iceberry']]
+for r, (y0, y1) in enumerate(((58, 214), (298, 446), (524, 680))):
+    for i, x in enumerate((166, 418, 671, 925, 1178)):
+        q = D[y0:y1, x - 100:x + 100].copy(); n, l, st, _ = cv2.connectedComponentsWithStats((q[..., 3] > 60).astype(np.uint8), connectivity=8); big = 1 + int(np.argmax(st[1:, 4])); keep = np.isin(l, [j for j in range(1, n) if st[j, 4] > 90 or j == big]); q[..., 3][cv2.dilate(keep.astype(np.uint8), np.ones((3, 3))) == 0] = 0
+        yy, xx = np.where(q[..., 3] > 60); q = q[yy.min():yy.max() + 1, xx.min():xx.max() + 1]; z = 116 / max(q.shape[:2]); q = resize(q, z); s = np.zeros((128, 128, 4), np.uint8); y, X = (128 - q.shape[0]) // 2, (128 - q.shape[1]) // 2; s[y:y + q.shape[0], X:X + q.shape[1]] = q; IC[N[r][i]] = s; save(s, AR + N[r][i] + '.png')
+# 用掉落物做的三個飾品：兩個材料疊在一起當圖示
+for k, a, b in (('gear_talis', 'it_talis', 'it_bellbit'), ('gear_cog', 'it_gear', 'it_rivet'), ('gear_plume', 'it_plume', 'it_icedust')):
+    f = Image.fromarray(IC[b]).resize((62, 62), Image.LANCZOS); s = Image.new('RGBA', (128, 128)); g = Image.fromarray(IC[a]).resize((112, 112), Image.LANCZOS); s.alpha_composite(g, (0, 0)); s.alpha_composite(f, (64, 64)); save(np.asarray(s), AR + k + '.png')
+
 f = os.path.join(R, 'js/pack.js'); t = open(f).read(); i = t.index('{'); q = json.loads(t[i:t.rindex('}') + 1]); q['sheets'].update(SZ); open(f, 'w').write(t[:i] + json.dumps(q, ensure_ascii=False, separators=(',', ':')) + ';\n')

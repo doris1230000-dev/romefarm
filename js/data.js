@@ -41,6 +41,9 @@ const ITEMS = {
   it_wood: { name: '木材', cat: '素材', sell: 6, from: '森林樹樁' }, it_ore: { name: '鐵礦石', cat: '素材', sell: 12, from: '森林礦石' }, it_bless: { name: '祝福礦石', cat: '素材', sell: 150, from: '頭目或委託' },
   it_gel: { name: '史萊姆黏液', cat: '素材', sell: 10, from: '晶露史萊姆' }, it_tusk: { name: '野豬大牙', cat: '素材', sell: 18, from: '岩鬃野豬' }, it_tail: { name: '銀狼毛皮', cat: '素材', sell: 24, from: '霜牙銀狼' },
   it_red: { name: '紅色藥水', cat: '道具', sell: 20, hp: 60 }, it_blue: { name: '藍色藥水', cat: '道具', sell: 20, rp: 50 }, it_pow: { name: '力量藥水', cat: '道具', sell: 45, hp: 30, buff: 'atk', bt: 180 }, it_grd: { name: '守護藥水', cat: '道具', sell: 45, hp: 30, buff: 'def', bt: 180 }, it_win: { name: '疾風藥水', cat: '道具', sell: 40, hp: 30, buff: 'spd', bt: 180 }, it_elx: { name: '萬能藥水', cat: '道具', sell: 80, hp: 150, rp: 100 },
+  it_moss: { name: '霜苔草', cat: '素材', sell: 20, hp: 12, from: '鈴霧苔鹿' }, it_fur: { name: '細毛皮', cat: '素材', sell: 28, from: '鈴霧苔鹿' }, it_spring: { name: '清泉水', cat: '素材', sell: 16, rp: 25, from: '鈴霧苔鹿' }, it_bellbit: { name: '銅鈴碎片', cat: '素材', sell: 120, from: '鈴霧苔鹿，很少見' }, it_talis: { name: '鈴路護符胚', cat: '素材', sell: 180, from: '鈴霧苔鹿，很少見' },
+  it_rust: { name: '生鏽鐵片', cat: '素材', sell: 14, from: '鏽鐵甲蟲，鐵匠鋪可以拆成鐵礦石' }, it_rivet: { name: '舊鉚釘', cat: '素材', sell: 12, from: '鏽鐵甲蟲，鐵匠鋪可以拆成鐵礦石' }, it_shell: { name: '硬甲殼', cat: '素材', sell: 38, from: '鏽鐵甲蟲' }, it_gear: { name: '齒輪零件', cat: '素材', sell: 130, from: '鏽鐵甲蟲，很少見' }, it_slag: { name: '耐熱礦渣', cat: '素材', sell: 140, from: '鏽鐵甲蟲，很少見' },
+  it_snowfur: { name: '雪白毛皮', cat: '素材', sell: 34, from: '冰晶雪鼬' }, it_icedust: { name: '冰晶粉', cat: '素材', sell: 24, from: '冰晶雪鼬' }, it_wildberry: { name: '野果', cat: '素材', sell: 18, hp: 10, rp: 12, from: '冰晶雪鼬' }, it_plume: { name: '寒霜尾羽', cat: '素材', sell: 160, from: '冰晶雪鼬，很少見' }, it_iceberry: { name: '發光冰果', cat: '素材', sell: 150, hp: 60, rp: 90, from: '冰晶雪鼬，很少見' },
   it_snack: { name: '寵物零食', cat: '道具', sell: 12, from: '捕捉魔物用' },
   it_hay: { name: '牧草飼料', cat: '道具', sell: 3, feed: 1, from: '餵魔物，好感 +1' }, it_feed: { name: '優質飼料', cat: '道具', sell: 22, feed: 2, from: '餵魔物，好感 +2' }, it_mfeed: { name: '魔物飼料', cat: '道具', sell: 18, feed: 1, more: 1, from: '餵魔物，好感 +1，隔天產物變多' }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
 };
@@ -82,6 +85,9 @@ const GEAR = {
   gear_star: { name: '星屑護符', acc: 1, desc: '打倒魔物時掉寶率提高 30%', need: { it_starfur: 3, it_rune: 1, it_purewax: 1 }, coin: 500 },
   gear_claw: { name: '狼王爪墜', acc: 1, desc: '會心一擊機率 +12%，有兩成機會追加冰霜傷害', need: { it_wolfclaw: 1, it_claw: 1, it_fang: 4, it_tail: 2 }, coin: 500 },
   gear_aqua: { name: '水晶墜飾', acc: 1, desc: '攻擊會讓敵人變慢，RP 慢慢恢復', need: { it_crystal: 2, it_dew: 6, it_gel: 4 }, coin: 500 },
+  gear_talis: { name: '鈴路護符', acc: 1, desc: '魔物要靠得很近才會發現你', need: { it_talis: 1, it_bellbit: 1, it_fur: 3, it_moss: 4 }, coin: 420 },
+  gear_cog: { name: '齒輪腰扣', acc: 1, def: .1, desc: '受到的傷害減少 10%，敲礦石多拿 1 個', need: { it_gear: 1, it_slag: 1, it_rivet: 4, it_shell: 3 }, coin: 420 },
+  gear_plume: { name: '寒霜羽飾', acc: 1, desc: '跑速加快 6%，有兩成機會把魔物凍住一下', need: { it_plume: 1, it_snowfur: 3, it_icedust: 5 }, coin: 420 },
   gear_glow: { name: '夜光菇燈', acc: 1, desc: '晚上和遺跡裡看得更清楚', need: { it_cap: 1, it_spore: 5, it_wax: 3 }, coin: 260 },
   gear_rain: { name: '羽毛雨衣', acc: 1, desc: '下雨、下雪時跑速 +15%，少耗 20% RP', need: { it_feather: 3, it_wool: 3 }, coin: 260 },
   gear_sachet: { name: '草藥香囊', acc: 1, desc: 'HP 會慢慢恢復', need: { it_herb: 6, it_mushroom: 3 }, coin: 220 },
@@ -100,7 +106,7 @@ const SKILLS = {
   sk_slash: { name: '強力斬', rp: 8, cd: 3 }, sk_rush: { name: '衝鋒', rp: 10, cd: 5 }, sk_double: { name: '二連矢', rp: 8, cd: 3 }, sk_rain: { name: '箭雨', rp: 15, cd: 7 },
   sk_fire: { name: '火球術', rp: 10, cd: 3 }, sk_bolt: { name: '雷暴術', rp: 18, cd: 8 }, sk_heal: { name: '治癒術', rp: 14, cd: 5 }, sk_holy: { name: '聖光彈', rp: 9, cd: 3 },
 };
-const guard = () => 1 - [S.s, S.hat].reduce((m, g) => m * (1 - (g && GEAR[g].def || 0)), 1), slotOf = G => G.atk ? 'w' : G.acc ? 'a' : G.hat ? 'hat' : 's';
+const guard = () => 1 - [S.s, S.hat, S.a].reduce((m, g) => m * (1 - (g && GEAR[g].def || 0)), 1), slotOf = G => G.atk ? 'w' : G.acc ? 'a' : G.hat ? 'hat' : 's';
 /* 餐廳：員工、桌子、星級 */
 const STAFF = {
   mia: { hi: '以前這裡是葛爺爺在管的，現在換你了。我會好好幫忙的！', say: ['今天的桌子我都擦過兩遍了，亮晶晶的。', '客人說湯很好喝的時候，我也會跟著高興。', '要是累了就坐一下，我泡杯熱茶給你。', '今天的客人比昨天多！我有信心，忙得過來！'], name: '米亞', job: '服務生', role: 'floor', hire: 0, wage: 0, desc: '帶位、點餐、送餐、結帳都會' },
@@ -132,9 +138,12 @@ const MOBS = {
   slime: { name: '晶露史萊姆', hp: 22, dmg: 7, spd: 62, see: 5, ai: 'hop', s: .56, cols: 5, die: 4, r: 24, coin: [3, 6], drop: [['it_gel', .8], ['it_dew', .2], ['it_crystal', .03]], tame: .5, exp: 2, out: 'it_gel', out2: 'it_dew', rare: 'it_crystal', pet: 'slow' },
   wolf: { name: '霜牙銀狼', hp: 34, dmg: 11, spd: 118, see: 6, ai: 'pounce', s: .62, cols: 4, die: 4, r: 28, coin: [5, 10], drop: [['it_tail', .7], ['it_fang', .35], ['it_claw', .03]], tame: .32, exp: 3, out: 'it_tail', out2: 'it_fang', rare: 'it_claw', pet: 'fang' },
   boar: { name: '岩鬃野豬', hp: 46, dmg: 14, spd: 78, see: 6, ai: 'charge', s: .62, cols: 4, die: 3, r: 32, coin: [7, 12], drop: [['it_tusk', .7], ['it_bristle', .45], ['it_truffle', .05]], tame: .28, exp: 4, out: 'it_bristle', out2: 'it_tusk', rare: ['it_truffle', 'it_root'], pet: 'dig' },
-  lava: { name: '熔岩史萊姆', hp: 60, dmg: 14, spd: 66, see: 6, ai: 'spit', shot: 'fx_fire', s: .62, cols: 5, die: 4, r: 26, coin: [10, 16], drop: [['it_gel', 1], ['it_ore', .5], ['it_crystal', .06]], tame: .25, exp: 6, out: 'it_gel', out2: 'it_ore', rare: 'it_crystal', pet: 'slow' },
-  snow: { name: '雪狼', hp: 78, dmg: 18, spd: 128, see: 6.5, ai: 'pounce', s: .66, cols: 4, die: 4, r: 30, coin: [12, 20], drop: [['it_tail', 1], ['it_fang', .6], ['it_claw', .06], ['it_wolfclaw', .04]], tame: .2, exp: 7, out: 'it_tail', out2: 'it_fang', rare: ['it_claw', 'it_wolfclaw'], pet: 'fang' },
+  lava: { name: '熔岩史萊姆', hp: 60, dmg: 14, spd: 66, see: 6, ai: 'spit', shot: 'fx_fire', weak: 'ice', s: .62, cols: 5, die: 4, r: 26, coin: [10, 16], drop: [['it_gel', 1], ['it_ore', .5], ['it_crystal', .06]], tame: .25, exp: 6, out: 'it_gel', out2: 'it_ore', rare: 'it_crystal', pet: 'slow' },
+  snow: { name: '雪狼', hp: 78, dmg: 18, spd: 128, see: 6.5, ai: 'pounce', weak: 'fire', s: .66, cols: 4, die: 4, r: 30, coin: [12, 20], drop: [['it_tail', 1], ['it_fang', .6], ['it_claw', .06], ['it_wolfclaw', .04]], tame: .2, exp: 7, out: 'it_tail', out2: 'it_fang', rare: ['it_claw', 'it_wolfclaw'], pet: 'fang' },
   iron: { name: '鐵甲野豬', hp: 110, dmg: 21, spd: 80, see: 6.5, ai: 'charge', s: .68, cols: 4, die: 3, r: 34, coin: [15, 25], drop: [['it_tusk', 1], ['it_ore', .8], ['it_bristle', .8], ['it_truffle', .1]], tame: .16, exp: 9, out: 'it_ore', out2: 'it_bristle', rare: 'it_truffle', pet: 'dig' },
+  deer: { name: '鈴霧苔鹿', hp: 82, dmg: 11, spd: 92, see: 5.5, ai: 'mist', weak: 'fire', s: .86, cols: 4, die: 4, r: 32, coin: [12, 20], drop: [['it_moss', .7], ['it_fur', .5], ['it_spring', .45], ['it_bellbit', .06], ['it_talis', .03]], tame: .2, exp: 7, out: 'it_moss', out2: 'it_fur', rare: ['it_bellbit', 'it_talis'], pet: 'bell' },
+  beetle: { name: '鏽鐵甲蟲', hp: 96, dmg: 17, spd: 56, see: 5, ai: 'charge', weak: 'ice', arm: .4, s: .7, cols: 4, die: 4, r: 32, coin: [12, 20], drop: [['it_rust', .8], ['it_rivet', .6], ['it_shell', .4], ['it_gear', .05], ['it_slag', .05]], tame: .2, exp: 8, out: 'it_rust', out2: 'it_rivet', rare: ['it_gear', 'it_slag'], pet: 'dig' },
+  ferret: { name: '冰晶雪鼬', hp: 48, dmg: 13, spd: 146, see: 6, ai: 'pounce', weak: 'fire', s: .64, cols: 4, die: 4, r: 24, coin: [9, 16], drop: [['it_icedust', .7], ['it_snowfur', .5], ['it_wildberry', .5], ['it_plume', .04], ['it_iceberry', .05]], tame: .24, exp: 6, out: 'it_icedust', out2: 'it_snowfur', rare: ['it_plume', 'it_iceberry'], pet: 'slow' },
   king: { name: '野豬王', hp: 560, dmg: 18, spd: 86, see: 7, ai: 'king', s: .82, cols: 4, die: 3, r: 52, coin: [300, 300], drop: [['it_bless', 1], ['it_tusk', 1], ['it_tusk', 1]], boss: 1, exp: 30 },
   shade: { name: '暗影狼王', hp: 1500, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1], ['it_wolfclaw', 1], ['it_wolfclaw', .5]], boss: 1, exp: 60 },
   /* 第二部的對手：只在故事裡出現一次。tale 不進圖鑑、不給卡片；duel 是比試，分出勝負就停手 */
@@ -142,6 +151,10 @@ const MOBS = {
   dawn: { name: '小晨', hp: 1500, dmg: 20, spd: 128, see: 8, ai: 'dawn', tint: 0xffe2a0, s: .78, cols: 4, die: 4, r: 38, coin: [0, 0], drop: [], boss: 1, tale: 1, duel: 1, exp: 50 },
   ironking: { name: '吞鐵野豬王', hp: 2100, dmg: 28, spd: 92, see: 8, ai: 'king', adds: 0, s: .98, cols: 4, die: 4, r: 56, coin: [700, 700], drop: [['it_ore', 1], ['it_ore', 1], ['it_ore', 1], ['it_tusk', 1]], boss: 1, tale: 1, exp: 70 },
 };
+/* 弱點：打中會多 50% 傷害。火：火球術、薇拉的火球；水：法杖冰彈、露水長劍、莉芙的花粉。arm：硬殼，沒打中弱點時少受多少傷害 */
+const ELEM = { fire: '火', ice: '水' }, SHOT_EL = { fx_fire: 'fire', fx_ice: 'ice' };
+/* 鐵匠鋪拆解：舊零件換鐵礦石 */
+const SCRAP = [['it_rust', 3, 'it_ore', 2], ['it_rivet', 4, 'it_ore', 2], ['it_shell', 2, 'it_ore', 3]];
 /* 夥伴的本領：帶去冒險時、留在牧場時 */
 const PETS = {
   crow: { go: '連續啄擊，你的跑速加快 12%', farm: '清晨啼叫，作物有機會多長一天' }, splash: { go: '潑水讓敵人變慢，水邊和雨天動作快一倍' }, guard: { go: '替你擋住擊飛，傷害減少 20%', farm: '剪一次毛要 3 天才長回來' },

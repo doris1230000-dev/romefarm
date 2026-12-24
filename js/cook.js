@@ -1,24 +1,24 @@
 /* 料理系統：料理資料表、食材比對、料理圖鑑。要加新料理，在 DISHES 加一列、放一張 assets/art/<id>.png 就好 */
 "use strict";
 /* 食材代號 → 遊戲裡的物品 id */
-const FOOD = { mushroom: 'it_mushroom', herb: 'it_herb', sweet_potato: 'it_potato', blueberry: 'it_berry', slime_gel: 'it_gel', wheat: 'it_wheat', cucumber: 'it_cucumber', tomato: 'it_tomato', egg: 'it_egg', milk: 'it_milk', strawberry: 'it_strawberry', corn: 'it_corn', pumpkin: 'it_pumpkin', radish: 'it_radish', apple: 'it_apple', peach: 'it_peach', cherry: 'it_cherry', orange: 'it_orange', honey: 'it_honey', duck_egg: 'it_duckegg', gold_egg: 'it_goldegg', honey_milk: 'it_honeymilk', dew: 'it_dew', truffle: 'it_truffle', glow_cap: 'it_cap', amber_honey: 'it_amber', root: 'it_root' };
+const FOOD = { mushroom: 'it_mushroom', herb: 'it_herb', sweet_potato: 'it_potato', blueberry: 'it_berry', slime_gel: 'it_gel', wheat: 'it_wheat', cucumber: 'it_cucumber', tomato: 'it_tomato', egg: 'it_egg', milk: 'it_milk', strawberry: 'it_strawberry', corn: 'it_corn', pumpkin: 'it_pumpkin', radish: 'it_radish', apple: 'it_apple', peach: 'it_peach', cherry: 'it_cherry', orange: 'it_orange', honey: 'it_honey', duck_egg: 'it_duckegg', gold_egg: 'it_goldegg', honey_milk: 'it_honeymilk', dew: 'it_dew', truffle: 'it_truffle', glow_cap: 'it_cap', amber_honey: 'it_amber', root: 'it_root', wildberry: 'it_wildberry', frost_berry: 'it_iceberry', spring_water: 'it_spring', frost_moss: 'it_moss' };
 /* need 必要食材（各 1 份）、opt 可以多加的（成功率提高）、lv 難度、price 餐廳售價、hp／rp／full 恢復 HP／RP／飽食度、buff 效果（見 BUFFS）、bt 秒數。圖示是 assets/art/<id>.png */
 const DISHES = [
   { id: 'dish_bakedpotato', name: '烤地瓜', need: ['sweet_potato'], opt: [], lv: 0, price: 45, hp: 30, rp: 25, full: 30 },
   { id: 'dish_soup', name: '奶油蘑菇湯', need: ['mushroom', 'wheat'], opt: ['herb', 'truffle', 'glow_cap'], lv: 1, price: 80, hp: 45, rp: 40, full: 35, buff: 'def', bt: 90 },
-  { id: 'dish_toast', name: '藍莓果醬吐司', need: ['blueberry', 'wheat'], opt: ['honey', 'amber_honey'], lv: 1, price: 88, hp: 38, rp: 50, full: 35, buff: 'spd', bt: 90 },
+  { id: 'dish_toast', name: '藍莓果醬吐司', need: ['blueberry', 'wheat'], opt: ['wildberry', 'honey', 'amber_honey'], lv: 1, price: 88, hp: 38, rp: 50, full: 35, buff: 'spd', bt: 90 },
   { id: 'dish_garden', name: '田園蕃茄燉菜', need: ['tomato', 'mushroom', 'herb'], opt: ['cucumber', 'sweet_potato', 'root'], lv: 2, price: 118, hp: 75, rp: 50, full: 50, buff: 'atk', bt: 120 },
   { id: 'dish_salad', name: '爽脆小黃瓜沙拉', need: ['cucumber', 'tomato'], opt: ['herb', 'egg'], lv: 1, price: 75, hp: 42, rp: 34, full: 25, buff: 'spd', bt: 90 },
-  { id: 'dish_tea', name: '草藥回春茶', need: ['herb'], opt: ['blueberry', 'honey', 'amber_honey', 'dew'], lv: 0, price: 40, hp: 25, rp: 30, full: 5, buff: 'regen', bt: 90 },
-  { id: 'dish_pie', name: '地瓜藍莓派', need: ['sweet_potato', 'blueberry', 'wheat'], opt: ['egg', 'honey', 'amber_honey'], lv: 3, price: 145, hp: 70, rp: 80, full: 60, buff: 'spd', bt: 150 },
-  { id: 'dish_jelly', name: '史萊姆果凍布丁', need: ['slime_gel', 'blueberry'], opt: ['dew'], lv: 2, price: 98, hp: 40, rp: 65, full: 25, buff: 'def', bt: 120 },
+  { id: 'dish_tea', name: '草藥回春茶', need: ['herb'], opt: ['blueberry', 'honey', 'amber_honey', 'dew', 'spring_water', 'frost_moss'], lv: 0, price: 40, hp: 25, rp: 30, full: 5, buff: 'regen', bt: 90 },
+  { id: 'dish_pie', name: '地瓜藍莓派', need: ['sweet_potato', 'blueberry', 'wheat'], opt: ['wildberry', 'egg', 'honey', 'amber_honey'], lv: 3, price: 145, hp: 70, rp: 80, full: 60, buff: 'spd', bt: 150 },
+  { id: 'dish_jelly', name: '史萊姆果凍布丁', need: ['slime_gel', 'blueberry'], opt: ['dew', 'wildberry', 'frost_berry', 'spring_water'], lv: 2, price: 98, hp: 40, rp: 65, full: 25, buff: 'def', bt: 120 },
   { id: 'dish_pasta', name: '彈力蕃茄義大利麵', need: ['wheat', 'tomato', 'slime_gel'], opt: ['mushroom', 'herb'], lv: 3, price: 128, hp: 80, rp: 60, full: 65, buff: 'atk', bt: 150 },
   { id: 'dish_medley', name: '秘傳草藥燉肉風雜燴', need: ['slime_gel', 'herb', 'sweet_potato', 'mushroom'], opt: ['root'], lv: 4, price: 178, hp: 120, rp: 90, full: 80, buff: 'all', bt: 120 },
   { id: 'dish_skewer', name: '烤蘑菇串', need: ['mushroom'], opt: [], lv: 0, price: 42, hp: 28, rp: 22, full: 20 },
   { id: 'dish_tomatoegg', name: '蕃茄炒蛋', need: ['tomato', 'egg'], opt: ['duck_egg', 'gold_egg'], lv: 1, price: 80, hp: 50, rp: 45, full: 40 },
   { id: 'dish_mushegg', name: '蘑菇炒蛋', need: ['mushroom', 'egg'], opt: ['herb', 'duck_egg', 'truffle', 'glow_cap'], lv: 1, price: 78, hp: 48, rp: 40, full: 40 },
   { id: 'dish_stew', name: '蕃茄蘑菇燉鍋', need: ['tomato', 'mushroom'], opt: ['glow_cap', 'root'], lv: 1, price: 92, hp: 58, rp: 45, full: 45, buff: 'atk', bt: 90 },
-  { id: 'dish_pancake', name: '藍莓鬆餅', need: ['wheat', 'egg', 'blueberry'], opt: ['honey', 'amber_honey', 'gold_egg'], lv: 3, price: 135, hp: 70, rp: 70, full: 55, buff: 'spd', bt: 120 },
+  { id: 'dish_pancake', name: '藍莓鬆餅', need: ['wheat', 'egg', 'blueberry'], opt: ['wildberry', 'frost_berry', 'honey', 'amber_honey', 'gold_egg'], lv: 3, price: 135, hp: 70, rp: 70, full: 55, buff: 'spd', bt: 120 },
   { id: 'dish_corn', name: '炭烤玉米', need: ['corn'], opt: ['honey', 'amber_honey'], lv: 0, price: 62, hp: 38, rp: 26, full: 30 },
   { id: 'dish_strawmilk', name: '草莓牛奶', need: ['strawberry', 'milk'], opt: ['honey', 'amber_honey', 'honey_milk'], lv: 1, price: 115, hp: 45, rp: 65, full: 20, buff: 'regen', bt: 90 },
   { id: 'dish_radish', name: '蘿蔔蘑菇湯', need: ['radish', 'mushroom'], opt: ['herb', 'glow_cap', 'root'], lv: 1, price: 88, hp: 60, rp: 40, full: 40, buff: 'def', bt: 90 },
