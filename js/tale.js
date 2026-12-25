@@ -83,4 +83,4 @@ const TALE = {
 TALE.xilo = XILO.tale(); TALE.ewan = EWAN.tale();
 /* 沒寫的補上：舊的四段是 1、3、5、7 顆心；編號一旦用過就不要改，存檔靠它記住看過哪些 */
 Object.keys(TALE).forEach(v => TALE[v].forEach((s, i) => { s.v = v; if (s.h == null) s.h = [1, 3, 5, 7][i]; if (!s.id) s.id = v + (i < 3 || !VIL[v].love && i < 4 ? i : 'abcdefg'[i]); if (s.conf || s.prop) s.rom = 1; }));
-const SCENES = [...MAIN, ...Object.values(TALE).flat(), ...SIDE, ...ERRAND.flatMap(e => [e.ask, e.end]), ...DATING.LIST, ...FAIR.LIST], seenS = id => !!S.sc[id];
+const SCENES = [...MAIN, ...Object.values(TALE).flat(), ...SIDE, ...ERRAND.flatMap(e => [e.ask, e.end]), ...DATING.LIST, ...FAIR.LIST, ...GUEST.LIST], seenS = id => !!S.sc[id];

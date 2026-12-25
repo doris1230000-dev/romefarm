@@ -16,6 +16,7 @@ const RV = {
   good: ['吃得很飽，心情也很好。', '味道很溫柔。', '像家裡的味道。', '下次帶朋友一起來。', '盤子都舔乾淨了，不好意思。'], ok: ['好吃，就是等得有點久。', '味道不錯，再快一點就更好了。', '人好多，可是值得等。'], slow: ['肚子叫了三次，菜才來。', '等到水都喝了四杯……不過好吃。', '差一點就要去啃桌子了。'],
   gone: ['等太久了，我去吃波波的乾糧。', '我都等到睡著了……', '下次請早一點理我。', '肚子餓的人，是不能等的！'], deco: ['店裡好漂亮，捨不得走。', '坐在這裡，心情就變好了。', '這個佈置，我想搬回家。'], vip: ['我走遍各地，這家店值得繞路。', '會寫進我的美食筆記裡。', '名不虛傳。'],
   oven: ['剛出爐的，外皮還會脆脆地響！', '整間店都是烤東西的香味。'], cold: ['冰冰涼涼的，好舒服。', '擺盤好可愛，差點捨不得吃。'], fire: ['熱呼呼的，從胃裡暖起來。', '鍋氣好香！'],
+  fav: ['你記得我愛吃這個！', '就是這個味道，我等一整天了。', '每次吃到它，就覺得今天是好日子。'], g_1: ['補給完成！可以再走十里路！', '地圖上，這裡要多畫一顆星星！'], g_2: ['……好吃。明天，還會來。', '我有吃完，一點都沒有剩。'], g_3: ['這一口，我想寫進小說裡。', '吃完這頓，就有力氣改稿了。'], g_4: ['普通。……再來一份。', '哼，火候倒是很準時。'], g_5: ['真好吃。謝謝你呀，孩子。', '這個味道，我好像認識呢。'],
   leon: ['……可以外帶一份給小夜嗎？', '比我煎的好。……好很多。'], liv: ['好好吃喔！花也想吃！', '下次可以放一朵花在旁邊嗎？'], vera: ['……還可以。明天我再來確認一次。', '味道跟預言裡的一樣好。'], ceres: ['營養很均衡，我可以給滿分。', '今天，終於有好好吃晚餐。'], dune: ['好吃。……再一碗。', '嗯。……鍋子，也用得很好。'], xilo: ['有味道耶！我煮的都沒有。', '為了這一餐，下山很值得。'], ewan: ['盤子和桌邊平行。非常好。', '味道剛好，溫度也剛好。'], popo: ['這個拿去賣，一定大賺！', '可以算我批發價嗎？'],
 };
 /* 今晚目標：每天抽三個。if 今天能不能抽到、n 要多少、v 目前多少 */
@@ -36,12 +37,12 @@ const RESTO = {
   goals(W) { if (S.gl && S.gl.d === S.day) return S.gl.l; const L = W.avail(), ks = Object.keys(GOALS).filter(k => !GOALS[k].if || GOALS[k].if(L)), l = []; while (l.length < 3) l.push(ks.splice(rint(0, ks.length - 1), 1)[0]); const g = l.map(k => [k, GOALS[k].n()]); if (W.sv) S.gl = { d: S.day, l: g }; else if (S.min >= OPEN_AT && L.length) S.gl = { d: S.day, l: g }; else return null; return g; },
   /* 評價：依照等了多久、有沒有完美、是不是貴客，給 1～5 顆星 */
   review(sv, g, gone) {
-    const f = gone ? 0 : g.sat.reduce((a, b) => a + b, 0) / g.sat.length, s = gone ? 1 : clamp(Math.round(1.1 + f * 3.4 + (g.perf ? .7 : 0) + Math.min(.4, charm() / 100)), 2, 5), P = []; if (gone) P.push('gone'); else { if (g.vip) P.push('vip', 'vip'); if (VIL[g.v] && s > 2) P.push(g.v, g.v); if (g.perf) P.push('best'); if (s >= 5) P.push('fast', 'best'); if (s >= 4) P.push('good', atOf(g.want)); if (s >= 4 && charm() >= 20) P.push('deco'); if (s === 3) P.push('ok'); if (s === 2) P.push('slow'); }
+    const f = gone ? 0 : g.sat.reduce((a, b) => a + b, 0) / g.sat.length, s = gone ? 1 : clamp(Math.round(1.1 + f * 3.4 + (g.perf ? .7 : 0) + Math.min(.4, charm() / 100)), 2, 5), P = []; if (gone) P.push('gone'); else { if (g.vip) P.push('vip', 'vip'); if ((VIL[g.v] || GUEST.known(g.v)) && s > 2) P.push(g.v, g.v); if (GUEST.known(g.v) && s > 2 && g.want === GUESTS[g.v].like) P.push('fav', 'fav', 'fav'); if (g.perf) P.push('best'); if (s >= 5) P.push('fast', 'best'); if (s >= 4) P.push('good', atOf(g.want)); if (s >= 4 && charm() >= 20) P.push('deco'); if (s === 3) P.push('ok'); if (s === 2) P.push('slow'); }
     const L = RV[pickOne(P)].filter(t => !sv.rv.slice(-6).some(r => r.t === t)), t = pickOne(L.length ? L : RV[gone ? 'gone' : s >= 4 ? 'good' : s === 3 ? 'ok' : 'slow']), r = { v: g.v, k: gone && !g.want ? '' : g.want || '', s, t, d: S.day }; sv.rv.push(r); (S.rvs = S.rvs || []).unshift(r); S.rvs.length = Math.min(30, S.rvs.length); if (s === 5) count('five'); return r;
   },
   check(sv, end) { sv.gls.forEach(o => { const G = GOALS[o.k]; if (o.ok || (G.end && !end) || G.v(sv) < o.n) return; o.ok = 1; const c = RESTO.goalCoin(); S.coin += c; sv.gc += c; count('goal'); if (!end) { SFX.win(); UI.toast(`完成目標：${G.t(o.n)}，得到 ${c} 元`, 1); UI.hud(); } }); if (sv.gls.length === 3 && sv.gls.every(o => o.ok) && !sv.ga) { sv.ga = 1; give('it_bless', 1); sv.rep += 3; } },
   miles() { const out = []; S.ms = S.ms || {}; for (const k in MILE) { const M = MILE[k]; while (M.l[S.ms[k] || 0] && M.v() >= M.l[S.ms[k] || 0][0]) { const [n, g] = M.l[S.ms[k] || 0]; S.ms[k] = (S.ms[k] || 0) + 1; for (const i in g) give(i, g[i]); out.push(`${M.n} ${n} ${M.u}，收到${giftText(g)}`); } } return out; },
-  avg: () => { const l = S.rvs || []; return l.length ? (l.reduce((a, r) => a + r.s, 0) / l.length).toFixed(1) : ''; }, who: v => VIL[v] ? VIL[v].name : '客人', face: v => VIL[v] ? 'face_' + v : v,
+  avg: () => { const l = S.rvs || []; return l.length ? (l.reduce((a, r) => a + r.s, 0) / l.length).toFixed(1) : ''; }, who: v => VIL[v] ? VIL[v].name : GUEST.name(v), face: v => VIL[v] ? 'face_' + v : v,
 };
 RESTO.world = {
   /* 爐灶、烤箱、甜點櫃提示要放在哪裡：在畫面外就貼著邊緣，彼此不重疊 */

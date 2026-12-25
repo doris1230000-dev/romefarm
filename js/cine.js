@@ -4,7 +4,7 @@
 const STORY = (() => {
   const val = f => typeof f === 'function' ? f() : f, SEE = { '!': '！', '?': '？', '…': '…', '♥': '♥', '♪': '♪' }, GAP = 28, SPD = 190;
   const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: '史萊姆', cow: S => S.sc.barton1 ? '花花' : '蜜露乳牛', sheep: '雲絮綿羊', hen: '晨曦咕咕雞', ge: '葛爺爺', old: '老人的聲音', dawn: '小晨', mushking: '回音菇王', ironking: '吞鐵野豬王', kid: () => kidName(), baby: '寶寶' }, PIT = { kid: 560, baby: 660, leon: 210, xilo: 235, ewan: 225, dune: 170, barton: 150, dolly: 470, cow: 140, sheep: 330, hen: 620, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600, ge: 150, old: 110, dawn: 470 }, KIND = k => /^g_/.test(k) ? k : k.replace(/\d$/, '');   // boar1、boar2 都是小野豬
-  const nameOf = k => /^g_/.test(k) ? '客人' : VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'ge' ? 'por_ge' : k === 'old' ? 'it_cap' : k === 'me' ? 'por_hero' : k === 'kid' ? 'por_' + kidArt() : k === 'baby' ? 'face_baby' : VIL[k] ? 'por_' + k : STAFF[k] ? (ART['por_' + k] ? 'por_' : 'face_w_') + k : /^g_/.test(k) ? 'face_' + k : 'mob_' + k;
+  const nameOf = k => /^g_/.test(k) ? C && C.sc.rg && GUESTS[k] ? GUESTS[k].name : '客人' : VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'ge' ? 'por_ge' : k === 'old' ? 'it_cap' : k === 'me' ? 'por_hero' : k === 'kid' ? 'por_' + kidArt() : k === 'baby' ? 'face_baby' : VIL[k] ? 'por_' + k : STAFF[k] ? (ART['por_' + k] ? 'por_' : 'face_w_') + k : /^g_/.test(k) ? 'face_' + k : 'mob_' + k;
   let C = null, el = null, typing = null;
 
   /* ---------- 哪一段可以演 ---------- */
@@ -15,7 +15,7 @@ const STORY = (() => {
   const lack = (v, s) => hearts(v) < s.h ? `好感到 ${s.h} 顆心，會有新的故事` : s.need && !s.need() ? s.wait + '，再來找本人' : s.prop && !S.sc.m7 ? '先看完主線終章，才能求婚' : s.prop && !has('it_ring') ? '請杜恩打一枚訂婚戒指，帶著戒指來找本人' : '';
   const nextOf = v => { if (!S || !TALE[v] || !S.met[v] || S.spouse === v || S.wed || (S.vd || {})[v] === S.day) return null; const s = tale1(v); return s && !lack(v, s) ? s : null; };
   function enter(map) {
-    if (!api.auto || S.wed) return; const m = nextMain(), hit = sc => (sc.on === map || sc.on === '*') && ready(sc); if (m && !m.near && hit(m)) return play(m); const s = SIDE.find(x => x.now && !S.sc[x.id] && hit(x)) || (S.sd !== S.day && SIDE.find(x => !S.sc[x.id] && hit(x))); if (s) play(s);
+    if (!api.auto || S.wed) return; const m = nextMain(), hit = sc => (sc.on === map || sc.on === '*') && ready(sc); if (m && !m.near && hit(m)) return play(m); const s = SIDE.find(x => x.now && !S.sc[x.id] && hit(x)) || (S.sd !== S.day && SIDE.find(x => !S.sc[x.id] && hit(x))) || (S.sd !== S.day && map === 'shop' && GUEST.ready()); if (s) play(s);
   }
   /* 站在原地時間到了也要演（傍晚的主線、晚上的節日）：每半小時看一次，手邊有事、被魔物追的時候先等等 */
   let half = -1, due = false;
@@ -65,7 +65,7 @@ const STORY = (() => {
   const formal = (sc, e) => sc.id === 'ewan3' ? e !== '♥' : sc.v === 'ewan' ? sc.h < 9 : !isLove('ewan');
   async function line(t) {
     const m = /^(\w+|\*)([!?…♥♪]?):\s*([\s\S]*)$/.exec(t); if (!m) return; const [, k, e, x] = m, o = C.act[k]; el.box.classList.remove('mute'); el.ch.innerHTML = ''; portrait(k); if (o) { for (const q in C.act) if (q !== k && !C.act[q].to) look(C.act[q], o); if (k !== 'me') look(o, C.act.me); emote(k, e); }
-    if (k !== '*') SFX.talk(PIT[k] || 300); type(called(k === 'ewan' && formal(C.sc, e) ? nin(x) : x)); await hold({ k: 'line' });
+    if (k !== '*') SFX.talk(PIT[k] || (GUESTS[k] ? GUESTS[k].pit : 300)); type(called(k === 'ewan' && formal(C.sc, e) ? nin(x) : x)); await hold({ k: 'line' });
   }
   const OPS = {
     mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); return hold({ k: 'mv', o }); },
