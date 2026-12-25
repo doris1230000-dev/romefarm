@@ -44,6 +44,8 @@ const RESTO = {
   miles() { const out = []; S.ms = S.ms || {}; for (const k in MILE) { const M = MILE[k]; while (M.l[S.ms[k] || 0] && M.v() >= M.l[S.ms[k] || 0][0]) { const [n, g] = M.l[S.ms[k] || 0]; S.ms[k] = (S.ms[k] || 0) + 1; for (const i in g) give(i, g[i]); out.push(`${M.n} ${n} ${M.u}，收到${giftText(g)}`); } } return out; },
   avg: () => { const l = S.rvs || []; return l.length ? (l.reduce((a, r) => a + r.s, 0) / l.length).toFixed(1) : ''; }, who: v => VIL[v] ? VIL[v].name : GUEST.name(v), face: v => VIL[v] ? 'face_' + v : v,
 };
+/* 對話框的顏色：底、外框、裡面的虛線。0 開心 1 普通 2 不耐煩 3 生氣 4 打招呼 */
+const SAYC = [['#fffaf0', '#b9794a', '#f6d9b4'], ['#fffdf6', '#a08a72', '#e8dccb'], ['#fff3dc', '#c98a3a', '#f3d3a0'], ['#ffe9e4', '#c9604f', '#f5bfb4'], ['#fff1f4', '#d0708a', '#fac8d4']];
 RESTO.world = {
   /* 爐灶、烤箱、甜點櫃提示要放在哪裡：在畫面外就貼著邊緣，彼此不重疊 */
   stAt(i) {
@@ -53,12 +55,26 @@ RESTO.world = {
   },
   /* 客人的表情，等得越久越難看 */
   mood(o, f, x, y) { const i = f > .5 ? -1 : f > .25 ? 2 : 3; if (i < 0) { if (o.fc) o.fc.setVisible(false); return; } if (!o.fc) o.fc = this.add.image(0, 0, 'fc_' + i).setDepth(80004); if (o.fk !== i) { o.fk = i; o.fc.setTexture(this.tex('fc_' + i)); } o.fc.setVisible(true).setPosition(x + 30, y - 32 + (i === 3 ? Math.sin(this.sv.ck * 18) * 3 : 0)).setScale(38 / o.fc.width); },
-  /* 離開時頭上的一句話 */
+  /* 頭上的對話框：圓角小泡泡，左上角貼表情，底下的小尾巴指著說話的人。整顆畫成一張圖，字才不會糊或跑位 */
   remark(o, r) {
-    if (o.fc) o.fc.destroy(); const i = r.s >= 4 ? 0 : r.s === 3 ? 1 : r.s === 2 ? 2 : 3; o.fc = this.add.image(0, 0, this.tex('fc_' + i)).setDepth(80006); o.fc.setScale(46 / o.fc.width); o.fk = 9; o.st5 = 4.5;
-    o.tx = this.add.text(0, 0, r.t, { fontFamily: FONT, fontStyle: 'bold', fontSize: '24px', color: '#3b2718', backgroundColor: '#fff8e2', padding: { x: 18, y: 9 }, align: 'center', wordWrap: { width: 280, useAdvancedWrap: true } }).setOrigin(.5, 1).setDepth(80005).setResolution(2);
-    if (document.fonts) document.fonts.load('700 24px "LXGW WenKai TC"', r.t).then(() => { if (o.tx && o.tx.active) o.tx.updateText(); }).catch(() => 0);
+    this.faceOff(o); const i = r.hi ? 4 : r.s >= 4 ? 0 : r.s === 3 ? 1 : r.s === 2 ? 2 : 3, C = SAYC[i], k = 'say_' + (this.sayN = (this.sayN || 0) + 1), z = 2, F = `700 ${24 * z}px ${FONT}`, cv = canvas(10, 10), x = cv.getContext('2d'); x.font = F;
+    const ch = [...r.t], rows = Math.ceil(ch.length / 11), per = Math.ceil(ch.length / rows), L = []; let s = ''; ch.forEach((c, j) => { if ([...s].length >= per && !/[，。！？、…」）]/.test(c)) { L.push(s); s = ''; } s += c; }); if (s) L.push(s);
+    const tw = Math.max(...L.map(l => x.measureText(l).width)) / z, w = Math.max(84, tw + 44), h = L.length * 32 + 24, W = w + 24, H = h + 24; cv.width = W * z; cv.height = H * z;
+    const draw = () => {
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(z, 0, 0, z, 0, 0); const R = (X, Y, a, b, q) => { x.beginPath(); x.moveTo(X + q, Y); x.arcTo(X + a, Y, X + a, Y + b, q); x.arcTo(X + a, Y + b, X, Y + b, q); x.arcTo(X, Y + b, X, Y, q); x.arcTo(X, Y, X + a, Y, q); x.closePath(); };
+      R(12, 16, w, h, 22); x.fillStyle = C[1]; x.fill(); R(12, 12, w, h, 22); x.fillStyle = C[0]; x.fill(); x.lineWidth = 3.5; x.strokeStyle = C[1]; x.stroke(); R(17, 17, w - 10, h - 10, 17); x.setLineDash([3, 6]); x.lineCap = 'round'; x.lineWidth = 2; x.strokeStyle = C[2]; x.stroke(); x.setLineDash([]);
+      x.setTransform(1, 0, 0, 1, 0, 0); x.font = F; x.fillStyle = '#4a3222'; x.textAlign = 'center'; x.textBaseline = 'middle'; L.forEach((l, j) => x.fillText(l, (12 + w / 2) * z, (12 + 12 + 32 * j + 17) * z)); x.setTransform(z, 0, 0, z, 0, 0);
+      if (i === 4) { x.save(); x.translate(16, 16); x.rotate(-.25); x.beginPath(); x.moveTo(0, 11); x.bezierCurveTo(-20, -2, -11, -17, 0, -6); x.bezierCurveTo(11, -17, 20, -2, 0, 11); x.closePath(); x.fillStyle = '#f0788c'; x.fill(); x.lineWidth = 3; x.strokeStyle = C[1]; x.stroke(); x.restore(); } else x.drawImage(ART['fc_' + i], 0, 0, 34, 34);
+    }; draw(); const T0 = this.textures.addCanvas(k, cv);
+    if (document.fonts) document.fonts.load('700 24px "LXGW WenKai TC"', r.t).then(() => { if (o.tx && o.tx.k === k && o.tx.active) { draw(); T0.refresh(); } }).catch(() => 0);
+    const tk = 'sayt_' + i; if (!this.textures.exists(tk)) { const c = canvas(48, 40), y = c.getContext('2d'); y.scale(2, 2); y.beginPath(); y.moveTo(3, 0); y.quadraticCurveTo(7, 12, 6, 17); y.quadraticCurveTo(16, 12, 20, 0); y.fillStyle = C[0]; y.fill(); y.lineWidth = 3.5; y.lineCap = y.lineJoin = 'round'; y.strokeStyle = C[1]; y.stroke(); y.fillRect(4, 0, 15, 4); this.textures.addCanvas(tk, c); }
+    o.tl = this.add.image(0, 0, tk).setOrigin(.4, 0).setScale(.5).setDepth(79991).setVisible(false); o.tx = this.add.image(0, 0, k).setOrigin(.5, 1).setScale(.3).setDepth(79990).setVisible(false); Object.assign(o.tx, { k, text: r.t, bw: W, bh: H }); this.tweens.add({ targets: o.tx, scale: .5, duration: 200, ease: 'Back.easeOut' }); o.st5 = r.hi ? 3 : 4;
   },
-  remarkUp(o, dt) { if (!o.tx) return; o.st5 -= dt; if (o.st5 <= 0) return this.faceOff(o); const v = this.cameras.main.worldView, w = o.tx.width / 2, x = clamp(o.x, v.x + w + 30, v.right - w - 12), y = Math.max(o.y - 128, v.y + v.height * .2 + o.tx.height); o.tx.setPosition(x, y); o.fc.setVisible(true).setPosition(x - w - 8, y - o.tx.height + 2); },
-  faceOff(o) { ['fc', 'tx'].forEach(k => { if (o[k]) { o[k].destroy(); o[k] = null; } }); },
+  /* 跟著人走；人在畫面外就不顯示，兩顆會疊到的時候往上讓 */
+  remarkUp(o, dt) {
+    if (!o.tx) return; o.st5 -= dt; if (o.st5 <= 0) return this.faceOff(o); const v = this.cameras.main.worldView, B = this.sv.says, w = o.tx.bw / 2, h = o.tx.bh, top = v.y + v.height * .15, y0 = o.y - 116; let y = y0; const x = clamp(o.x, v.x + w + 4, v.right - w - 4), a = Math.min(1, o.st5 * 3);
+    for (let n = 0; n < 7; n++) { const q = B.find(q => Math.abs(q.x - x) < q.w + w - 8 && y > q.y - q.h && y - h < q.y); if (!q) break; y = q.y - q.h - 2; }
+    const ok = o.x > v.x - 10 && o.x < v.right + 10 && o.y > v.y && o.y - 60 < v.bottom && y - h > top; o.tx.setVisible(ok).setPosition(x, y).setAlpha(a); o.tl.setVisible(ok && y === y0).setPosition(clamp(o.x, x - w + 44, x + w - 44), y - 13).setAlpha(a); if (ok) B.push({ x, y, w, h });
+  },
+  faceOff(o) { ['fc', 'tx', 'tl'].forEach(k => { const q = o[k]; if (q) { o[k] = null; q.destroy(); if (q.k) this.textures.remove(q.k); } }); },
 };

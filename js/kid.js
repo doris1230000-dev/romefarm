@@ -107,7 +107,7 @@ const KID = (() => {
     kidOn() {
       this.kid = null; this.crib(); if (S.kid && !S.kid.n) this.time.delayedCall(1100, function f() { const W = WORLD; if (!S.kid || S.kid.n || W.leaving || W.cine) return; if (UI.busy()) return W.time.delayedCall(800, f); UI.kidForm(); });
       if (kidAt() !== this.mapId) return; const q = this.kidSpot(this.mapId === 'home' ? XY(5, 7) : { x: 12.8 * T, y: 9.4 * T }, 3) || { x: this.p.x, y: this.p.y }, k = 'n_' + kidArt(), o = this.kid = { v: 'kid', x: q.x, y: q.y, f: 0, fl: false, w: 0, t: 1.5, path: null }; o.sh = this.add.image(o.x, o.y - 2, 'shade_').setDepth(-500).setScale(.68); o.spr = this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc * .72).setOrigin(.5, .955).setDepth(o.y);
-      o.mk = this.add.text(o.x, o.y - 92, '', { fontFamily: FONT, fontStyle: 'bold', fontSize: '30px', color: '#ffd84a', stroke: '#4a2f1d', strokeThickness: 7 }).setOrigin(.5).setDepth(79001).setResolution(2);
+      o.mk = this.add.text(o.x, o.y - 92, '', { resolution: 2, fontFamily: FONT, fontStyle: 'bold', fontSize: '30px', color: '#ffd84a', stroke: '#4a2f1d', strokeThickness: 7 }).setOrigin(.5).setDepth(79001);
     },
     kidSpot(c, r) { for (let i = 0; i < 24; i++) { const a = rnd(0, 6.283), d = rnd(.4, r) * T, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d * .8; if (!this.bad(x, y) && (!this.M.room || this.canReach(x, y)) && x > T && y > T && x < (this.M.w - 1) * T && y < (this.M.h - 1) * T) return { x, y }; } return null; },
     kidUp(dt) {
