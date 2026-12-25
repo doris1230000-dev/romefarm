@@ -108,3 +108,7 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 
 /* 葛爺爺的信 */
 .letter{padding:22px 20px 18px;background:#fbf4de linear-gradient(#0000 31px,#d9c9a0 32px) 0 14px/100% 32px;border-radius:4px;box-shadow:inset 0 0 0 1px #d9c49a;color:#4a2f1d}.letter h3{margin:0 0 10px}.letter p{font-size:19px;line-height:32px;margin:0;text-align:justify}.letter i{display:block;text-align:right;font-style:normal;font-size:20px;margin:10px 6px 14px}.letter .b{width:100%}
+
+/* 法師招式多，排成兩欄 */
+#skills.many{flex-wrap:wrap-reverse;max-height:220px}
+@media(orientation:landscape) and (max-height:520px){#skills.many{max-height:none;max-width:220px;justify-content:flex-end}#skills.many~#hot{right:320px}}

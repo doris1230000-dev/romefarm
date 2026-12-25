@@ -59,7 +59,7 @@ const UI = (() => {
   /* 先問一句，免得戰鬥中按錯 */
   function askHome() { say('回家地圖', 'it_homemap', `要打開地圖，回到農場的家門口嗎？（還有 ${has('it_homemap')} 張）`, [{ t: '回家', main: 1, fn: () => { close(1); goHome(); } }, { t: '先不要', fn: () => close(1) }]); }
   acts.usemap = () => { close(1); goHome(); };
-  function skills() { const d = MAPS[map] && MAPS[map].dungeon, l = d ? weapon().sk : []; $('#skills').innerHTML = (d ? `<button data-k="tame" class="tame${has('it_snack') ? '' : ' no'}" aria-label="捕捉">${ico('it_snack')}<u></u><i>${has('it_snack')}</i><b>捕捉</b></button>` : '') + l.map(k => `<button data-k="${k}" aria-label="${SKILLS[k].name}">${ico(k)}<u></u><b>${SKILLS[k].name}</b></button>`).join(''); }
+  function skills() { const d = MAPS[map] && MAPS[map].dungeon, l = d ? weapon().sk : []; $('#skills').classList.toggle('many', l.length > 3); $('#skills').innerHTML = (d ? `<button data-k="tame" class="tame${has('it_snack') ? '' : ' no'}" aria-label="捕捉">${ico('it_snack')}<u></u><i>${has('it_snack')}</i><b>捕捉</b></button>` : '') + l.map(k => `<button data-k="${k}" aria-label="${SKILLS[k].name}">${ico(k)}<u></u><b>${SKILLS[k].name}</b></button>`).join(''); }
   $('#skills').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b && !open && WORLD) { e.preventDefault(); SFX.unlock(); WORLD.skill(b.dataset.k); } });
 
   /* ---------- 對話 ---------- */
@@ -95,7 +95,14 @@ const UI = (() => {
   acts.equip = g => { const G = GEAR[g]; const k = slotOf(G); S[k] = S[k] === g && !G.atk ? null : g; SFX.equip(); WORLD.look(); draw(1); };
 
   /* ---------- 設定 ---------- */
-  acts.set = m => show(head('設定存檔') + `<div class="row">${btn('音效：' + (S.sound ? '開' : '關'), 'snd')}${btn('試聽', 'hear')}${btn('名字生日', 'me')}</div><p class="mut" id="smsg"></p><p>遊戲會自動存在這個瀏覽器。${saveOK ? '' : '<b class="bad">目前瀏覽器不允許存檔，請用存檔碼保留進度。</b>'}換手機時，把存檔碼複製過去就能接著玩。</p><textarea id="code" rows="3" spellcheck="false" aria-label="存檔碼">${esc(saveCode())}</textarea><p class="mut" id="cmsg">${m || '要讀取別的進度，把存檔碼貼進上面的框，再按「讀取」。'}</p><div class="row">${btn('複製存檔碼', 'copy', 'g')}${btn('讀取', 'loadc')}</div><div class="row">${btn('重新開始遊戲', 'reset', 'r')}</div>`);
+  acts.set = m => show(head('設定存檔') + `<div class="row">${btn('音效：' + (S.sound ? '開' : '關'), 'snd')}${btn('試聽', 'hear')}${btn('名字生日', 'me')}</div><p class="mut" id="smsg"></p><p>遊戲會自動存在這個瀏覽器。${saveOK ? '' : '<b class="bad">目前瀏覽器不允許存檔，請用存檔碼保留進度。</b>'}換手機時，把存檔碼複製過去就能接著玩。</p><textarea id="code" rows="3" spellcheck="false" aria-label="存檔碼">${esc(saveCode())}</textarea><p class="mut" id="cmsg">${m || '要讀取別的進度，把存檔碼貼進上面的框，再按「讀取」。'}</p><div class="row">${btn('複製存檔碼', 'copy', 'g')}${btn('讀取', 'loadc')}</div><div class="row">${btn(newV ? '更新到新版本' : '重新整理', 'renew', newV ? 'g' : '')}${btn('重新開始遊戲', 'reset', 'r')}</div>`);
+  /* 手機常常留著舊網頁：回到畫面時看看有沒有新版本。在標題就直接換新，玩到一半只提醒 */
+  let newV = ''; const renew = v => location.replace(location.pathname + '?u=' + v);
+  async function fresh() {
+    try { const m = /VER = '(\w+)'/.exec(await (await fetch('index.html', { cache: 'no-store' })).text()); if (!m || m[1] === window.VER || newV === m[1]) return; newV = m[1]; } catch (e) { return; }
+    if (!$('#title').hidden) { if (!location.search.includes('u=' + newV)) renew(newV); } else toast('遊戲有新版本了。到手冊的「設定存檔」按「更新到新版本」', 1);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); fresh(); acts.renew = () => { save(); renew(newV || Date.now()); };
   acts.snd = () => { S.sound = S.sound ? 0 : 1; SFX.session(); SFX.ok(); acts.set(); save(); };
   acts.hear = () => { if (!S.sound) { S.sound = 1; acts.set(); } SFX.session(); SFX.unlock(); SFX.win(); setTimeout(() => { const m = $('#smsg'), t = SFX.state(); if (m) m.textContent = t === 'running' || t === 'soft' ? '正在播放。如果沒聽到，請調高媒體音量，關掉靜音模式，並看看是不是連著藍牙耳機。' : t === 'none' ? `這支手機的瀏覽器擋住了音效，遊戲還是可以正常玩。（代碼：${SFX.soft ? SFX.soft.why() : '沒有音效功能'}）` : '瀏覽器還沒允許出聲，請再按一次「試聽」。'; }, 700); };
   acts.copy = async () => { const t = $('#code'), m = $('#cmsg'); try { await navigator.clipboard.writeText(t.value); m.textContent = '已複製。'; } catch (e) { t.focus(); t.select(); m.textContent = '已全選，請按複製。'; } };
@@ -179,9 +186,9 @@ const UI = (() => {
   acts.ring = () => { if (!has('it_bless') || S.coin < 500) return; take('it_bless'); S.coin -= 500; give('it_ring'); SFX.win(); toast('戒指打好了，祝你順利', 1); bench(); };
 
   /* ---------- 雜貨攤、出荷箱 ---------- */
-  let shk = 'seed'; const SHOP = { seed: '種子', tree: '果樹', etc: '其他' }, kindOf = k => ITEMS[k].seed ? 'seed' : ITEMS[k].tree ? 'tree' : 'etc', seaT = a => a.map(i => SEASON[i]).join('');
+  let shk = 'seed'; const SHOP = { seed: '種子', tree: '果樹', etc: '道具' }, kindOf = k => ITEMS[k].seed ? 'seed' : ITEMS[k].tree ? 'tree' : 'etc', seaT = a => a.map(i => SEASON[i]).join('');
   function shop(keep) {
-    if (!S.met.popo) return NPC.open('popo'); const now = k => ITEMS[k].seed ? inSea(ITEMS[k].seed) : ITEMS[k].tree && TREES[ITEMS[k].tree].se === seaOf(), l = GOODS.filter(g => kindOf(g[0]) === shk).sort((a, b) => now(b[0]) - now(a[0]));
+    if (!S.met.popo) return NPC.open('popo'); const now = k => ITEMS[k].seed ? inSea(ITEMS[k].seed) : ITEMS[k].tree && TREES[ITEMS[k].tree].se === seaOf(), l = GOODS.filter(g => kindOf(g[0]) === shk || g[0] === 'it_homemap').sort((a, b) => (b[0] === 'it_homemap') - (a[0] === 'it_homemap') || now(b[0]) - now(a[0]));
     show(head('雜貨攤') + tabs(Object.entries(SHOP), shk, 'sht') + `<div class="tabs"><span>${{ seed: '當季作物每次多收 1 個。', tree: `佔 2×2 四格田，不用澆水，${TREE_DAYS} 天後開始一直結果。`, etc: '東西要賣的話，請放進農場的出荷箱。' }[shk]}</span>${coin()}</div><div class="list">` + l.map(g => {
       const k = g[0], it = ITEMS[k], p = priceOf(g), C = it.seed && CROPS[it.seed], D = it.tree && TREES[it.tree], tag = C || D ? `<em class="sea s${(C ? C.se : [D.se])[0]}">${seaT(C ? C.se : [D.se])}${now(k) ? ' 當季' : ''}</em>` : '';
       return li(k, has(k), it.name + tag, sm(C ? `${C.days} 天成熟，一次收 ${C.yield + (now(k) ? 1 : 0)} 個${C.regrow ? `，之後每 ${C.regrow} 天再收` : ''}` : D ? now(k) ? '產季每天結 2 個' : `${SEASON[D.se]}天每天結 2 個，其他季節每 3 天 1 個` : eff(it) || (k === 'it_egg' ? '料理材料' : it.from)), `<div class="two">${btn(p + ' 元', `buy:${k}:1`, 'g', S.coin < p)}${D ? '' : btn('買 5 個', `buy:${k}:5`, '', S.coin < p * 5)}</div>`); }).join('') + '</div>', { keep });

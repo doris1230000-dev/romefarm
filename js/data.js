@@ -74,11 +74,11 @@ const GEAR = {
   gear_knight: { name: '鐵刃騎士劍', look: 'sword', job: '劍士', atk: 12, reach: 1.4, cd: .54, kb: 330, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '砍得遠，擊退力道強', need: { it_ore: 8, it_wood: 3, it_fang: 2 }, coin: 320 },
   gear_dew: { name: '露水長劍', look: 'sword', job: '劍士', atk: 17, reach: 1.45, cd: .48, kb: 260, slow: 1.4, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '沾著晨露的劍，砍中會讓怪變慢', need: { it_gel: 8, it_dew: 4, it_ore: 6, it_bless: 1 }, coin: 700 },
   gear_bow: { name: '獵弓', look: 'bow', job: '弓箭手', atk: 7, reach: 4.6, cd: .62, kb: 120, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '遠距離射擊', need: { it_wood: 6, it_tail: 3 }, coin: 150 },
-  gear_staff: { name: '星辰法杖', look: 'staff', job: '法師', atk: 8, reach: 4.2, cd: .8, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt'], desc: '冰彈會讓怪變慢', need: { it_wood: 4, it_gel: 5 }, coin: 200 },
+  gear_staff: { name: '星辰法杖', look: 'staff', job: '法師', atk: 8, reach: 4.2, cd: .8, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt', 'sk_nova', 'sk_gale', 'sk_meteor'], desc: '冰彈會讓怪變慢', need: { it_wood: 4, it_gel: 5 }, coin: 200 },
   gear_mace: { name: '聖光權杖', look: 'mace', job: '服事', atk: 8, reach: 1.25, cd: .56, kb: 240, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '能打也能補血', need: { it_ore: 5, it_tusk: 2 }, coin: 180 },
   gear_fang: { name: '獠牙劍', look: 'sword', job: '劍士', atk: 14, reach: 1.35, cd: .5, kb: 280, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '野豬大牙磨成的利劍，有機會打暈敵人', stun: .15, need: { it_tusk: 6, it_ore: 4, it_fang: 2 }, coin: 400 },
   gear_wolf: { name: '狼牙弓', look: 'bow', job: '弓箭手', atk: 11, reach: 5, cd: .56, kb: 130, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '射得更遠更快', need: { it_tail: 8, it_wood: 6, it_tusk: 2 }, coin: 400 },
-  gear_gel: { name: '凝膠法杖', look: 'staff', job: '法師', atk: 12.5, reach: 4.4, cd: .76, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt'], desc: '冰彈會讓怪變慢', need: { it_gel: 10, it_herb: 4, it_ore: 3 }, coin: 400 },
+  gear_gel: { name: '凝膠法杖', look: 'staff', job: '法師', atk: 12.5, reach: 4.4, cd: .76, kb: 90, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt', 'sk_nova', 'sk_gale', 'sk_meteor'], desc: '冰彈會讓怪變慢', need: { it_gel: 10, it_herb: 4, it_ore: 3 }, coin: 400 },
   gear_herb: { name: '百草權杖', look: 'mace', job: '服事', atk: 12.5, reach: 1.35, cd: .54, kb: 250, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '能打也能補血', need: { it_herb: 8, it_ore: 5, it_gel: 4 }, coin: 400 },
   gear_tusk: { name: '獠牙盾', def: .38, desc: '受到的傷害減少 38%', need: { it_tusk: 5, it_ore: 5 }, coin: 350 },
   gear_cloak: { name: '狼毛披風', acc: 1, desc: '跑速加快 12%', need: { it_tail: 6 }, coin: 220 },
@@ -105,7 +105,7 @@ const GEAR = {
 const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
 const SKILLS = {
   sk_slash: { name: '強力斬', rp: 8, cd: 3 }, sk_rush: { name: '衝鋒', rp: 10, cd: 5 }, sk_double: { name: '二連矢', rp: 8, cd: 3 }, sk_rain: { name: '箭雨', rp: 15, cd: 7 },
-  sk_fire: { name: '火球術', rp: 10, cd: 3 }, sk_bolt: { name: '雷暴術', rp: 18, cd: 8 }, sk_heal: { name: '治癒術', rp: 14, cd: 5 }, sk_holy: { name: '聖光彈', rp: 9, cd: 3 },
+  sk_fire: { name: '火球術', rp: 10, cd: 3 }, sk_bolt: { name: '雷暴術', rp: 18, cd: 8 }, sk_nova: { name: '冰霜新星', rp: 16, cd: 8 }, sk_gale: { name: '旋風術', rp: 14, cd: 9 }, sk_meteor: { name: '隕石雨', rp: 28, cd: 14 }, sk_heal: { name: '治癒術', rp: 14, cd: 5 }, sk_holy: { name: '聖光彈', rp: 9, cd: 3 },
 };
 const guard = () => 1 - [S.s, S.hat, S.a].reduce((m, g) => m * (1 - (g && GEAR[g].def || 0)), 1), slotOf = G => G.atk ? 'w' : G.acc ? 'a' : G.hat ? 'hat' : 's';
 /* 餐廳：員工、桌子、星級 */
