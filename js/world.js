@@ -7,13 +7,13 @@ class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
   create() {
-    WORLD = this; RM = ROOMS[this.mapId] || ROOMS.shop; roomFix(); COOK.fix(); petFix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M);
+    WORLD = this; RM = ROOMS[this.mapId] || ROOMS.shop; roomFix(); COOK.fix(); petFix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M); if (M.fresh) { M.fresh = 0; [0, 1, 2, 3].forEach(s => { const k = 'g_' + this.mapId + s; if (tx.exists(k)) tx.remove(k); }); }   // 農田擴建了，地面重畫
     this.texInit();
     if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addImage('shade_', c); }
     const sea = this.sea = seaIn(M), gk = 'g_' + this.mapId + sea; if (!M.room) { if (!tx.exists(gk)) tx.addImage(gk, this.ground(M)); this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); }
     this.cameras.main.setBackgroundColor(SEAS.bg[sea] && !M.dark ? SEAS.bg[sea] : M.bg);
     Object.assign(this, { mobs: [], nodes: [], shots: [], picks: [], fx: [], npcs: [], cells: {}, trs: {}, hold: [], sv: null, stop: 0, cmd: null, follow: false, paintSet: null, mate: null, ed: null, cdA: 0, cool: this.cool || {}, leaving: false, comb: 0, cine: null });
-    this.grid(M); if (M.room) this.roomBase();
+    this.gated = null; this.grid(M); if (M.room) this.roomBase();
     const hides = (k, x, y) => /蕨類|灌木/.test(k) && (M.nodes || []).some(n => Math.abs(n[1] - x) < 1.3 && y > n[2] && y - n[2] < 2);   // 別讓草叢擋住可採集的東西
     M.props.forEach(([k, x, y, z]) => { if (hides(k, x, y)) return; const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
     this.deco = {}; (M.deco || []).forEach(([n, k, x, y, o = {}]) => { const q = this.deco[n] = this.put(k, x * T, y * T); if (o.down) q.setAngle(78).setOrigin(.5, .9).y -= 10; if (o.hide) q.setAlpha(0); if (o.mirror) q.setFlipY(true).setAlpha(.5).setTint(0x9fd8ff).setScale(q.scale * 1.7).setDepth(-590); });
@@ -162,7 +162,7 @@ class World extends Phaser.Scene {
     if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.full > 0) S.full = Math.max(0, S.full - dt * MIN_PER_SEC / 6); if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam(0, dt);
-    this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); STORY.tick(this); if (this.fog) this.see(); UI.mini(this); }
+    this.last -= dt; if (this.last <= 0) { this.last = .2; UI.tick(); STORY.tick(this); const G = this.M.gate; if (G && this.gated !== this.M && Math.hypot(this.p.x / T - G[0], this.p.y / T - G[1]) < 2.4) { this.gated = this.M; UI.toast(G[2]); } if (this.fog) this.see(); UI.mini(this); }
   }
   /* 前後順序：越下面越前面。餐廳廚房裡的人要排在櫃台後面 */
   dep(x, y) { return this.M.dep ? this.M.dep(x, y) : y; }
@@ -370,11 +370,13 @@ class World extends Phaser.Scene {
     const farm = this.mapId === 'farm'; if (!farm && this.mapId !== 'barn') return; this.pets = this.pets.filter(o => { if (!o.go) [o.spr, o.sh, o.pk, o.tg].forEach(q => q && q.destroy()); return o.go; });
     S.pets.forEach((p, i) => { if (i === S.go || petOut(p) !== farm) return; const at = STALL[i % STALL.length], o = this.mkPet(p, at[0] * T, (at[1] + .12) * T, 0); this.pets.push(o); if (!farm) { o.t = rnd(0, 2.5); o.tg = this.add.text(o.x, o.y + 20, '', { fontFamily: FONT, fontStyle: 'bold', fontSize: '23px', color: '#fff3d0', stroke: '#3a2417', strokeThickness: 6 }).setOrigin(.5).setDepth(79000).setResolution(2); this.tag(o); } });
   }
+  /* 農田擴建：舊的地面圖丟掉重畫，人站在原地 */
+  fieldUp() { const p = this.p; this.backAt = { map: 'farm', x: p.x, y: p.y, face: p.face, flip: p.flip }; this.after = () => { SFX.win(); UI.toast(`農田變大了！現在有 ${FIELD.w * FIELD.h} 格`, 1); }; this.go('farm'); }
   /* 回到農場：下田的魔物把你不在時的份補上 */
   petTime() { S.pets.forEach(p => { if (p.job !== 'farm') return; const t = { ...petDay(p).log }; petCatch(p); if (petDay(p).n > Object.values(t).reduce((a, n) => a + n, 0)) this.petRe = 1; }); if (this.petRe) { this.petRe = 0; for (const id in this.cells) this.cell(id); for (const id in S.plots) this.cell(id); for (const id in this.trs) this.treeSpr(id); } }
   /* 下田：走到那一格，做一下，那一格就變了 */
   petWork(o, dt) {
-    let j = o.jb; if (!j) { if (o.cd > 0 || !petOut(o.p) || !petLeft(o.p)) return null; j = o.jb = petTask(o.p, o.x / T, o.y / T, this.pets.map(q => q.jb && q.jb.id).filter(Boolean)); if (!j) { o.cd = 1.5; return null; } j.t = 9; }
+    let j = o.jb; if (!j) { if (o.cd > 0 || !petOut(o.p) || !petLeft(o.p)) return null; j = o.jb = petTask(o.p, o.x / T, o.y / T, this.pets.map(q => q.jb && q.jb.id).filter(Boolean)); if (!j) { o.cd = 1.5; return null; } j.t = 18; }
     if (!petCan(o.p, j)) { o.jb = null; o.cd = .2; return null; }
     const dx = j.x * T - (o.x < j.x * T ? 20 : -20) - o.x, dy = j.y * T + 14 - o.y, d = Math.hypot(dx, dy); j.t -= dt; if (d > 10 && j.t > 0 && !j.on) { const v = Math.min(d * 5, clamp(o.D.spd * 1.1, 80, 125)); return [dx / d * v, dy / d * v]; }
     if (!j.on) { j.on = 1; j.w8 = .55; o.a = .5; o.fl = j.x * T < o.x; } j.w8 -= dt; if (j.w8 > 0) return [0, 0];

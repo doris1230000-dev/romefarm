@@ -30,7 +30,7 @@ const UI = (() => {
   const COL = { '.': '#7fb35a', d: '#d8b27c', w: '#5aa5cf', s: '#b9b3a6', c: '#9d978c', '#': '#2a2735' };
   let base = null;
   function mini(W) {
-    const e = $('#mini'); if (e.hidden) return; const M = W.M, k = M.dungeon ? 4 : 3, fw = Math.ceil(M.w / 2), c = e.getContext('2d'), key = W.mapId + W.sea + (W.fog ? S.fog[W.mapId] || '' : '');
+    const e = $('#mini'); if (e.hidden) return; const M = W.M, k = M.dungeon ? 4 : 3, fw = Math.ceil(M.w / 2), c = e.getContext('2d'), key = W.mapId + W.sea + (M.lv || '') + (W.fog ? S.fog[W.mapId] || '' : '');
     if (last.mini !== key || !base) {   /* 地形先畫在另一張，走到新的地方才重畫 */
       if (e.width !== M.w * k || e.height !== M.h * k) { e.width = M.w * k; e.height = M.h * k; } last.mini = key; base = base || document.createElement('canvas'); base.width = e.width; base.height = e.height; const b = base.getContext('2d'); b.fillStyle = '#2a2735'; b.fillRect(0, 0, e.width, e.height);
       for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { if (W.fog && W.fog[(y >> 1) * fw + (x >> 1)] === '0') continue; if (M.wall(x, y)) { if (M.dungeon) continue; b.fillStyle = '#4d7a3e'; } else b.fillStyle = M.g[y][x] === '.' ? SEAS.grass[W.sea] : (M.col || COL)[M.g[y][x]] || COL[M.g[y][x]]; b.fillRect(x * k, y * k, k, k); }
@@ -214,6 +214,12 @@ const UI = (() => {
   acts.ptab = k => { pt = k; SFX.step(); post(); };
   acts.pbuy = (k, n) => { n = +n; const p = postP(k) * n; if (S.coin < p || S.own.includes(k)) return SFX.no(); S.coin -= p; if (GEAR[k]) { S.own.push(k); S.a = k; WORLD.look(); toast(`圍上了${GEAR[k].name}`, 1); } else give(k, n); SFX.coin(); save(); post(1); };
   acts.psell = (k, n) => { n = Math.min(+n, has(k)); if (!n) return; take(k, n); S.coin += postS(k) * n; SFX.coin(); save(); post(1); };
+  /* 農場的告示牌：花錢把農田往南擴 */
+  function field() {
+    const n = S.fd || 0, c = FD_COST[n], a = FIELD.w * FIELD.h, b = a + FIELD.w * FD_ROW;
+    show(head('農田擴建') + `<div class="tabs"><span>現在 ${a} 格${n ? `，擴建過 ${n} 次` : ''}</span>${coin()}</div>` + (c ? `<p>往南邊開墾 ${FD_ROW} 排，農田變成 <b>${b} 格</b>。原本種的東西都不會動。</p><p class="mut">還可以擴建 ${FD_COST.length - n} 次，最多 ${FIELD.w * (6 + FD_ROW * FD_COST.length)} 格。${S.coin < c ? `還差 ${c - S.coin} 元。` : ''}</p><div class="row">${btn('先不要', 'close')}${btn(`擴建　${c} 元`, 'fdup', 'g', S.coin < c)}</div>` : `<p>農田已經擴到最大了，附近沒有空地可以開墾。</p><div class="row">${btn('好', 'close', 'g')}</div>`));
+  }
+  acts.fdup = () => { const c = FD_COST[S.fd || 0]; if (!c || S.coin < c || WORLD.leaving) return SFX.no(); S.coin -= c; S.fd = (S.fd || 0) + 1; SFX.coin(); save(); hud(); close(1); WORLD.fieldUp(); };
   /* 莉芙的花店：鮮花和花種子。每一季的花不一樣，雛菊和玫瑰一直都有。和莉芙熟了會便宜一點 */
   let flk = 'cut'; const floOff = () => hearts('liv') >= 6 ? .9 : 1, floP = k => Math.max(1, Math.round((ITEMS[k].seed ? priceOf([k]) : ITEMS[k].price) * floOff())), likes = k => Object.keys(VIL).filter(v => S.met[v] && VIL[v].like.concat(VIL[v].best).includes(k)).map(v => VIL[v].name);
   function flora(keep) {
@@ -370,7 +376,7 @@ const UI = (() => {
   }
   function intro() { say('旁白', 'face_hero', '你在風鈴鎮旁邊接手了一座荒廢的農場。種菜、下廚、冒險、開餐廳，日子要怎麼過由你決定。', [{ t: '怎麼操作？', main: 1, fn: () => say('旁白', 'face_hero', '點地面就會走過去，按住可以一直走。點人、建築、魔物，會自己走過去互動或攻擊。快速點兩下是閃避。', [{ t: '種田呢？', fn: () => say('旁白', 'face_hero', '下面選農具：先用鋤頭翻土，再選種子播種，最後換澆水壺澆水。滑過去可以做很多格，按住不放會蓄力做一大片。作物熟了直接點就能收；用鐮刀割，會留下種子並提升作物等級。', [{ t: '開始吧', main: 1, fn: () => close(1) }]) }]) }, { t: '我會玩，直接開始', fn: () => close(1) }]); }
   $('#bBag').addEventListener('click', bag); $('#bAct').addEventListener('click', () => { SFX.unlock(); if (!open && WORLD && WORLD.doAct) WORLD.doAct(); });
-  return { flora, letter, petMenu, dex, howto, trough, edit, furn: () => { fh = inHome() ? 1 : 0; furn(); }, rest, book: () => { kb = 3; kt = 1; kitchen(); }, busy: () => open, close: () => close(1), toast, hud, tick, hot, nudge, act, quest, got, boss, flash, mode, mini, skills, say, cine, chop, profile, calendar, giftPick, bag, kitchen: () => { kb = 0; kt = 1; pot = {}; kitchen(); }, brew, bench, shop, post, box: () => boxUI(), board, school, weather, clinic, barn: n => barn(n), sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title, _acts: acts };
+  return { field, flora, letter, petMenu, dex, howto, trough, edit, furn: () => { fh = inHome() ? 1 : 0; furn(); }, rest, book: () => { kb = 3; kt = 1; kitchen(); }, busy: () => open, close: () => close(1), toast, hud, tick, hot, nudge, act, quest, got, boss, flash, mode, mini, skills, say, cine, chop, profile, calendar, giftPick, bag, kitchen: () => { kb = 0; kt = 1; pot = {}; kitchen(); }, brew, bench, shop, post, box: () => boxUI(), board, school, weather, clinic, barn: n => barn(n), sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title, _acts: acts };
 })();
 
 /* ---------- 啟動 ---------- */

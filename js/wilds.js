@@ -26,11 +26,13 @@ function painted(k, M) {
   return MAPS[k] = { ...M, w: P.w, h: P.h, g: P.g.map(r => [...r]), half: H, wall: (x, y) => ((P.g[y] || '')[x] || '#') === '#', solid: [...foot, ...(M.solid || [])], back: [], dungeon: 1, col: { b: '#dd93b4' }, paint: (c, s) => { SEAS.paint(c, P.img, s, P.w * GP, P.h * GP); SEAS.scatter(c, P.g.map(r => [...r]), s); } };
 }
 /* 會跟著故事改變的地圖：每次進來時，把固定的東西和「現在該有的」合在一起
+   gate：被石頭擋住的地方 [x, y, 走近時的說明]
    deco：故事裡會動的物件 [名字, 圖, x, y, 設定]　folk：不會攻擊、只是待在那裡的動物 */
-const live = more => M => { const B = M.base0 = M.base0 || { props: M.props || [], solid: M.solid || [], acts: M.acts || [] }; for (const k in B) M[k] = more[k] ? B[k].concat(more[k]()) : B[k]; M.deco = more.deco ? more.deco() : []; M.folk = more.folk ? more.folk() : []; if (more.glow) M.glow = more.glow(); };
+const live = more => M => { const B = M.base0 = M.base0 || { props: M.props || [], solid: M.solid || [], acts: M.acts || [] }; for (const k in B) M[k] = more[k] ? B[k].concat(more[k]()) : B[k]; M.deco = more.deco ? more.deco() : []; M.folk = more.folk ? more.folk() : []; M.gate = more.gate ? more.gate() : null; if (more.glow) M.glow = more.glow(); };
 const doing = id => { const W = WORLD, p = W && W.pend; return !!p && p.sc.id === id; }, nightUp = () => !!S.sc.p14b && S.day % 4 === 0 && S.min < OPEN_AT;   // 小夜偶爾上山找小晨睡覺
 /* 風鈴鎮第一雜貨攤・分店：熱水不用錢，一天一次 */
 function postRest() { if (!S.sc.t11b) return UI.toast(S.sc.p11c ? '舊驛站，牆壁還會漏風' : '一間舊驛站'); if (S.gone.post === S.day) return UI.toast('今天已經喝過熱水了，明天再來', 1); S.gone.post = S.day; S.hp = Math.min(S.mhp, S.hp + Math.round(S.mhp * .5)); S.rp = Math.min(S.mrp, S.rp + Math.round(S.mrp * .5)); SFX.drink(); UI.hud(); UI.toast('喝了一杯分店的熱水，HP 和 RP 恢復一半', 1); save(); }
+const CAVE_ROCK = '大石頭擋住了路，現在搬不動。主線第十章才能進去', MINE_ROCK = '大石頭擋住了路，現在搬不動。主線第十二章才能進去';
 const FLAT = -600, sign = (x, y, t) => ({ x, y: y - .2, r: 1.2, hit: [x - .6, y - 1.5, 1.2, 1.7], fn: () => UI.toast(t, 1) });
 
 /* ---------- 漣漪湖畔：小鴨、史萊姆 ---------- */
@@ -70,7 +72,7 @@ painted('flower', {
   MAPS.cave = {
     name: '燈籠菇洞', ...M, floor: 'cave', bg: '#1d2036', start: { x: 24, y: 18.6 }, dungeon: 1, dark: .3, way: '低語森林的西側小路進去', glowC: 0x9fd8ff, glowOn: .75, glow: caps.map(([x, y]) => [x, y - .3]), after: c => wash(M, '#d5dcff')(c),
     /* 最深處的小路：第十章去找朵莉那天才打開 */
-    prep: live({ props: () => S.sc.p10a ? [] : [['p_苔岩0', 11, 6.2], ['p_苔岩2', 11.2, 7.4], ['p_苔岩1', 10.9, 8.2]], solid: () => S.sc.p10a ? [] : [[10.5, 4.8, 1, 3.4]], folk: () => S.sc.p10c ? [['mushking', 4.4, 5.4, { s: .42, lie: 1 }]] : [] }),
+    prep: live({ props: () => S.sc.p10a ? [] : [['p_苔岩0', 11, 6.2], ['p_苔岩2', 11.2, 7.4], ['p_苔岩1', 10.9, 8.2]], solid: () => S.sc.p10a ? [] : [[10.5, 4.8, 1, 3.4]], gate: () => S.sc.p10a ? null : [11, 6.8, CAVE_ROCK], acts: () => S.sc.p10a ? [] : [{ x: 11, y: 7, r: 2, hit: [10.2, 4.8, 1.6, 3.8], fn: () => UI.toast(CAVE_ROCK) }], folk: () => S.sc.p10c ? [['mushking', 4.4, 5.4, { s: .42, lie: 1 }]] : [] }),
     caps, props: [['p_石頭', 20.4, 17], ['p_石頭2', 8, 17.4], ['p_石頭2', 18.4, 29.6], ['p_蕨類1', 15.8, 21.4], ['p_蕨類1', 11, 21.4]], acts: [],
     exits: [{ x: 25.3, y: 16.5, w: 2, h: 4, to: 'forest' }], from: { forest: { x: 24.2, y: 18.6, f: 2 } },
     mobs: [['shroom', 18, 16.6], ['shroom', 20.6, 19.8], ['shroom', 7, 15.6], ['shroom', 9.6, 19], ['shroom', 15, 7], ['shroom', 20.8, 7.6], ['shroom', 5, 27], ['shroom', 10, 30.4], ['shroom', 18, 27], ['shroom', 20.6, 30], ['mushking', 4.6, 6.2, () => S.sc.p10b && !did('mushking')]],
@@ -107,10 +109,10 @@ painted('flower', {
     props: [['p_石頭', 4, 24.4], ['p_石頭2', 16, 30], ['p_石頭', 10.4, 13.4], ['p_石頭2', 17, 17.4], ['u_barrel', 9.8, 24.2], ['u_crate_orange', 23.8, 23.6]], acts: [],
     /* 師父的舊爐子：第十二章才走得進去 */
     prep: live({
-      props: () => [['o_furnace', 3.2, 4.7], ...(S.sc.p12a || doing('p12a') ? [] : [['p_石頭', 7.5, 6.2], ['p_石頭2', 7.4, 7.2], ['p_石頭', 7.6, 8]])], solid: () => [[2.5, 3.9, 1.5, .7], ...(S.sc.p12a || doing('p12a') ? [] : [[7, 4.8, 1, 3.4]])],
+      props: () => [['o_furnace', 3.2, 4.7], ...(S.sc.p12a || doing('p12a') ? [] : [['p_石頭', 7.5, 6.2], ['p_石頭2', 7.4, 7.2], ['p_石頭', 7.6, 8]])], gate: () => S.sc.p12a || doing('p12a') ? null : [7.6, 7, MINE_ROCK], solid: () => [[2.5, 3.9, 1.5, .7], ...(S.sc.p12a || doing('p12a') ? [] : [[7, 4.8, 1, 3.4]])],
       deco: () => S.sc.p12a && !S.sc.p12b || doing('p12b') ? [['body', 'o_bellbody', 5, 4.7]] : [],
       folk: () => S.sc.p12b ? [['ironking', 2.8, 7.4, { lie: 1 }], ['boar', 5, 7.6, { s: .36 }], ['boar', 4.6, 8.9, { s: .33, fl: 1 }], ['boar', 1.8, 9.1, { s: .36, lie: 1 }]] : [],
-      acts: () => S.sc.p12b ? [{ x: 3.2, y: 5, r: 1.4, hit: [2.4, 2.8, 1.7, 2], fn: () => UI.toast('牆上刻著：「給杜恩。剩下的，你會。」', 1) }] : [],
+      acts: () => !S.sc.p12a && !doing('p12a') ? [{ x: 7.5, y: 7.2, r: 2, hit: [6.7, 4.8, 1.6, 3.8], fn: () => UI.toast(MINE_ROCK) }] : S.sc.p12b ? [{ x: 3.2, y: 5, r: 1.4, hit: [2.4, 2.8, 1.7, 2], fn: () => UI.toast('牆上刻著：「給杜恩。剩下的，你會。」', 1) }] : [],
     }),
     exits: [{ x: -1.3, y: 24.5, w: 2, h: 4, to: 'snowy' }], from: { snowy: { x: 1.8, y: 26.6, f: 2, r: 1 } },
     mobs: [['lava', 6, 25.4], ['beetle', 8.6, 29], ['iron', 16, 24], ['beetle', 23.4, 29.4], ['iron', 23, 23.6], ['lava', 4.4, 13.6], ['iron', 9.8, 17.6], ['beetle', 16.6, 13], ['iron', 19, 17], ['lava', 10, 7.6], ['beetle', 18.6, 5], ['lava', 19.4, 7.6], ['ironking', 4, 7, () => S.sc.p12a && !did('ironking')]],
