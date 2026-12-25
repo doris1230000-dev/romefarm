@@ -60,7 +60,7 @@ const cards = () => Object.keys(S.cards).length;
 const power = () => weapon().atk * (1 + (S.up[S.w] || 0) * .2) * (1 + (lv('fight') - 1) * .06) * (1 + cards() * .03) * (buffed('atk') ? 1.3 : 1);
 
 /* ---------- 主線目標 ---------- */
-function count(k, n = 1) { S.stat[k] = (S.stat[k] || 0) + n; checkQuest(); }
+function count(k, n = 1) { S.stat[k] = (S.stat[k] || 0) + n; checkQuest(); ALB.check(); }
 function checkQuest() {
   let q = QUESTS[S.q];
   while (q && (S.stat[q.k] || 0) >= q.n) { const g = q.gift; S.q++; for (const k in g) give(k, g[k]); UI.toast('目標完成！獲得 ' + giftText(g), 1); SFX.win(); q = QUESTS[S.q]; }
@@ -69,7 +69,7 @@ function checkQuest() {
 
 /* ---------- 收成、果樹、魔物幫忙 ---------- */
 /* 收一格成熟的作物，回傳 [物品, 數量]。當季多 1 個 */
-function reap(id) { const p = S.plots[id], c = p.c, C = CROPS[c], q = C.yield + (inSea(c) ? 1 : 0) + (Math.random() < lv('farm') * .04 ? 1 : 0) + (Math.random() < Math.min(.35, S.pets.reduce((a, p) => a + (p.k === 'bee' && p.job !== 'go' ? p.f * .03 : 0), 0)) ? 1 : 0); if (C.regrow) { p.g = C.days - C.regrow; p.r = 1; } else S.plots[id] = { c: null, g: 0, w: p.w, was: c }; give('it_' + c, q); return ['it_' + c, q]; }
+function reap(id) { const p = S.plots[id], c = p.c, C = CROPS[c], q = C.yield + (inSea(c) ? 1 : 0) + (Math.random() < lv('farm') * .04 ? 1 : 0) + (Math.random() < Math.min(.35, S.pets.reduce((a, p) => a + (p.k === 'bee' && p.job !== 'go' ? p.f * .03 : 0), 0)) ? 1 : 0); if (C.regrow) { p.g = C.days - C.regrow; p.r = 1; } else S.plots[id] = { c: null, g: 0, w: p.w, was: c }; give('it_' + c, q); (S.hv = S.hv || {})[c] = (S.hv[c] || 0) + q; return ['it_' + c, q]; }
 const treeAt = id => { const [x, y] = id.split(',').map(Number); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (x - a) + ',' + (y - b); if (S.trees[k]) return k; } return null; };
 /* 從點到的格子推出 2×2 的位置；四格都空著才能種 */
 function treeFit(id) { const [x, y] = id.split(',').map(Number), F = FIELD, u = Math.min(x, F.x + F.w - 2), v = Math.min(y, F.y + F.h - 2); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (u + a) + ',' + (v + b); if (treeAt(k) || S.junk[k] || (S.plots[k] && S.plots[k].c)) return null; } return u + ',' + v; }
@@ -120,7 +120,7 @@ function petFix() { if (S.pv) return; S.pv = 1; S.trees = S.trees || {}; S.pets.
 
 /* ---------- 換日 ---------- */
 const dateText = d => SEASON[Math.floor((d - 1) / 30) % 4] + ' ' + ((d - 1) % 30 + 1) + ' 日';
-function rollWx(day) { if (day < 3) return 'sun'; if (day === 3) return 'rain'; const r = Math.random(); return r < .6 ? 'sun' : r < .9 ? 'rain' : 'storm'; }
+function rollWx(day) { if (day < 3 || festOf(day)) return 'sun'; if (day === 3) return 'rain'; const r = Math.random(); return r < .6 ? 'sun' : r < .9 ? 'rain' : 'storm'; }
 function nextDay(faint) {
   const R = { ripe: {}, dead: 0, dry: 0, lost: 0, pay: 0, pets: [], notes: [] };
   // 出荷箱結帳
@@ -143,11 +143,11 @@ function nextDay(faint) {
   if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去魔物小屋收`);
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
-  DATING.night(R);
+  DATING.night(R); ORD.night(R); ALB.check();
   if (kidBday()) R.notes.unshift(`今天是${kidName()}的生日，${kidAge()} 歲了`);
   if (S.day % 30 === 1) R.notes.unshift(['春天到了，櫻花開了。草莓、小麥、小黃瓜正當季', '夏天到了，天氣變熱了。玉米、蕃茄、藍莓正當季', '秋天到了，葉子都變色了。南瓜、地瓜、藍莓正當季', '冬天到了，風鈴鎮下雪了。白蘿蔔、地瓜、小麥正當季'][seaOf()]);
   // 日曆：節日、生日
-  const f = festOf(S.day), b = bornOn(S.day), tm = bornOn(S.day + 1), nf = festOf(S.day + 1); if (f) R.notes.unshift(`今天是${f.name}：${f.x}。${f.go}`); b.forEach(k => R.notes.unshift(`今天是${whoName(k)}的生日${VIL[k] ? '，記得送禮物' : '，今晚餐廳收入多 20%'}`)); if (tm.length) R.notes.push(`明天是${tm.map(whoName).join('和')}的生日`); if (nf) R.notes.push(`明天是${nf.name}`);
+  const f = festOf(S.day), b = bornOn(S.day), tm = bornOn(S.day + 1), nf = festOf(S.day + 1); if (f) R.notes.unshift(`今天是${f.name}：${f.x}。${f.go}，有${FAIRS[f.id].n}`); b.forEach(k => R.notes.unshift(`今天是${whoName(k)}的生日${VIL[k] ? '，記得送禮物' : '，今晚餐廳收入多 20%'}`)); if (tm.length) R.notes.push(`明天是${tm.map(whoName).join('和')}的生日`); if (nf) R.notes.push(`明天是${nf.name}`);
   if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack', barton: 'it_milk', dolly: 'it_doll', xilo: 'it_homemap', ewan: 'dish_orange' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }

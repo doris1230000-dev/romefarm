@@ -8,6 +8,7 @@
 
 - `index.html`、`style.css`：頁面與介面樣式
 - `js/`：遊戲程式（不需要編譯，改完直接生效）
+  - `js/fair.js` 節日活動；`js/order.js` 特別訂單；`js/album.js` 收藏冊和成就；`js/resto.js` 餐廳的評價和目標；`js/date.js` 約會；`js/wolf.js` 小夜；`js/kid.js` 孩子
   - `js/story.js` 第一部主線、小插曲、節日、員工；`js/story2.js` 第二部（第七到十四章）、章間的拜託、葛爺爺的信；`js/tale.js` 居民的個人故事；`js/talk.js` 日常台詞
 - `assets/`：圖片。`assets/art/` 的檔名和寬度登記在 `js/art-list.js`
 - `lib/`：Phaser 遊戲引擎

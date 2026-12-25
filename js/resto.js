@@ -1,5 +1,5 @@
 /* 餐廳：各種料理在哪裡做、客人的表情和評價、今晚目標、里程碑。營業流程在 world.js
-   S.rvs 評價簿（最新的在前面）、S.gl 今晚目標 { d 哪一天, l 目標代號 }、S.sk 賣過的料理份數、S.ms 里程碑做到第幾階 */
+   S.rvs 評價簿（最新的在前面）、S.gl 今晚目標 { d 哪一天, l 目標代號 }、S.sold 賣過的料理份數、S.ms 里程碑做到第幾階 */
 "use strict";
 const COOK_AT = { dish_bakedpotato: 'oven', dish_toast: 'oven', dish_pie: 'oven', dish_applepie: 'oven', dish_salad: 'cold', dish_jelly: 'cold', dish_orange: 'cold', dish_strawmilk: 'cold' }, atOf = k => COOK_AT[k] || 'fire';
 const SPOTS = { fire: { n: '爐灶', go: '下廚', busy: '爐灶都在忙，等一下', ok: '起鍋', t: 4.6 }, oven: { n: '烤箱', go: '烘烤', busy: '烤箱正在用，等一下', ok: '出爐', t: 5.6 }, cold: { n: '甜點櫃', go: '擺盤', busy: '甜點櫃正在用，等一下', ok: '完成', t: 3.4 } };
@@ -27,7 +27,7 @@ const GOALS = {
 /* 里程碑：做到就會在打烊時收到獎勵 */
 const MILE = {
   serve: { n: '服務客人', u: '位', v: () => S.stat.serve || 0, l: [[30, { coin: 300 }], [100, { coin: 800, it_bless: 1 }], [300, { coin: 2000, it_bless: 2 }], [600, { coin: 4000, it_bless: 3 }], [1200, { coin: 9000, it_bless: 5 }]] }, perf: { n: '完美料理', u: '份', v: () => S.stat.perf || 0, l: [[15, { coin: 300 }], [60, { coin: 1000, it_bless: 1 }], [200, { coin: 3000, it_bless: 2 }], [500, { coin: 7000, it_bless: 4 }]] },
-  five: { n: '五星評價', u: '個', v: () => S.stat.five || 0, l: [[10, { coin: 300 }], [50, { coin: 1000, it_bless: 1 }], [150, { coin: 3000, it_bless: 2 }], [400, { coin: 7000, it_bless: 4 }]] }, kind: { n: '賣過的料理', u: '種', v: () => Object.keys(S.sk || {}).length, l: [[5, { coin: 300 }], [10, { coin: 800, it_bless: 1 }], [16, { coin: 2000, it_bless: 2 }], [22, { coin: 6000, it_bless: 4 }]] },
+  five: { n: '五星評價', u: '個', v: () => S.stat.five || 0, l: [[10, { coin: 300 }], [50, { coin: 1000, it_bless: 1 }], [150, { coin: 3000, it_bless: 2 }], [400, { coin: 7000, it_bless: 4 }]] }, kind: { n: '賣過的料理', u: '種', v: () => Object.keys(S.sold || {}).length, l: [[5, { coin: 300 }], [10, { coin: 800, it_bless: 1 }], [16, { coin: 2000, it_bless: 2 }], [22, { coin: 6000, it_bless: 4 }]] },
   goal: { n: '完成今晚目標', u: '個', v: () => S.stat.goal || 0, l: [[5, { coin: 300 }], [20, { coin: 1200, it_bless: 1 }], [60, { coin: 3500, it_bless: 2 }], [150, { coin: 8000, it_bless: 4 }]] }, best: { n: '一晚營業額', u: '元', v: () => S.best || 0, l: [[500, { coin: 200 }], [1500, { coin: 600, it_bless: 1 }], [3500, { coin: 1500, it_bless: 2 }], [7000, { coin: 4000, it_bless: 3 }]] },
 };
 const RESTO = {

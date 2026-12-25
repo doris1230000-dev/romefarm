@@ -144,5 +144,5 @@ const DATING = (() => {
     const c = DATE_PL[D.k].cast, p = W.M.room ? XY(...c) : { x: c[0] * T, y: c[1] * T }, q = W.bad(p.x, p.y) || Math.hypot(p.x - W.p.x, p.y - W.p.y) < 50 ? W.kidSpot(p, 2.5) || p : p; W.npc(D.v, [q.x / T, q.y / T]); W.npcs[W.npcs.length - 1].date = 1; W.time.delayedCall(late ? 0 : 1300, () => { if (!W.leaving && !W.cine) UI.toast(`${VIL[D.v].name}已經到了，在前面等你`, 1); });
   }
   const memo = v => LIST.filter(s => s.dv === v && S.sc[s.id]);
-  return { LIST, spawn, button, meet, done, night, sorry, goal, at, now, on, memo, plain };
+  return { LIST, line: L, spawn, button, meet, done, night, sorry, goal, at, now, on, memo, plain };
 })();
