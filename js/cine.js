@@ -111,13 +111,15 @@ const STORY = (() => {
   function errand() { const e = erNow(); return !e ? '' : `<div class="info">${ico(e.v === 'ge' ? 'face_ge' : 'face_' + e.v)}<p><b>${e.t}</b><br>${!erOn(e) ? `${e.to}有事想拜託你` : erReady(e) ? `都準備好了，回去找${e.to}` : erText(e)}</p></div>`; }
   function tab() {
     const nx = nextMain(), seen = l => l.filter(s => S.sc[s.id]), i = nx ? MAIN.indexOf(nx) : MAIN.length, miss = MAIN.slice(0, i).filter(m => !S.sc[m.id]);
-    return `<h3>風鈴的故事<small>${seen(MAIN).length} / ${MAIN.length}</small></h3>${nx ? `<div class="info"><p><b>接下來</b><br>${val(nx.hint)}</p></div>` : `<p class="mut">風鈴鎮的主線故事都看完了。${xiHere() && !S.met.xilo ? '聽說霜白山道的山頂驛站，晚上亮著燈，好像有人住進去了。' : ''}</p>`}<div class="list">${MAIN.slice(0, i).filter(m => S.sc[m.id]).reverse().map(m => `<div class="li"><div class="tx"><b>${m.t}</b>${sm(dateText(S.sc[m.id]))}</div>${again(m)}</div>`).join('')}</div>${tale([], miss)}`
+    return `<h3>風鈴的故事<small>${seen(MAIN).length} / ${MAIN.length}</small></h3>${parts()}${nx ? `<div class="info"><p><b>接下來</b><br>${val(nx.hint)}</p></div>` : `<p class="mut">風鈴鎮的主線故事都看完了。${xiHere() && !S.met.xilo ? '聽說霜白山道的山頂驛站，晚上亮著燈，好像有人住進去了。' : ''}</p>`}<div class="list">${MAIN.slice(0, i).filter(m => S.sc[m.id]).reverse().map(m => `<div class="li"><div class="tx"><b>${m.t}</b>${sm(dateText(S.sc[m.id]))}</div>${again(m)}</div>`).join('')}</div>${tale([], miss)}`
       + (S.sc.p7b ? `<h3>章間的拜託<small>${ERRAND.filter(e => S.sc[e.id + 'b']).length} / ${ERRAND.length}</small></h3>${errand()}${tale(ERRAND.map(e => e.end).filter(s => S.sc[s.id]), [])}<h3>葛爺爺的信<small>${lettersGot().length} 封</small></h3><div class="tale">${lettersGot().map(i => `<button data-a="letter:${i}">${LETTERS[i][0]}</button>`).join('')}</div>` : '')
       + `<h3>居民的故事</h3><div class="list">${Object.keys(TALE).filter(v => S.met[v]).map(v => { const l = talesOf(v), s = ahead(l)[0], w = s && lack(v, s); return li('face_' + v, VIL[v].name + `<em class="jb">${seen(l).length} / ${l.length}</em>`, sm(S.spouse === v ? '現在每天都在寫新的故事' : S.wed === v ? '明天早上，在風鈴鎮的廣場舉行婚禮' : !s ? '故事都看完了' : w ? w : nextOf(v) ? '好像有話想說，去找本人聊聊' : '明天再去找本人聊聊') + tale(seen(l), gone(l))); }).join('') || '<p class="mut">還沒有認識的人。</p>'}</div>`
       + (DATING.LIST.some(s => S.sc[s.id]) ? `<h3>約會回憶<small>${seen(DATING.LIST).length} 段</small></h3><div class="list">${Object.keys(DATE_S).filter(v => DATING.memo(v).length).map(v => li('face_' + v, VIL[v].name, tale(DATING.memo(v), []))).join('')}</div>` : '')
       + (FAIR.LIST.some(s => S.sc[s.id]) ? `<h3>節日回憶<small>${seen(FAIR.LIST).length} 段</small></h3><div class="list">${FEST.filter(f => FAIR.LIST.some(s => s.fid === f.id && S.sc[s.id])).map(f => { const l = FAIR.LIST.filter(s => s.fid === f.id && S.sc[s.id]); return `<div class="li"><div class="tx"><b>${f.name}</b><div class="tale">${l.map(x => `<button data-a="re:${x.id}">和${VIL[x.fv].name}</button>`).join('')}</div></div></div>`; }).join('')}</div>` : '')
       + `<h3>小插曲<small>${seen(SIDE).length} / ${SIDE.filter(s => s.kid ? S.sc[s.id] || S.spouse && (S.kid || s.id === 'kd1') : !s.only || S.spouse === s.only || S.sc[s.id]).length}</small></h3>${tale(seen(SIDE), []) || '<p class="mut">多到鎮上、農場和餐廳走走，會遇到居民之間的小故事。</p>'}${SIDE.filter(s => s.tip && !S.sc[s.id]).slice(0, 2).map(s => `<p class="mut">餐廳的故事：${s.tip}</p>`).join('')}`;
   }
+  /* 第一部的目標：修好風鈴，零件找到幾樣 */
+  const PARTS = [['碎片', 'm2'], ['繩子', 'm2'], ['第二塊碎片', 'm3b'], ['鈴舌', 'm4'], ['鈴身', 'm6']], parts = () => { if (!S.sc.m1 || S.sc.m7) return ''; const got = k => pastMain(k), n = PARTS.filter(p => got(p[1])).length; return `<div class="info"><p><b>目標：修好鎮上的風鈴（${n}/${PARTS.length}）</b><br>${PARTS.map(p => (got(p[1]) ? '✓ ' : '○ ') + p[0]).join('　')}<br>${n < PARTS.length ? '十年前的暴風雨打碎了它。找回碎片，讓風鈴再響一次。' : '全部找齊了。修好以後，和大家一起掛回廣場。'}</p></div>`; };
   /* 主線現在能不能演（上方的目標列用） */
   const api = {
     bellDay: () => { const m = nextMain(); return !!m && m.id === 'm7' && ready(m); },
@@ -125,7 +127,7 @@ const STORY = (() => {
     bell() {
       const m = nextMain(); if (S.sc.m7) { SFX.windbell(); sway(); return UI.toast('風鈴輕輕地響了。'); } if (!m || m.id !== 'm7') return UI.toast('空空的木架。十年前，風鈴就掛在這裡。');
       if (S.day <= (S.sc.m6c || 0)) return UI.toast('杜恩還在敲新的風鈴。明天傍晚，再到這裡來。'); if (!ready(m)) return UI.toast('傍晚 17:00 以後，大家會來這裡掛風鈴。');
-      UI.say('米亞', 'por_mia', '老闆，大家都到齊了。要開始掛風鈴了嗎？', [{ t: '開始吧', main: 1, fn: () => { UI.close(); play(m); } }, { t: '再等一下', fn: () => UI.close() }]);
+      UI.say('米亞', 'por_mia', '老闆，杜恩把風鈴修好了！大家都在等你，要一起把它掛回去嗎？', [{ t: '開始吧', main: 1, fn: () => { UI.close(); play(m); } }, { t: '再等一下', fn: () => UI.close() }]);
     },
     letter(i) { setTimeout(() => { if (!UI.busy()) UI.letter(i); }, 500); }, goal() { const e = erNow(), m = nextMain(); if (e && erOn(e)) return `<b>拜託</b>${erReady(e) ? `回去找${e.to}` : erText(e)}`; if (e) return `<b>拜託</b>去找${e.to}`; return m && m.go && ready(m) ? `<b>故事</b>${m.go}` : xiHere() && !S.met.xilo ? '<b>聽說</b>雪山頂的驛站亮了燈，上去看看' : ''; },
     auto: true, play, stage, enter, tick, up, lack, tale1, talesOf, nextOf, nextMain, tab, on: () => !!C, list: SCENES,
