@@ -17,7 +17,7 @@ class World extends Phaser.Scene {
     this.gated = null; this.grid(M); if (M.room) this.roomBase();
     const hides = (k, x, y) => /蕨類|灌木/.test(k) && (M.nodes || []).some(n => Math.abs(n[1] - x) < 1.3 && y > n[2] && y - n[2] < 2);   // 別讓草叢擋住可採集的東西
     M.props.forEach(([k, x, y, z]) => { if (hides(k, x, y)) return; const o = this.put(k, x * T, y * T); if (z) o.setDepth(z > 0 ? (y + z) * T : z); });
-    this.deco = {}; (M.deco || []).forEach(([n, k, x, y, o = {}]) => { const q = this.deco[n] = this.put(k, x * T, y * T); if (o.down) q.setAngle(78).setOrigin(.5, .9).y -= 10; if (o.hide) q.setAlpha(0); if (o.hang) { q.setOrigin(.5, .05).setDepth(q.y + 1); q.y -= o.hang; } if (o.mirror) q.setFlipY(true).setAlpha(.5).setTint(0x9fd8ff).setScale(q.scale * 1.7).setDepth(-590); });
+    this.deco = {}; (M.deco || []).forEach(([n, k, x, y, o = {}]) => { const q = this.deco[n] = this.put(k, x * T, y * T); if (o.down) q.setAngle(78).setOrigin(.5, .9).y -= 10; if (o.hide) q.setAlpha(0); if (o.al) q.setAlpha(o.al); if (o.flip) q.setFlipX(true); if (o.hang) { q.setOrigin(.5, .05).setDepth(q.y + 1); q.y -= o.hang; } if (o.mirror) q.setFlipY(true).setAlpha(.5).setTint(0x9fd8ff).setScale(q.scale * 1.7).setDepth(-590); });
     this.folk = []; (M.folk || []).forEach(([k, x, y, o]) => { const D = MOBS[k], P = PACK.sheets['m_' + k], z = o.s || D.s * (k === 'snow' ? 1.15 : 1); this.folk.push(this.add.image(x * T, y * T, 'shade_').setDepth(-500).setScale(D.r / 26 * z / D.s), this.add.sprite(x * T, y * T, 'm_' + k, o.lie ? P[2] * 2 + D.die - 1 : 0).setOrigin(.5, P[4] || .96).setScale(z).setFlipX(!!o.fl).setDepth(y * T)); });
     this.glows = (M.glow || []).map(([x, y]) => this.add.image(x * T, y * T, 'fx_glow').setScale(1.3).setBlendMode('ADD').setDepth(90001).setAlpha(0).setTint(M.glowC || 0xffffff));
     this.mark = this.add.graphics().setDepth(-700); this.warn = this.add.graphics().setDepth(-650); this.bars = this.add.graphics().setDepth(80001); this.wfx = this.add.graphics().setDepth(90002); this.dark = this.add.rectangle(0, 0, 10, 10, 0x141a44, 0).setOrigin(0).setDepth(90000);
@@ -27,7 +27,8 @@ class World extends Phaser.Scene {
     this.psh = this.add.image(0, 0, 'shade_'); this.ps = this.add.sprite(0, 0, 'c_novice', 0).setOrigin(.5, .955); this.hatS = this.add.image(0, 0, 'w_hat_cloth_0').setOrigin(.5, 0).setScale(HV.hero / 2); this.lampS = this.add.image(0, 0, 'fx_glow').setScale(2.4).setBlendMode('ADD'); this.look();
     // 居民、魔物、採集點、作物
     Object.keys(VIL).forEach(v => { const a = v !== S.spouse && v !== S.mate && npcAt(v, this.mapId); if (a) this.npc(v, a); }); DATING.spawn(this); FAIR.spawn(this); CON.spawn(this);
-    if (this.mapId === 'farm') { if (geHere()) this.npc('ge', [16.7, 15]); if (S.spouse && S.spouse !== S.mate && !DATING.at(S.spouse) && !FAIR.at(S.spouse)) this.npc(S.spouse, [7.2, 7.6]); this.add.rectangle(FIELD.x * T - 8, FIELD.y * T - 8, FIELD.w * T + 16, FIELD.h * T + 16, 0x6b4a2a, .2).setOrigin(0).setDepth(-950); for (const id in S.plots) this.cell(id); for (const id in S.junk) this.cell(id); for (const id in S.trees) this.treeSpr(id); }
+    helloAt(this.mapId).forEach(([v, a]) => this.npc(v, a));
+    if (this.mapId === 'farm') { if (S.spouse && S.spouse !== S.mate && !DATING.at(S.spouse) && !FAIR.at(S.spouse)) this.npc(S.spouse, [7.2, 7.6]); this.add.rectangle(FIELD.x * T - 8, FIELD.y * T - 8, FIELD.w * T + 16, FIELD.h * T + 16, 0x6b4a2a, .2).setOrigin(0).setDepth(-950); for (const id in S.plots) this.cell(id); for (const id in S.junk) this.cell(id); for (const id in S.trees) this.treeSpr(id); }
     (M.mobs || []).forEach(([k, x, y, on]) => { if (on && !on()) return; if (!(MOBS[k].boss && S.gone[k] === S.day)) this.mobs.push(this.mkMob(k, x * T, y * T)); });
     const on = this.growOn(M);
     (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day || !on.has(i)) return; if (k === 'wild' || k === 'ftree') return this.wild(k, x, y, i, id); if (k === 'bush') { this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: this.put('p_莓叢', x * T, (y + .5) * T), hp: 1, item: 'berry' }); return; } const alt = (M.tex || {})[k], tex = alt ? alt[i % alt.length] : { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
@@ -66,7 +67,7 @@ class World extends Phaser.Scene {
   }
   put(k, x, y) { k = SEAS.key(k, this.sea); const d = DEFS[k] || { s: 1, res: 1 }; return this.add.image(x, y, k).setOrigin(.5, 1).setScale(d.s / d.res).setDepth(y); }
   npc(v, [x, y]) {
-    const k = 'n_' + v, one = PACK.sheets[k][2] === 1, o = { v, x: x * T, y: y * T, one, t: rnd(0, 3) }; o.sh = this.add.image(o.x, o.y - 3, 'shade_').setDepth(-500).setScale(.9);
+    const k = (PACK.sheets['n_' + v] ? 'n_' : 'w_') + v, one = PACK.sheets[k][2] === 1, o = { v, x: x * T, y: y * T, one, t: rnd(0, 3) }; o.sh = this.add.image(o.x, o.y - 3, 'shade_').setDepth(-500).setScale(.9);
     o.spr = (one ? this.add.image(o.x, o.y, k).setScale(.44).setOrigin(.5, .985) : this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc * (k === 'n_leon' || k === 'n_dune' ? 1.02 : 1)).setOrigin(.5, .955)).setDepth(o.y);
     o.mk = this.add.text(o.x, o.y - 118, '', { resolution: 2, fontFamily: FONT, fontStyle: 'bold', fontSize: '34px', color: '#ffd84a', stroke: '#4a2f1d', strokeThickness: 7 }).setOrigin(.5).setDepth(79001); this.npcs.push(o);
   }
