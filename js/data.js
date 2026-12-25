@@ -19,6 +19,15 @@ const CROPS = {
   corn: { name: '玉米', days: 4, yield: 2, seed: 30, regrow: 2, se: [1], tall: 112 },
   pumpkin: { name: '南瓜', days: 5, yield: 1, seed: 50, se: [2] },
   radish: { name: '白蘿蔔', days: 2, yield: 1, seed: 15, se: [3] },
+  /* 花：種子在莉芙的花店買 */
+  fdaisy: { name: '小雛菊', days: 2, yield: 2, seed: 8, se: [0, 1, 2, 3], fl: 1, tall: 56 },
+  fpink: { name: '櫻草花', days: 3, yield: 2, seed: 18, se: [0], fl: 1 },
+  firis: { name: '鳶尾花', days: 3, yield: 2, seed: 25, se: [0, 1], fl: 1, tall: 88 },
+  flav: { name: '薰衣草', days: 4, yield: 2, seed: 28, regrow: 2, se: [1], fl: 1, tall: 86 },
+  fsun: { name: '向日葵', days: 4, yield: 2, seed: 30, se: [1, 2], fl: 1, tall: 108 },
+  fgold: { name: '金盞花', days: 3, yield: 2, seed: 18, se: [2], fl: 1 },
+  fblue: { name: '藍星花', days: 3, yield: 2, seed: 22, se: [3], fl: 1 },
+  frose: { name: '玫瑰', days: 6, yield: 1, seed: 80, regrow: 2, se: [0, 1, 2, 3], fl: 1, tall: 78 },
 };
 /* 果樹：樹苗佔 2×2 格，不用澆水，長大後一直結果。當季每天結 2 個，其他季節每 3 天結 1 個 */
 const TREE_DAYS = 6, TREE_MAX = 6;
@@ -31,8 +40,8 @@ const inSea = k => CROPS[k].se.includes(seaOf());
 /* cat：出荷箱分類；hp/rp：吃了恢復多少 */
 const ITEMS = {
   /* 花店的花。flower：哪幾季有賣；圖片取自野外圖集（art.js 的 FLOWER_PIC） */
-  it_fdaisy: { name: '小雛菊', cat: '道具', price: 25, sell: 10, flower: [0, 1, 2, 3], from: '小小的白花，看著心情就變好' }, it_frose: { name: '玫瑰', cat: '道具', price: 120, sell: 48, flower: [0, 1, 2, 3], from: '送給喜歡的人' }, it_fpink: { name: '櫻草花', cat: '道具', price: 45, sell: 18, flower: [0], from: '春天第一個開的花' }, it_firis: { name: '鳶尾花', cat: '道具', price: 65, sell: 26, flower: [0, 1], from: '莉芙的外婆最喜歡的花' },
-  it_flav: { name: '薰衣草', cat: '道具', price: 60, sell: 24, flower: [1], from: '放在枕頭邊，會睡得很好' }, it_fsun: { name: '向日葵', cat: '道具', price: 70, sell: 28, flower: [1, 2], from: '跟著太陽轉的花' }, it_fgold: { name: '金盞花', cat: '道具', price: 45, sell: 18, flower: [2], from: '顏色像剛出爐的麵包' }, it_fblue: { name: '藍星花', cat: '道具', price: 55, sell: 22, flower: [3], from: '在冷冷的天氣裡開得最好' },
+  it_fdaisy: { name: '小雛菊', cat: '作物', price: 25, sell: 10, flower: [0, 1, 2, 3], from: '小小的白花，看著心情就變好' }, it_frose: { name: '玫瑰', cat: '作物', price: 120, sell: 48, flower: [0, 1, 2, 3], from: '送給喜歡的人' }, it_fpink: { name: '櫻草花', cat: '作物', price: 45, sell: 18, flower: [0], from: '春天第一個開的花' }, it_firis: { name: '鳶尾花', cat: '作物', price: 65, sell: 26, flower: [0, 1], from: '莉芙的外婆最喜歡的花' },
+  it_flav: { name: '薰衣草', cat: '作物', price: 60, sell: 24, flower: [1], from: '放在枕頭邊，會睡得很好' }, it_fsun: { name: '向日葵', cat: '作物', price: 70, sell: 28, flower: [1, 2], from: '跟著太陽轉的花' }, it_fgold: { name: '金盞花', cat: '作物', price: 45, sell: 18, flower: [2], from: '顏色像剛出爐的麵包' }, it_fblue: { name: '藍星花', cat: '作物', price: 55, sell: 22, flower: [3], from: '在冷冷的天氣裡開得最好' },
   it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '蕃茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_cucumber: { name: '小黃瓜', cat: '作物', sell: 13, hp: 9, rp: 9 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
   it_strawberry: { name: '草莓', cat: '作物', sell: 22, hp: 8, rp: 12 }, it_corn: { name: '玉米', cat: '作物', sell: 26, hp: 14, rp: 8 }, it_pumpkin: { name: '南瓜', cat: '作物', sell: 95, hp: 18, rp: 12 }, it_radish: { name: '白蘿蔔', cat: '作物', sell: 28, hp: 12, rp: 6 },
   it_cherry: { name: '櫻桃', cat: '作物', sell: 24, hp: 8, rp: 14 }, it_peach: { name: '桃子', cat: '作物', sell: 28, hp: 16, rp: 14 }, it_apple: { name: '蘋果', cat: '作物', sell: 24, hp: 14, rp: 12 }, it_orange: { name: '橘子', cat: '作物', sell: 26, hp: 10, rp: 18 },
@@ -171,7 +180,7 @@ const PETS = {
   sting: { go: '從遠處射針，有機會麻痺敵人', farm: '傳花粉，作物有機會多收 1 個' }, bell: { go: '撞退敵人，受傷時搖鈴幫你補 HP' }, spore: { go: '照亮暗處，撒孢子讓附近的敵人睡著' }, star: { go: '召喚幻影迷惑敵人，掉寶率提高 35%' },
   slow: { go: '黏住敵人，讓牠變慢' }, fang: { go: '三成機率打出會心一擊' }, dig: { go: '走在野外時會挖出松露、地下塊根、蘑菇或礦石' },
 };
-const GOODS = [...Object.keys(CROPS).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_homemap', 80], ['it_snack', 30], ['it_hay', 8], ['it_feed', 45], ['it_mfeed', 40], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
+const GOODS = [...Object.keys(CROPS).filter(k => !CROPS[k].fl).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_homemap', 80], ['it_snack', 30], ['it_hay', 8], ['it_feed', 45], ['it_mfeed', 40], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
 const priceOf = g => g[1] || Math.ceil(CROPS[ITEMS[g[0]].seed].seed * fest('seed'));
 const QUESTS = [
   { t: '用鋤頭翻土，種下 3 格作物', k: 'sow', n: 3, gift: { coin: 30 } },

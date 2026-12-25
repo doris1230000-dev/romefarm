@@ -242,7 +242,7 @@ async function buildArt(onStep) {
   for (const g in PACK_ICON) for (const k in PACK_ICON[g]) { ART[k] = cut(pics['@' + g], PACK[g][PACK_ICON[g][k]]); DEFS[k] = { s: .38, res: 1 }; }
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
   for (const k in WILD_ART) { const r = WILD_ART[k]; ART['p_' + k] = cut(pics['@wild'], r); DEFS['p_' + k] = { s: r[4] / r[2], res: 1 }; }   // 湖畔、花田的物件
-  for (const k in FLOWER_PIC) { const r = WILD_ART[FLOWER_PIC[k]]; ART[k] = cut(pics['@wild'], r); DEFS[k] = { s: 44 / Math.max(r[2], r[3]), res: 1 }; }
+  for (const k in FLOWER_PIC) { const r = WILD_ART[FLOWER_PIC[k]]; ART[k] = cut(pics['@wild'], r); DEFS[k] = { s: 44 / Math.max(r[2], r[3]), res: 1 }; const c = 'crop_' + k.slice(3), big = /rose|sun/.test(k); [['sprout', big ? '香草1' : '小草苗'], ['grow', big ? '香草0' : k === 'it_fdaisy' ? '採草1' : '採草0'], ['ripe', FLOWER_PIC[k]]].forEach(([s, n]) => { ART[`${c}_${s}`] = ART['p_' + n]; DEFS[`${c}_${s}`] = { s: 1, res: 1 }; }); }   // 花店的花，和種在田裡的樣子
   for (const k in PAINTED) PAINTED[k].img = pics['@map_' + k];
   FLOORS.forEach(k => { FLOOR[k] = pics['@fl_' + k]; });
   for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }

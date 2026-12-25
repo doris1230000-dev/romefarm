@@ -214,12 +214,15 @@ const UI = (() => {
   acts.ptab = k => { pt = k; SFX.step(); post(); };
   acts.pbuy = (k, n) => { n = +n; const p = postP(k) * n; if (S.coin < p || S.own.includes(k)) return SFX.no(); S.coin -= p; if (GEAR[k]) { S.own.push(k); S.a = k; WORLD.look(); toast(`圍上了${GEAR[k].name}`, 1); } else give(k, n); SFX.coin(); save(); post(1); };
   acts.psell = (k, n) => { n = Math.min(+n, has(k)); if (!n) return; take(k, n); S.coin += postS(k) * n; SFX.coin(); save(); post(1); };
-  /* 莉芙的花店：每一季的花不一樣，雛菊和玫瑰一直都有。和莉芙熟了會便宜一點 */
-  const floP = k => Math.round(ITEMS[k].price * (hearts('liv') >= 6 ? .9 : 1)), likes = k => Object.keys(VIL).filter(v => S.met[v] && VIL[v].like.concat(VIL[v].best).includes(k)).map(v => VIL[v].name);
+  /* 莉芙的花店：鮮花和花種子。每一季的花不一樣，雛菊和玫瑰一直都有。和莉芙熟了會便宜一點 */
+  let flk = 'cut'; const floOff = () => hearts('liv') >= 6 ? .9 : 1, floP = k => Math.max(1, Math.round((ITEMS[k].seed ? priceOf([k]) : ITEMS[k].price) * floOff())), likes = k => Object.keys(VIL).filter(v => S.met[v] && VIL[v].like.concat(VIL[v].best).includes(k)).map(v => VIL[v].name);
   function flora(keep) {
-    if (!S.met.liv) return NPC.open('liv'); const l = Object.keys(ITEMS).filter(k => ITEMS[k].flower && ITEMS[k].flower.includes(seaOf()));
-    show(head('花店') + `<div class="tabs"><span>${hearts('liv') >= 6 ? '莉芙算你九折。' : '花可以送人，不同的季節有不同的花。'}</span>${coin()}</div><div class="list">` + l.map(k => { const p = floP(k), w = likes(k), se = ITEMS[k].flower; return li(k, has(k), ITEMS[k].name + (se.length < 4 ? `<em class="sea s${seaOf()}">${seaT(se)}</em>` : ''), sm(ITEMS[k].from) + (w.length ? sm(`喜歡的人：${w.join('、')}`) : ''), `<div class="two">${btn(p + ' 元', `flbuy:${k}:1`, 'g', S.coin < p)}${btn('買 3 朵', `flbuy:${k}:3`, '', S.coin < p * 3)}</div>`); }).join('') + '</div>', { keep: keep === 1 });
+    if (!S.met.liv) return NPC.open('liv'); const sd = flk === 'seed', fl = Object.keys(CROPS).filter(c => CROPS[c].fl), l = sd ? fl.map(c => 'seed_' + c).sort((a, b) => inSea(ITEMS[b].seed) - inSea(ITEMS[a].seed)) : fl.map(c => 'it_' + c).filter(k => ITEMS[k].flower.includes(seaOf()));
+    show(head('花店') + tabs([['cut', '鮮花'], ['seed', '花種子']], flk, 'flk') + `<div class="tabs"><span>${sd ? '種在田裡，每天澆水。當季每次多收 1 朵。' : '花可以送人，不同的季節有不同的花。'}${floOff() < 1 ? '莉芙算你九折。' : ''}</span>${coin()}</div><div class="list">` + l.map(k => {
+      const p = floP(k), C = CROPS[ITEMS[k].seed], w = likes(sd ? 'it_' + ITEMS[k].seed : k), se = sd ? C.se : ITEMS[k].flower, now = se.includes(seaOf()), n = sd ? 5 : 3;
+      return li(k, has(k), ITEMS[k].name + `<em class="sea s${se.length > 3 ? seaOf() : se[0]}">${se.length > 3 ? '四季' : seaT(se)}${sd && now ? ' 當季' : ''}</em>`, sm(sd ? `${C.days} 天開花，一次收 ${C.yield + (now ? 1 : 0)} 朵${C.regrow ? `，之後每 ${C.regrow} 天再開` : ''}` : ITEMS[k].from) + (w.length ? sm(`喜歡的人：${w.join('、')}`) : ''), `<div class="two">${btn(p + ' 元', `flbuy:${k}:1`, 'g', S.coin < p)}${btn(sd ? '買 5 個' : '買 3 朵', `flbuy:${k}:${n}`, '', S.coin < p * n)}</div>`); }).join('') + '</div>', { keep: keep === 1 });
   }
+  acts.flk = k => { flk = k; SFX.step(); flora(); };
   acts.flbuy = (k, n) => { n = +n; const p = floP(k) * n; if (S.coin < p) return SFX.no(); S.coin -= p; give(k, n); SFX.coin(); save(); flora(1); };
   acts.sht = k => { shk = k; SFX.step(); shop(); };
   function chop(id) { const t = S.trees[id]; if (!t) return; show(head(`要砍掉${TREES[t.k].name}樹嗎？`) + `<p>砍掉以後會空出四格田，拿到 3 個木材。樹苗不會退回來。</p><div class="row">${btn('留著', 'close')}${btn('砍掉', 'chop:' + id, 'r')}</div>`); }
