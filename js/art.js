@@ -269,7 +269,3 @@ async function buildArt(onStep) {
 const HFACE = [.5, .03];   // 主角大頭從立繪剪下來：中心 x、上緣 y（比例）
 function iconURL(k) { if (k === 'wx_rain' && typeof S !== 'undefined' && S && seaOf() === 3) k = 'wx_snow'; if (!ICON[k] && /^g_\d$/.test(k) && SHEET[k]) { const [w, h] = PACK.sheets[k], c = canvas(120, 120), z = w * .62; c.getContext('2d').drawImage(SHEET[k], (w - z) / 2, h * .1, z, z, 0, 0, 120, 120); ICON[k] = c.toDataURL(); } if (!ICON[k] && k === 'face_hero' && !ART[k] && ART.por_hero) { const s = ART.por_hero, z = s.width * .46, c = canvas(120, 120); c.getContext('2d').drawImage(s, s.width * HFACE[0] - z / 2, s.height * HFACE[1], z, z, 0, 0, 120, 120); ICON[k] = c.toDataURL(); } if (!ICON[k] && ART[k]) ICON[k] = ART[k].toDataURL(); return ICON[k] || ''; }
 function ico(k, cls = '') { return `<img class="ico ${cls}" src="${iconURL(k)}" alt="" draggable="false">`; }
-
-/* 頭目的核心（之後有圖就會自動換掉） */
-def('it_icecore', 96, 96, .42, c => { sh(c, poly([[48, 8], [76, 34], [68, 74], [48, 90], [28, 74], [20, 34]]), '#8fd8ff', { lw: 6, hi: ['#e8f8ff', poly([[48, 12], [60, 36], [48, 60], [32, 38]])] }); });
-def('it_lavacore', 96, 96, .42, c => { sh(c, p => { p.moveTo(48, 88); p.bezierCurveTo(-4, 52, 16, 8, 48, 30); p.bezierCurveTo(80, 8, 100, 52, 48, 88); p.closePath(); }, '#453b3e', { lw: 6 }); ln(c, [[48, 34], [40, 50], [54, 60], [46, 82]], '#ff8a3a', 7); ln(c, [[40, 50], [24, 44]], '#ff8a3a', 5); ln(c, [[54, 60], [72, 48]], '#ffb04a', 5); });

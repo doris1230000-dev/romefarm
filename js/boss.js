@@ -20,6 +20,16 @@ const DEN = (k, x, y, to, t) => ({ x, y: y + .5, r: 1.5, hit: [x - 1.4, y - 2.4,
 }
 AREAS.splice(AREAS.indexOf('ruins') + 1, 0, 'icehall', 'corehall');
 const BOSS = {
+  /* 掉專屬武器：兩把都沒有的時候一定掉一把，之後三成機會掉另一把 */
+  gear(W, l) { const no = l.filter(g => !S.own.includes(g)); if (!no.length || (no.length < l.length && Math.random() > .3)) return; const g = no[Math.floor(Math.random() * no.length)]; S.own.push(g); W.time.delayedCall(900, () => { SFX.win(); UI.got(g, 1); UI.toast(`得到專屬武器「${GEAR[g].name}」！打開背包就能換上`, 1); }); },
+  /* 熔核武器的第三下 */
+  hit(W, m, G) {
+    const p = W.p, mace = G.look === 'mace', x = mace ? p.x : m.x, y = mace ? p.y : m.y, r = (mace ? 2.3 : 1.7) * T; SFX.boom(); W.cameras.main.shake(110, .005); W.ring(x, y, r, 0xff8a3a);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; W.part('fx_fire', x + Math.cos(a) * r * .5, y - 8 + Math.sin(a) * r * .32, Math.cos(a) * 60, -110, .4, .28); }
+    W.aoe(x, y, r, (q, a, b) => W.hurtMob(q, power() * .7, a, b, mace ? 320 : 160, 0, { el: 'fire', stun: mace ? 1.3 : 0 }));
+  },
+  /* 霜冠法杖的冰彈炸開 */
+  frost(W, m, d) { W.ring(m.x, m.y, 1.5 * T, 0x9fe0ff); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; W.part('fx_ice', m.x, m.y - 20, Math.cos(a) * 130, Math.sin(a) * 90 - 30, .3, .2); } W.aoe(m.x, m.y, 1.5 * T, (q, a, b) => { if (q !== m) W.hurtMob(q, d * .6, a, b, 90, 1.6, { el: 'ice' }); }); },
   /* 選招式。w(種類, 預告秒數, 內容) */
   plan(W, m, d, w, low) {
     const p = W.p, t = m.turn = (m.turn || 0) + 1, near = n => Array.from({ length: n }, (_, i) => i ? { x: p.x + rnd(-2.6, 2.6) * T, y: p.y + rnd(-2, 2) * T } : { x: p.x, y: p.y });
