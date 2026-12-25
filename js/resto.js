@@ -1,7 +1,8 @@
 /* 餐廳：各種料理在哪裡做、客人的表情和評價、今晚目標、里程碑。營業流程在 world.js
    S.rvs 評價簿（最新的在前面）、S.gl 今晚目標 { d 哪一天, l 目標代號 }、S.sold 賣過的料理份數、S.ms 里程碑做到第幾階 */
 "use strict";
-const COOK_AT = { dish_bakedpotato: 'oven', dish_toast: 'oven', dish_pie: 'oven', dish_applepie: 'oven', dish_salad: 'cold', dish_jelly: 'cold', dish_orange: 'cold', dish_strawmilk: 'cold' }, atOf = k => COOK_AT[k] || 'fire';
+const COOK_AT = { dish_bakedpotato: 'oven', dish_toast: 'oven', dish_pie: 'oven', dish_applepie: 'oven', dish_salad: 'cold', dish_jelly: 'cold', dish_orange: 'cold', dish_strawmilk: 'cold',
+  dish_strawcake: 'oven', dish_cookie: 'oven', dish_pizza: 'oven', dish_peachtart: 'oven', dish_pumpkinpie: 'oven', dish_cornbread: 'oven', dish_honeycake: 'oven', dish_custard: 'cold', dish_icecream: 'cold', dish_cheesecake: 'cold' }, atOf = k => COOK_AT[k] || 'fire';
 const SPOTS = { fire: { n: '爐灶', go: '下廚', busy: '爐灶都在忙，等一下', ok: '起鍋', t: 4.6 }, oven: { n: '烤箱', go: '烘烤', busy: '烤箱正在用，等一下', ok: '出爐', t: 5.6 }, cold: { n: '甜點櫃', go: '擺盤', busy: '甜點櫃正在用，等一下', ok: '完成', t: 3.4 } };
 /* 表情：0 開心 1 普通 2 不耐煩 3 生氣 */
 [['#ffd95e', 0], ['#ffe9a8', 1], ['#f6b45a', 2], ['#ef7256', 3]].forEach(([col, i]) => def('fc_' + i, 64, 64, .6, c => {

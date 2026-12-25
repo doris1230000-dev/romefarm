@@ -2,21 +2,21 @@
 "use strict";
 /* day / eve：白天與傍晚的位置（小鎮格子座標） */
 const VIL = {
-  leon: { name: '里昂', job: '學校教官', love: 1, day: [7.6, 12.2], eve: [12, 16.4], like: ['dish_bakedpotato', 'it_tusk', 'it_red', 'it_orange', 'it_milk', 'it_fblue', 'it_frose'], best: ['dish_soup'],
+  leon: { name: '里昂', job: '學校教官', love: 1, day: [7.6, 12.2], eve: [12, 16.4], like: ['dish_bakedpotato', 'dish_pizza', 'it_tusk', 'it_red', 'it_orange', 'it_milk', 'it_fblue', 'it_frose'], best: ['dish_soup'],
     hi: '新來的農場主人？我是教官里昂。森林裡有魔物，空手進去太危險了。' },
-  liv: { name: '莉芙', job: '花店主人', love: 1, day: [12.2, 23.4], eve: [17.6, 16.4], like: ['it_tomato', 'it_herb', 'it_cucumber', 'it_doll', 'it_cherry', 'it_strawberry', 'it_wildberry', 'it_firis', 'it_frose', 'it_fdaisy'], best: ['it_berry', 'dish_pancake'],
+  liv: { name: '莉芙', job: '花店主人', love: 1, day: [12.2, 23.4], eve: [17.6, 16.4], like: ['dish_strawcake', 'it_tomato', 'it_herb', 'it_cucumber', 'it_doll', 'it_cherry', 'it_strawberry', 'it_wildberry', 'it_firis', 'it_frose', 'it_fdaisy'], best: ['it_berry', 'dish_pancake'],
     hi: '你好！我是花店的莉芙。農場又有人住了，土壤一定很高興。' },
-  vera: { name: '薇拉', job: '天氣魔法師', love: 1, day: [17.8, 23.4], eve: [16.6, 14], like: ['it_gel', 'it_blue', 'it_herb', 'it_peach', 'it_pumpkin', 'it_icedust', 'it_plume', 'it_flav', 'it_frose', 'it_fblue'], best: ['it_mushroom', 'dish_soup'],
+  vera: { name: '薇拉', job: '天氣魔法師', love: 1, day: [17.8, 23.4], eve: [16.6, 14], like: ['dish_cheesecake', 'it_gel', 'it_blue', 'it_herb', 'it_peach', 'it_pumpkin', 'it_icedust', 'it_plume', 'it_flav', 'it_frose', 'it_fblue'], best: ['it_mushroom', 'dish_soup'],
     hi: '我是薇拉，負責看管天氣祭壇。想換個天氣的話，可以來找我。' },
-  ceres: { name: '賽絲', job: '診所服事', love: 1, day: [23.2, 23.4], eve: [18.6, 13.4], like: ['it_cucumber', 'it_herb', 'it_egg', 'it_milk', 'it_apple', 'it_doll', 'it_spring', 'it_fdaisy', 'it_frose', 'it_flav'], best: ['dish_pancake'],
+  ceres: { name: '賽絲', job: '診所服事', love: 1, day: [23.2, 23.4], eve: [18.6, 13.4], like: ['dish_peachtart', 'dish_custard', 'it_cucumber', 'it_herb', 'it_egg', 'it_milk', 'it_apple', 'it_doll', 'it_spring', 'it_fdaisy', 'it_frose', 'it_flav'], best: ['dish_pancake'],
     hi: '歡迎來到小鎮，我是診所的賽絲。受傷了就來找我，不要硬撐。' },
-  dune: { name: '杜恩', job: '鐵匠', love: 1, day: [6.8, 23.4], eve: [11.2, 14], like: ['it_ore', 'it_potato', 'it_tusk', 'it_corn', 'it_radish', 'it_shell', 'it_gear', 'it_fsun', 'it_frose'], best: ['dish_salad'],
+  dune: { name: '杜恩', job: '鐵匠', love: 1, day: [6.8, 23.4], eve: [11.2, 14], like: ['dish_cornbread', 'it_ore', 'it_potato', 'it_tusk', 'it_corn', 'it_radish', 'it_shell', 'it_gear', 'it_fsun', 'it_frose'], best: ['dish_salad'],
     hi: '杜恩，打鐵的。帶材料來，我就幫你做。' },
-  popo: { name: '波波', job: '旅行商人', day: [15.9, 12.2], eve: [15.9, 12.2], like: ['it_wheat', 'it_cucumber', 'it_bless', 'it_doll', 'it_wool', 'it_bellbit', 'it_fgold', 'it_fsun'], best: ['dish_tomatoegg'],
+  popo: { name: '波波', job: '旅行商人', day: [15.9, 12.2], eve: [15.9, 12.2], like: ['dish_icecream', 'it_wheat', 'it_cucumber', 'it_bless', 'it_doll', 'it_wool', 'it_bellbit', 'it_fgold', 'it_fsun'], best: ['dish_tomatoegg'],
     hi: '哈囉哈囉！我是波波，種子、藥水、零食樣樣有，看看不用錢！' },
-  barton: { name: '巴頓', job: '牧場主人', day: [25.4, 13.1], eve: [20.6, 16.9], like: ['it_corn', 'it_wool', 'it_apple', 'dish_corn', 'it_moss', 'it_fsun', 'it_fdaisy'], best: ['it_honeymilk', 'it_milk', 'dish_pumpkin'],
+  barton: { name: '巴頓', job: '牧場主人', day: [25.4, 13.1], eve: [20.6, 16.9], like: ['it_corn', 'it_wool', 'it_apple', 'dish_corn', 'dish_cornbread', 'it_moss', 'it_fsun', 'it_fdaisy'], best: ['it_honeymilk', 'it_milk', 'dish_pumpkin'],
     hi: '我是巴頓，以前在東邊的草原養牛。看到雞、牛、羊，不要急著揮劍，牠們不會先動手。這包零食你拿著，靠近以後按「捕捉」。' },
-  dolly: { name: '朵莉', job: '布偶裁縫', day: [9, 15.6], eve: [12.8, 15.2], like: ['it_strawberry', 'it_cherry', 'dish_toast', 'dish_strawmilk', 'it_snowfur', 'it_fur', 'it_fpink', 'it_fdaisy'], best: ['it_fluff', 'it_wool', 'dish_applepie'],
+  dolly: { name: '朵莉', job: '布偶裁縫', day: [9, 15.6], eve: [12.8, 15.2], like: ['it_strawberry', 'it_cherry', 'dish_toast', 'dish_strawmilk', 'dish_cookie', 'dish_strawcake', 'it_snowfur', 'it_fur', 'it_fpink', 'it_fdaisy'], best: ['it_fluff', 'it_wool', 'dish_applepie'],
     hi: '……（她把布偶舉到臉前面）「你好！我是小布！她是朵莉，她會做布偶，可是她很怕生！」' },
 };
 /* 生日：[當天遇到時, 收到禮物時, 主角生日時] */

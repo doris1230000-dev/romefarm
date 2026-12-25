@@ -26,6 +26,16 @@ const DISHES = [
   { id: 'dish_pumpkin', name: '南瓜濃湯', need: ['pumpkin', 'milk'], opt: ['mushroom', 'herb', 'honey_milk', 'truffle'], lv: 2, price: 210, hp: 95, rp: 75, full: 60, buff: 'def', bt: 150 },
   { id: 'dish_applepie', name: '蘋果派', need: ['apple', 'wheat', 'egg'], opt: ['milk', 'cherry', 'honey', 'amber_honey', 'gold_egg'], lv: 3, price: 165, hp: 80, rp: 85, full: 60, buff: 'atk', bt: 150 },
   { id: 'dish_truffle', name: '松露奶油麵', need: ['truffle', 'wheat', 'milk'], opt: ['mushroom', 'duck_egg', 'honey_milk'], lv: 3, price: 360, hp: 130, rp: 110, full: 70, buff: 'all', bt: 150 },
+  { id: 'dish_strawcake', name: '草莓蛋糕', need: ['strawberry', 'wheat', 'egg', 'milk'], opt: [], lv: 3, price: 225, hp: 85, rp: 100, full: 50, buff: 'all', bt: 120 },
+  { id: 'dish_custard', name: '焦糖布丁', need: ['egg', 'milk', 'honey'], opt: ['amber_honey', 'honey_milk', 'gold_egg', 'duck_egg'], lv: 2, price: 170, hp: 60, rp: 95, full: 30, buff: 'regen', bt: 120 },
+  { id: 'dish_cookie', name: '蜂蜜餅乾', need: ['wheat', 'egg', 'honey'], opt: ['milk', 'gold_egg', 'duck_egg'], lv: 1, price: 130, hp: 45, rp: 60, full: 35, buff: 'spd', bt: 120 },
+  { id: 'dish_pizza', name: '蕃茄蘑菇披薩', need: ['wheat', 'tomato', 'mushroom', 'milk'], opt: [], lv: 3, price: 190, hp: 110, rp: 60, full: 75, buff: 'atk', bt: 150 },
+  { id: 'dish_icecream', name: '草莓冰淇淋', need: ['strawberry', 'milk', 'spring_water'], opt: ['cherry', 'honey', 'frost_berry', 'honey_milk'], lv: 2, price: 175, hp: 50, rp: 100, full: 20, buff: 'spd', bt: 150 },
+  { id: 'dish_peachtart', name: '水蜜桃塔', need: ['peach', 'wheat', 'egg'], opt: ['milk', 'honey', 'amber_honey', 'gold_egg', 'duck_egg'], lv: 3, price: 170, hp: 75, rp: 90, full: 55, buff: 'regen', bt: 150 },
+  { id: 'dish_pumpkinpie', name: '南瓜派', need: ['pumpkin', 'wheat', 'egg'], opt: ['milk', 'honey', 'amber_honey', 'gold_egg', 'duck_egg'], lv: 3, price: 245, hp: 105, rp: 85, full: 65, buff: 'def', bt: 180 },
+  { id: 'dish_cheesecake', name: '櫻桃起司蛋糕', need: ['cherry', 'milk', 'egg'], opt: ['honey', 'strawberry', 'honey_milk', 'gold_egg'], lv: 3, price: 185, hp: 70, rp: 105, full: 45, buff: 'def', bt: 150 },
+  { id: 'dish_cornbread', name: '玉米麵包', need: ['corn', 'wheat', 'milk'], opt: ['egg', 'honey', 'duck_egg'], lv: 2, price: 150, hp: 80, rp: 55, full: 60, buff: 'atk', bt: 120 },
+  { id: 'dish_honeycake', name: '蜂蜜蛋糕', need: ['wheat', 'egg', 'amber_honey'], opt: ['milk', 'honey_milk', 'gold_egg', 'duck_egg'], lv: 4, price: 330, hp: 120, rp: 130, full: 60, buff: 'all', bt: 150 },
 ];
 /* 失敗的東西：能吃但沒什麼用，不會出現在餐廳菜單 */
 Object.assign(ITEMS, {
