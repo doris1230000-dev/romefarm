@@ -2,7 +2,7 @@
 "use strict";
 /* 把「你」換成「您」；「」裡是別人說的話，不換 */
 const nin = t => t.split(/(「[^」]*」)/).map((s, i) => i % 2 ? s : s.replace(/你(?!們)/g, '您')).join('');
-VIL.ewan = { name: '尤安', job: '家具行老闆', love: 1, day: [22.2, 12.2], eve: [22.8, 14.6], like: ['it_berry', 'it_apple', 'it_wool', 'it_wood', 'dish_tea', 'dish_honeycake', 'it_fdaisy', 'it_frose'], best: ['dish_orange'],
+VIL.ewan = { name: '尤安', job: '家具行老闆', love: 1, day: [22.2, 12.2], eve: [22.8, 14.6], like: ['it_berry', 'it_apple', 'it_wool', 'it_wood', 'dish_tea', 'dish_honeycake', 'dish_orangecake', 'it_fdaisy', 'it_frose'], best: ['dish_orange'],
   hi: '歡迎光臨，我是尤安。請慢慢看，每一張桌子都是平的。……不好意思，你的領子歪了一公分。好，現在可以了。' };
 BDAY.ewan = [2, 22];
 HB.ewan = ['今天？……是的，是我的生日。我只在日曆上畫了一個很小的記號。你是怎麼看見的？', '包裝的邊角對得很整齊。……你是量過的吧。謝謝你，我捨不得拆。', '生日快樂{c}。我替你的椅子重新磨了邊。今天坐起來，應該會特別舒服。'];

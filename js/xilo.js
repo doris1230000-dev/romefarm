@@ -4,7 +4,7 @@
 const xiHere = () => !!S.sc.p14b && S.day > S.sc.p14b, xiTown = () => !!S.met.xilo && S.min < OPEN_AT && [2, 5].includes((S.day - 1) % 7), xiMiss = v => v === 'xilo' && !S.met.xilo;
 /* 居民現在站在這張地圖的哪裡；不在就回傳空的 */
 const npcAt = (v, map) => { const V = VIL[v]; if (DATING.at(v) || FAIR.at(v) || CON.at(v)) return null; if (v !== 'xilo') return map === 'town' ? V[S.min >= OPEN_AT ? 'eve' : 'day'] : null; return !xiHere() ? null : xiTown() ? map === 'town' && V.day : map === 'snowy' && V.eve; };
-VIL.xilo = { name: '希洛', job: '雪山嚮導', love: 1, day: [20.1, 13.5], eve: [12.9, 6.6], like: ['dish_bakedpotato', 'dish_pumpkinpie', 'it_moss', 'it_fur', 'it_iceberry', 'it_snowfur', 'it_fblue', 'it_frose'], best: ['dish_radish'],
+VIL.xilo = { name: '希洛', job: '雪山嚮導', love: 1, day: [20.1, 13.5], eve: [12.9, 6.6], like: ['dish_bakedpotato', 'dish_pumpkinpie', 'dish_hotpot', 'it_moss', 'it_fur', 'it_iceberry', 'it_snowfur', 'it_fblue', 'it_frose'], best: ['dish_radish'],
   hi: '喔，客人。我是希洛，帶路的。先坐，粥快好了。……別期待太多。' };
 HB.xilo = ['今天？對，我生日。山上沒有月曆，我是看鬍子長度算的。……騙你的，我沒有鬍子。', '……咦。真的有啊。等一下，風有點大，我轉過去一下。', '生日快樂{c}。山頂的星星今天算你的。明天記得還，不還也行。'];
 REQ.xilo = [{ t: '缺人搬柴', x: '驛站的柴不夠燒了。八個木材，我會假裝自己也有搬。', type: 'item', k: 'it_wood', n: 8, gift: { it_homemap: 2, coin: 120 } }, { t: '擋路的狼', x: '山道上的雪狼把路標當磨牙棒。請牠們換個地方，四隻就好。', type: 'kill', k: 'snow', n: 4, gift: { it_red: 3, coin: 220 } }, { t: '一碗會有味道的湯', x: '我想喝蘿蔔蘑菇湯。不是我煮的那種。', type: 'item', k: 'dish_radish', n: 1, gift: { it_bless: 1 } }];

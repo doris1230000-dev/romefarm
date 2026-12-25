@@ -68,7 +68,7 @@ const KID = (() => {
     ['{par}，那片雲像什麼？', [['像一隻羊', '那牠旁邊的是牠的小孩。跟我們一樣！'], ['像一鍋湯', '我餓了……']]],
     ['我們來跳舞！轉圈圈的那種！', [['牽著手轉', '哇——！再一次！再快一點！'], ['轉到兩個人都暈了', '房子在動！房子也在跳舞！']]],
   ];
-  const FAV = { b: ['dish_bakedpotato', 'dish_corn', 'dish_pancake', 'it_strawberry', 'dish_applepie', 'dish_pizza', 'dish_cookie'], g: ['dish_strawmilk', 'dish_bakedpotato', 'dish_pancake', 'dish_orange', 'it_cherry', 'dish_icecream', 'dish_strawcake'] };
+  const FAV = { b: ['dish_bakedpotato', 'dish_corn', 'dish_pancake', 'it_strawberry', 'dish_applepie', 'dish_pizza', 'dish_cookie', 'dish_potatoball'], g: ['dish_strawmilk', 'dish_bakedpotato', 'dish_pancake', 'dish_orange', 'it_cherry', 'dish_icecream', 'dish_strawcake', 'dish_icebowl'] };
   const FIND = [['it_fdaisy', 'it_herb', 'it_berry'], ['it_herb', 'it_berry', 'it_fdaisy'], ['it_mushroom', 'it_potato', 'it_herb'], ['it_wood', 'it_mushroom', 'it_herb']], last = {};
   const one = (l, k) => { let t = pickOne(l); if (l.length > 1) while (t === last[k]) t = pickOne(l); last[k] = t; return t; };
   const talk = () => { const jt = KID.jobTalk(); if (jt && !kidBday()) return jt; const n = NOW.filter(q => q[0]()).flatMap(q => q[1]); if (kidBday()) return '我今天生日！我大一歲了，你看，有沒有變高？'; return one(n.length && Math.random() < .4 ? n : [...LINES, ...SEA[seaOf()], ...(BYSP[S.spouse] || []), ...(kidHearts() >= 5 ? [...HI, ...HI] : [])], 'k'); };

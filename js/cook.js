@@ -36,6 +36,18 @@ const DISHES = [
   { id: 'dish_cheesecake', name: '櫻桃起司蛋糕', need: ['cherry', 'milk', 'egg'], opt: ['honey', 'strawberry', 'honey_milk', 'gold_egg'], lv: 3, price: 185, hp: 70, rp: 105, full: 45, buff: 'def', bt: 150 },
   { id: 'dish_cornbread', name: '玉米麵包', need: ['corn', 'wheat', 'milk'], opt: ['egg', 'honey', 'duck_egg'], lv: 2, price: 150, hp: 80, rp: 55, full: 60, buff: 'atk', bt: 120 },
   { id: 'dish_honeycake', name: '蜂蜜蛋糕', need: ['wheat', 'egg', 'amber_honey'], opt: ['milk', 'honey_milk', 'gold_egg', 'duck_egg'], lv: 4, price: 330, hp: 120, rp: 130, full: 60, buff: 'all', bt: 150 },
+  { id: 'dish_radishcake', name: '香煎蘿蔔糕', need: ['radish', 'wheat'], opt: ['mushroom', 'egg'], lv: 1, price: 95, hp: 62, rp: 38, full: 50, buff: 'def', bt: 100 },
+  { id: 'dish_cornsoup', name: '玉米濃湯', need: ['corn', 'milk'], opt: ['herb', 'honey_milk', 'truffle'], lv: 1, price: 125, hp: 70, rp: 60, full: 45, buff: 'regen', bt: 100 },
+  { id: 'dish_hotpot', name: '暖冬蔬菜鍋', need: ['radish', 'corn', 'mushroom', 'tomato'], opt: [], lv: 3, price: 195, hp: 130, rp: 75, full: 80, buff: 'def', bt: 180 },
+  { id: 'dish_gratin', name: '焗烤地瓜', need: ['sweet_potato', 'milk'], opt: ['egg', 'honey', 'honey_milk'], lv: 1, price: 120, hp: 65, rp: 60, full: 55, buff: 'atk', bt: 100 },
+  { id: 'dish_sandwich', name: '小黃瓜蛋三明治', need: ['cucumber', 'wheat', 'egg'], opt: ['tomato', 'gold_egg', 'duck_egg'], lv: 1, price: 112, hp: 65, rp: 45, full: 55, buff: 'spd', bt: 120 },
+  { id: 'dish_potatoball', name: '炸地瓜球', need: ['sweet_potato', 'wheat', 'honey'], opt: ['milk', 'amber_honey'], lv: 2, price: 128, hp: 60, rp: 65, full: 45, buff: 'spd', bt: 120 },
+  { id: 'dish_cherrypie', name: '櫻桃派', need: ['cherry', 'wheat', 'egg'], opt: ['strawberry', 'honey', 'amber_honey', 'gold_egg', 'duck_egg'], lv: 3, price: 168, hp: 72, rp: 92, full: 55, buff: 'atk', bt: 150 },
+  { id: 'dish_orangecake', name: '橘子蛋糕', need: ['orange', 'wheat', 'egg'], opt: ['milk', 'honey', 'amber_honey', 'gold_egg', 'duck_egg'], lv: 3, price: 170, hp: 70, rp: 95, full: 50, buff: 'regen', bt: 150 },
+  { id: 'dish_smoothie', name: '蜜桃冰沙', need: ['peach', 'milk', 'spring_water'], opt: ['honey', 'honey_milk', 'frost_berry'], lv: 2, price: 172, hp: 50, rp: 100, full: 20, buff: 'spd', bt: 150 },
+  { id: 'dish_fruittea', name: '鮮果茶', need: ['orange', 'apple', 'honey'], opt: ['cherry', 'peach', 'herb', 'spring_water'], lv: 2, price: 158, hp: 48, rp: 90, full: 10, buff: 'regen', bt: 150 },
+  { id: 'dish_glowstew', name: '夜光菇燉湯', need: ['glow_cap', 'radish', 'herb'], opt: ['mushroom', 'root', 'truffle'], lv: 4, price: 340, hp: 150, rp: 110, full: 65, buff: 'all', bt: 150 },
+  { id: 'dish_icebowl', name: '冰果雪花冰', need: ['frost_berry', 'milk', 'spring_water'], opt: ['blueberry', 'strawberry', 'honey', 'honey_milk'], lv: 4, price: 320, hp: 80, rp: 150, full: 25, buff: 'all', bt: 150 },
 ];
 /* 失敗的東西：能吃但沒什麼用，不會出現在餐廳菜單 */
 Object.assign(ITEMS, {
