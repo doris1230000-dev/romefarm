@@ -25,6 +25,7 @@ const FURN = {
   /* 家裡用的（home），t：hf 家具、hk 廚房、hd 擺飾、wall 掛牆上（side 原圖是哪一面牆）；act 點了會做什麼 */
   h_bed: { n: '木床', t: 'hf', home: 1, cost: 500, s: 1.1, w: 2, h: 3, c: 10, act: 'sleep', r: 2 }, h_sofa: { n: '雙人沙發', t: 'hf', home: 1, cost: 320, s: .95, w: 1, h: 2, c: 7, act: 'rest', r: 1.6 }, h_dine: { n: '餐桌椅', t: 'hf', home: 1, cost: 280, s: 1.1, w: 2, h: 2, c: 6 },
   h_arm: { n: '單人沙發', t: 'hf', home: 1, cost: 200, s: .9, w: 1, h: 1, c: 5, act: 'rest', r: 1.4 }, h_tea: { n: '茶几', t: 'hf', home: 1, cost: 140, s: 1, w: 1, h: 2, c: 4 }, h_desk: { n: '書桌', t: 'hf', home: 1, cost: 260, s: .88, w: 1, h: 2, c: 6 }, e_chair: { n: '會晃的椅子', t: 'hf', home: 1, gift: 1, cost: 0, s: .95, w: 1, h: 1, c: 15, act: 'rest', r: 1.4 }, h_chair: { n: '木椅', t: 'hf', home: 1, cost: 60, s: .95, w: 1, h: 1, c: 1 },
+  h_crib: { n: '搖籃', t: 'hf', home: 1, gift: 1, keep: 1, cost: 0, s: .52, w: 2, h: 2, c: 10, act: 'baby', r: 1.9 },
   h_robe: { n: '衣櫃', t: 'hf', home: 1, cost: 300, s: 1.12, w: 1, h: 2, c: 5 }, h_night: { n: '床頭櫃', t: 'hf', home: 1, cost: 120, s: 1, w: 1, h: 1, c: 4 }, h_books: { n: '書櫃', t: 'hf', home: 1, cost: 220, s: 1.1, w: 1, h: 2, c: 5, act: 'book', r: 1.6 },
   h_stove: { n: '鑄鐵爐', t: 'hk', home: 1, cost: 380, s: .9, w: 1, h: 1, c: 6, act: 'cook', r: 1.4 }, h_counter: { n: '料理台', t: 'hk', home: 1, cost: 300, s: .92, w: 1, h: 2, c: 5, act: 'cook', r: 1.6 },
   h_fire: { n: '石砌壁爐', t: 'hd', home: 1, cost: 800, s: 1, w: 1, h: 2, c: 12 }, h_logs: { n: '柴堆', t: 'hd', home: 1, cost: 50, s: .9, w: 1, h: 1, c: 1 }, h_fern: { n: '大蕨盆栽', t: 'hd', home: 1, cost: 70, s: 1, w: 1, h: 1, c: 2 }, h_fern2: { n: '小蕨盆栽', t: 'hd', home: 1, cost: 60, s: 1, w: 1, h: 1, c: 2 }, h_leaf: { n: '高葉盆栽', t: 'hd', home: 1, cost: 70, s: 1, w: 1, h: 1, c: 2 }, h_leaf2: { n: '綠葉盆栽', t: 'hd', home: 1, cost: 60, s: 1, w: 1, h: 1, c: 2 },
@@ -103,7 +104,7 @@ MAPS.shop = {
   };
   RM = ROOMS.shop;
 }
-const HOME_ACT = { sleep: () => UI.sleep(), rest: () => UI.rest(), cook: () => UI.kitchen(), book: () => UI.book() };
+const HOME_ACT = { sleep: () => UI.sleep(), rest: () => UI.rest(), cook: () => UI.kitchen(), book: () => UI.book(), baby: () => KID.baby() };
 
 Object.assign(World.prototype, {
   /* ---------- 擺出家具 ---------- */
@@ -197,7 +198,7 @@ Object.assign(World.prototype, {
     if (!b) { SFX.no(); return UI.toast('沒有空位了，先收起一些東西'); } [f.u, f.v] = b; if (!--S.furn[k]) delete S.furn[k]; SFX.put(); RL().push(f); E.sel = f; const p = XY(f.u + w / 2, f.v + h / 2); E.cx += (p.x - E.cx) * .6; E.cy += (p.y - E.cy) * .6; this.room(); save(); UI.hud(); UI.edit();
   },
   edTurn() { const f = this.ed.sel; if (!f || FURN[f.k].t === 'wall') return; const o = f.f, [a, c] = foot(f); f.f = o ? 0 : 1; const b = this.spot(f, f.u + a / 2, f.v + c / 2, 4); if (!b) { f.f = o; SFX.no(); return UI.toast('轉向的空間不夠'); } [f.u, f.v] = b; SFX.turn(); this.room(); save(); },
-  edStore() { const f = this.ed.sel, R = RL(); if (!f) return; const bed = o => FURN[o.k].act === 'sleep'; if (bed(f) && R.filter(bed).length < 2) { SFX.no(); return UI.toast('至少要留一張床，不然沒地方睡'); } R.splice(R.indexOf(f), 1); S.furn[f.k] = (S.furn[f.k] || 0) + 1; this.ed.sel = null; SFX.lift(); this.room(); save(); UI.edit(); },
+  edStore() { const f = this.ed.sel, R = RL(); if (!f) return; if (FURN[f.k].keep) { SFX.no(); return UI.toast('寶寶睡在裡面，不能收起來。可以換個位置'); } const bed = o => FURN[o.k].act === 'sleep'; if (bed(f) && R.filter(bed).length < 2) { SFX.no(); return UI.toast('至少要留一張床，不然沒地方睡'); } R.splice(R.indexOf(f), 1); S.furn[f.k] = (S.furn[f.k] || 0) + 1; this.ed.sel = null; SFX.lift(); this.room(); save(); UI.edit(); },
   edUpd(dt) {
     const E = this.ed, g = this.mark, z = this.cameras.main, W = z.width / z.zoom, H = z.height / z.zoom; if (E.at) { const m = 40, w = z.width / GAME.dpr, h = z.height / GAME.dpr - $('#edbar').offsetHeight, v = 420 * dt; let mv = 0; if (E.at.sx < m) { E.cx -= v; mv = 1; } if (E.at.sx > w - m) { E.cx += v; mv = 1; } if (E.at.sy < m) { E.cy -= v; mv = 1; } if (E.at.sy > h - m) { E.cy += v; mv = 1; } if (mv) this.edMove(E.at.sx, E.at.sy); }
     const lim = (c, a, m) => a >= m ? clamp(c, m / 2 - 90, m / 2 + 130) : clamp(c, a / 2 - 60, m - a / 2 + 60); E.cx = lim(E.cx, W, this.M.w * T); E.cy = clamp(E.cy, Math.min(this.M.h * T * .375, H / 2 - 60), Math.max(this.M.h * T * .77, this.M.h * T - H / 2 + 180)); this.cx = E.cx; this.cy = E.cy; z.centerOn(this.cx, this.cy);

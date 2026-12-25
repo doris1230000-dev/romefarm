@@ -81,7 +81,7 @@ const NPC = {
     if (e.v !== v) return; if (!erOn(e)) top(`有事想拜託你：${e.t}`, () => { UI.close(); STORY.play(e.ask); }); else if (erReady(e)) top(`交付：${e.t}`, () => { UI.close(); STORY.play(e.end); }); else c.unshift({ t: `${e.t}：${erText(e)}`, wide: 1, off: 1 });
   },
   open(v) {
-    if (v === 'ge') return NPC.ge(); const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
+    if (v === 'ge') return NPC.ge(); if (v === 'kid') return KID.open(); const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
     if (!S.met[v]) {
       S.met[v] = 1; love(v, 20); count('meet');
       if (v === 'leon') return say(V.hi, [{ t: '收下鐵劍', fn: () => { S.own.push('gear_sword'); S.w = 'gear_sword'; WORLD.look(); count('weapon'); SFX.win(); say('這把鐵劍給你。點魔物就會自動走過去攻擊，右下角是劍士的招式。', [{ t: '謝謝！', fn: () => menu('還有什麼想問的嗎？') }]); } }]);
@@ -106,6 +106,7 @@ const NPC = {
     if (S.mate === v) c.push({ t: '今天先到這裡', fn: () => { S.mate = null; WORLD.mateOff(); UI.say(V.name, 'face_' + v, '好，那我先回去了。下次再叫我。', [{ t: '謝謝你', fn: UI.close }]); } });
     else if (MATE[v]) c.push({ t: canGo(v) ? '一起去冒險' : '一起冒險（3 心）', off: !canGo(v), fn: () => { S.mate = v; WORLD.mateOn(v); SFX.love(); UI.say(V.name, 'face_' + v, MATE[v].go, [{ t: '出發！', main: 1, fn: UI.close }], MATE[v].job); } });
     if (canDate(v)) { const w = 3 - (S.day - ((S.dt = S.dt || {})[v] || -9)); c.push({ t: w > 0 ? `約會（${w} 天後）` : '約會', off: w > 0 || S.min >= 21 * 60, fn: () => NPC.date(v) }); }
+    if (KID.wantAsk(v)) c.unshift({ t: '♥ 聊聊孩子的事', wide: 1, main: 1, fn: () => KID.ask(v) });
     if (tale) c.unshift({ t: tale.prop ? `♥ 向${V.name}求婚（只能和一位結婚）` : `♥ ${V.name}好像有話想說`, wide: 1, main: 1, fn: () => { UI.close(); STORY.play(tale); } }); c.push({ t: '離開', fn: UI.close }); NPC.errand(v, c, t => NPC.menu(v, t)); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
   },
   /* 每天第一次聊天會聊一個話題，可以選怎麼回答；之後是隨口說的話 */
@@ -114,11 +115,11 @@ const NPC = {
       S.talk[v] = 1; love(v, 14); if (fest('red', 0)) { give('coin', fest('red')); UI.toast(`${V.name}給了你一個紅包`, 1); } exp('social', 2); const P = TOPIC[v].concat(FLIRT[v] || []), l = P.map((t, i) => i).filter(i => h >= P[i][0]), old = (S.tp = S.tp || {})[v] || [], fresh = l.filter(i => !old.includes(i)), i = pickOne(fresh.length ? fresh : l), t = P[i]; S.tp[v] = fresh.length > 1 ? old.concat(i) : [i];
       return UI.say(V.name, f, t[1], t.slice(2).map(([a, b, n]) => ({ t: a, wide: 1, fn: () => { love(v, n); SFX.ok(); UI.say(called('{n}'), 'face_hero', a, [{ t: '……', fn: () => NPC.menu(v, b) }]); } })), V.job);
     }
-    const now = NOTE[v].filter(n => n[0]() && !(seaOf() === 3 && /雨/.test(n[1]))).map(n => typeof n[1] === 'function' ? n[1]() : n[1]), pool = NPC.pool(v), cs = chapSay(v); if (cs) now.push(cs, cs); let t = pickOne(now.length && Math.random() < .5 ? now : pool); if (t === NPC.last) t = pickOne(pool); NPC.last = t; NPC.menu(v, t);
+    const kd = KID.spouse(v); if (kd) return NPC.menu(v, kd); const now = NOTE[v].filter(n => n[0]() && !(seaOf() === 3 && /雨/.test(n[1]))).map(n => typeof n[1] === 'function' ? n[1]() : n[1]), pool = NPC.pool(v), cs = chapSay(v); if (cs) now.push(cs, cs); let t = pickOne(now.length && Math.random() < .5 ? now : pool); if (t === NPC.last) t = pickOne(pool); NPC.last = t; NPC.menu(v, t);
   },
   /* 目前的關係可以說的話 */
   pool(v) { const V = SAY[v], h = hearts(v); if (S.spouse === v) return V.w.d.concat(V.w[S.min < 720 ? 'm' : S.min >= OPEN_AT ? 'n' : 'd']); if (isLove(v)) return V.l.concat(V.s, V.c); return h >= 6 ? V.c.concat(V.b, V.s || []) : h >= 3 ? V.b.concat(V.a) : V.a; },
-  home(v) { const w = SAY[v].w; return pickOne(festOf(S.day) ? w.f : S.min < 720 ? w.m : S.min >= OPEN_AT ? w.n : w.d); },
+  home(v) { const w = SAY[v].w, kd = KID.spouse(v); return kd || pickOne(festOf(S.day) ? w.f : S.min < 720 ? w.m : S.min >= OPEN_AT ? w.n : w.d); },
   gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const bd = NPC.born(v); const b = V.best.includes(k), l = V.like.includes(k); love(v, (b ? 80 : l ? 45 : 22) * (bd ? 5 : 1), bd); if (bd) { SFX.win(); return UI.say(V.name, 'face_' + v, HB[v][1], [{ t: '生日快樂！', main: 1, fn: () => NPC.menu(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)) }], '生日'); } SFX[b || l ? 'love' : 'ok'](); NPC.event(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)); },
   event(v, t) { NPC.menu(v, t); },
   born: v => onDay(BDAY[v]),
