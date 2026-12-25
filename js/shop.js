@@ -22,6 +22,12 @@ const FURN = {
   barrel: { n: '木桶', t: 'deco', cost: 80, s: .9, w: 1, h: 1, c: 1 }, cask: { n: '酒桶', t: 'deco', cost: 160, s: .95, w: 1, h: 1, c: 3 }, winerack: { n: '酒架', t: 'deco', cost: 260, s: .95, w: 1, h: 1, c: 5 }, winebar: { n: '酒水台', t: 'deco', cost: 380, s: 1.05, w: 2, h: 2, c: 7 },
   shelf: { n: '高餐櫃', t: 'deco', cost: 240, s: .92, w: 2, h: 1, c: 4 }, hutch: { n: '大餐櫃', t: 'deco', cost: 320, s: 1, w: 3, h: 1, c: 6 }, jars: { n: '果醬架', t: 'deco', cost: 160, s: .9, w: 2, h: 1, c: 3 }, bread: { n: '麵包桌', t: 'deco', cost: 200, s: .98, w: 2, h: 1, c: 4 }, cakes: { n: '蛋糕櫃', t: 'deco', cost: 420, s: .95, w: 2, h: 1, c: 8 },
   oven: { n: '石窯', t: 'deco', cost: 600, s: 1.08, w: 2, h: 2, c: 10 }, desk: { n: '接待櫃台', t: 'deco', cost: 150, s: .84, w: 1, h: 1, c: 2 }, crate_apple: { n: '蔬果箱', t: 'deco', cost: 50, s: .98, w: 1, h: 1, c: 1 }, crate_orange: { n: '橘子箱', t: 'deco', cost: 50, s: .98, w: 1, h: 1, c: 1 },
+  /* 餐廳的高級家具（lux），圖在 furn2 */
+  l_table: { n: '花瓶白桌', t: 'seat', g: 'table', lux: 1, cost: 900, s: .94, w: 2, h: 2, c: 8 }, l_candle: { n: '燭光白桌', t: 'seat', g: 'table', lux: 1, cost: 1100, s: .94, w: 2, h: 2, c: 10 },
+  l_chair: { n: '酒紅雕花椅', t: 'seat', g: 'chair', lux: 1, cost: 320, s: .87, w: 1, h: 1, c: 1, bk: 'l_chair_back' }, l_chairg: { n: '墨綠雕花椅', t: 'seat', g: 'chair', lux: 1, cost: 320, s: .87, w: 1, h: 1, c: 1, bk: 'l_chairg_back' },
+  l_planter: { n: '雕花花台', t: 'deco', lux: 1, cost: 700, s: 1.04, w: 1, h: 3, c: 10 }, l_desk: { n: '雕花接待台', t: 'deco', lux: 1, cost: 650, s: .88, w: 1, h: 1, c: 7 }, l_sofa: { n: '酒紅等候椅', t: 'deco', lux: 1, cost: 900, s: 1, w: 1, h: 2, c: 9 }, l_sign: { n: '立式菜單板', t: 'deco', lux: 1, cost: 360, s: .92, w: 1, h: 1, c: 5 },
+  l_bar: { n: '啤酒吧台', t: 'deco', lux: 1, cost: 1800, s: .94, w: 2, h: 2, c: 14 }, l_cake: { n: '金框甜點櫃', t: 'deco', lux: 1, cost: 2000, s: .88, w: 1, h: 2, c: 16 }, l_oven: { n: '紅磚烤窯', t: 'deco', lux: 1, cost: 1600, s: 1.1, w: 2, h: 2, c: 14 }, l_prep: { n: '備料長桌', t: 'deco', lux: 1, cost: 800, s: .7, w: 2, h: 1, c: 8 },
+  l_leaf: { n: '青花瓷盆栽', t: 'deco', lux: 1, cost: 300, s: 1, w: 1, h: 1, c: 5 }, l_orchid: { n: '蝴蝶蘭', t: 'deco', lux: 1, cost: 420, s: 1, w: 1, h: 1, c: 6 }, l_palm: { n: '大棕櫚盆栽', t: 'deco', lux: 1, cost: 380, s: 1, w: 1, h: 1, c: 6 }, l_rug: { n: '酒紅宮廷地毯', t: 'rug', lux: 1, cost: 1000, s: .72, w: 2, h: 3, c: 10 },
   /* 家裡用的（home），t：hf 家具、hk 廚房、hd 擺飾、wall 掛牆上（side 原圖是哪一面牆）；act 點了會做什麼 */
   h_bed: { n: '木床', t: 'hf', home: 1, cost: 500, s: 1.1, w: 2, h: 3, c: 10, act: 'sleep', r: 2 }, h_sofa: { n: '雙人沙發', t: 'hf', home: 1, cost: 320, s: .95, w: 1, h: 2, c: 7, act: 'rest', r: 1.6 }, h_dine: { n: '餐桌椅', t: 'hf', home: 1, cost: 280, s: 1.1, w: 2, h: 2, c: 6 },
   h_arm: { n: '單人沙發', t: 'hf', home: 1, cost: 200, s: .9, w: 1, h: 1, c: 5, act: 'rest', r: 1.4 }, h_tea: { n: '茶几', t: 'hf', home: 1, cost: 140, s: 1, w: 1, h: 2, c: 4 }, h_desk: { n: '書桌', t: 'hf', home: 1, cost: 260, s: .88, w: 1, h: 2, c: 6 }, e_chair: { n: '會晃的椅子', t: 'hf', home: 1, gift: 1, cost: 0, s: .95, w: 1, h: 1, c: 15, act: 'rest', r: 1.4 }, h_chair: { n: '木椅', t: 'hf', home: 1, cost: 60, s: .95, w: 1, h: 1, c: 1 },
@@ -36,21 +42,23 @@ const FURN = {
   x_bed: { n: '貴族雙人床', t: 'hf', home: 1, lux: 1, cost: 2800, s: .83, w: 3, h: 2, c: 20, act: 'sleep', r: 2 }, x_sofa: { n: '酒紅絨布沙發', t: 'hf', home: 1, lux: 1, cost: 1600, s: .7, w: 1, h: 2, c: 13, act: 'rest', r: 1.6 }, x_arm: { n: '墨綠高背椅', t: 'hf', home: 1, lux: 1, cost: 950, s: .75, w: 1, h: 1, c: 9, act: 'rest', r: 1.4 }, x_dine: { n: '燭光餐桌', t: 'hf', home: 1, lux: 1, cost: 1500, s: .82, w: 2, h: 2, c: 12 },
   x_tea: { n: '雕花茶几', t: 'hf', home: 1, lux: 1, cost: 720, s: .76, w: 1, h: 2, c: 8 }, x_desk: { n: '船長書桌', t: 'hf', home: 1, lux: 1, cost: 1300, s: .72, w: 1, h: 2, c: 12 }, x_robe: { n: '雕花衣櫃', t: 'hf', home: 1, lux: 1, cost: 1400, s: .9, w: 1, h: 2, c: 10 }, x_night: { n: '檯燈床頭櫃', t: 'hf', home: 1, lux: 1, cost: 620, s: .8, w: 1, h: 1, c: 8 }, x_books: { n: '桃木書櫃', t: 'hf', home: 1, lux: 1, cost: 1100, s: .83, w: 1, h: 2, c: 10, act: 'book', r: 1.6 },
   x_stove: { n: '黑鐵大爐', t: 'hk', home: 1, lux: 1, cost: 1700, s: .8, w: 1, h: 1, c: 12, act: 'cook', r: 1.4 }, x_counter: { n: '大理石料理台', t: 'hk', home: 1, lux: 1, cost: 1400, s: .84, w: 1, h: 2, c: 10, act: 'cook', r: 1.6 },
+  l_range: { n: '銅鍋雙爐大灶', t: 'hk', home: 1, lux: 1, cost: 2200, s: .7, w: 1, h: 2, c: 14, act: 'cook', r: 1.6 },
   x_fire: { n: '大理石壁爐', t: 'hd', home: 1, lux: 1, cost: 3600, s: .74, w: 1, h: 3, c: 24 }, x_plants: { n: '溫室盆栽組', t: 'hd', home: 1, lux: 1, cost: 560, s: .78, w: 2, h: 2, c: 7 },
   x_shelf: { n: '玻璃瓶層架', t: 'wall', home: 1, lux: 1, side: 0, cost: 640, s: .8, c: 8 }, x_paint: { n: '金框風景畫', t: 'wall', home: 1, lux: 1, side: 0, cost: 900, s: .95, c: 11 }, x_mini: { n: '金框小畫', t: 'wall', home: 1, lux: 1, side: 0, cost: 420, s: .95, c: 6 }, x_pans: { n: '鑄鐵鍋具架', t: 'wall', home: 1, lux: 1, side: 1, cost: 380, s: .85, c: 6 }, x_herbs: { n: '乾燥花草', t: 'wall', home: 1, lux: 1, side: 0, cost: 300, s: .85, c: 5 },
   x_rug: { n: '宮廷地毯', t: 'rug', home: 1, lux: 1, cost: 1200, s: .74, w: 3, h: 2, c: 12 },
   rug_red: { n: '紅地毯', t: 'rug', cost: 180, s: 1.2, w: 3, h: 2, c: 4 }, rug_big: { n: '大花地毯', t: 'rug', cost: 260, s: 1.02, w: 2, h: 4, c: 6 }, rug_small: { n: '方地毯', t: 'rug', cost: 120, s: 1.55, w: 2, h: 2, c: 3 }, rug_tan: { n: '米色地毯', t: 'rug', cost: 150, s: 1.45, w: 3, h: 2, c: 3 },
 };
 const sumC = L => { const n = {}; return (L || []).reduce((a, f) => { n[f.k] = (n[f.k] || 0) + 1; return a + (n[f.k] <= 3 ? FURN[f.k].c : 0); }, 0); };   // 同一種最多算三件
-/* 家的牆壁和地板：買了就一直有，隨時可以換。t：wa 牆、fl 地板 */
+/* 家的牆壁和地板：買了就一直有，隨時可以換。t：wa 牆、fl 地板、rm 整間餐廳 */
 const SKIN = {
+  r0: { n: '木造餐廳', t: 'rm', c: 0 }, rl: { n: '貴族餐廳', t: 'rm', cost: 15000, c: 20, f: ['room2', 'counter2', 'island2', 'hatch2'] },
   w0: { n: '灰泥木板牆', t: 'wa', c: 0 }, wa: { n: '金紋壁紙牆', t: 'wa', cost: 6000, c: 25, f: ['home_a', 'hq1', 'hq2', 'hq3'] }, wb: { n: '白底鑲金牆', t: 'wa', cost: 9000, c: 35, f: ['home_b', 'hq1', 'hq2', 'hq3'] },
   f0: { n: '原木地板', t: 'fl', c: 0 }, fw: { n: '人字拼木地板', t: 'fl', cost: 4500, c: 20, f: ['floor_w'] }, fm: { n: '大理石地磚', t: 'fl', cost: 7500, c: 30, f: ['floor_m'] },
 };
-const skinOn = t => { const k = (S.skin || {})[t]; return SKIN[k] ? k : t === 'wa' ? 'w0' : 'f0'; }, skinHas = k => !SKIN[k].cost || (S.skins || []).includes(k);
+const skinOn = t => { const k = (S.skin || {})[t]; return SKIN[k] ? k : { wa: 'w0', fl: 'f0', rm: 'r0' }[t]; }, skinHas = k => !SKIN[k].cost || (S.skins || []).includes(k);
 /* 大張的裝潢圖用到才載入，手機比較省記憶體 */
 async function skinLoad(k) { const L = (SKIN[k].f || []).filter(f => !ART['r_' + f]); await Promise.all(L.map(async f => { const p = await loadImg('assets/shop/' + f + '.webp'); if (p) { ART['r_' + f] = cut(p, [0, 0, p.width, p.height]); DEFS['r_' + f] = { s: 1, res: 1 }; } })); return (SKIN[k].f || []).every(f => ART['r_' + f]); }
-const maxTable = () => starOf() >= 8 ? 12 : 9, charm = () => sumC(S.room), cozy = () => sumC(S.home) + SKIN[skinOn('wa')].c + SKIN[skinOn('fl')].c, restOf = () => Math.min(25, Math.floor(cozy() / 5));   // 舒適度：睡醒後整天少耗幾 % RP
+const maxTable = () => starOf() >= 8 ? 12 : 9, charm = () => sumC(S.room) + SKIN[skinOn('rm')].c, cozy = () => sumC(S.home) + SKIN[skinOn('wa')].c + SKIN[skinOn('fl')].c, restOf = () => Math.min(25, Math.floor(cozy() / 5));   // 舒適度：睡醒後整天少耗幾 % RP
 const flat = k => FURN[k].t === 'rug' || FURN[k].t === 'wall';
 const foot = f => { const D = FURN[f.k]; return f.f && D.g !== 'chair' ? [D.h, D.w] : [D.w, D.h]; };
 /* 一開始只有兩張桌子（各配兩張椅子），其他都要到家具行買 */
@@ -120,8 +128,10 @@ Object.assign(World.prototype, {
         const o = im(...(H[k] || [k, x, y])), z = o.scaleX, W = o.width, a = i ? (edge(c).x - o.x) / z : 0, b = i < L.length - 1 ? (edge(L[i + 1]).x - o.x) / z : W; o.setCrop(a, 0, b - a + .5, o.height).setDepth(mid(c).y);
       })); return this.room();
     }
-    const im = (k, x, y, d) => this.add.image(x * RM.k + RM.ox, y * RM.k + RM.oy, 'r_' + k).setOrigin(0).setScale(RM.k).setDepth(d);
-    im('room', 0, 0, -5000); im('island', 521, 185, XY(3.3, 2.8).y - 3000); im('counter', 369, 185, -2000); this.hatch = im('hatch', 443, 233, -1999); this.fs = []; this.room();
+    const sk = this.skins = this.skins || []; sk.forEach(o => o.destroy()); sk.length = 0; let w = skinOn('rm'); const ok = (SKIN[w].f || []).every(q => ART['r_' + q]), z = ok && SKIN[w].f ? '2' : '';
+    if (!ok) skinLoad(w).then(y => { if (y && WORLD && WORLD.mapId === 'shop' && !WORLD.leaving) WORLD.roomBase(); });
+    const im = (k, x, y, d) => { const o = this.add.image(x * RM.k + RM.ox, y * RM.k + RM.oy, 'r_' + k + z).setOrigin(0).setScale(RM.k).setDepth(d); sk.push(o); return o; };
+    im('room', 0, 0, -5000); im('island', 521, z ? 183 : 185, XY(3.3, 2.8).y - 3000); im('counter', z ? 362 : 369, 185, -2000); this.hatch = z ? im('hatch', 446, 235, -1999) : im('hatch', 443, 233, -1999); (this.fs || []).forEach(o => o.ims.forEach(i => i.destroy())); this.fs = []; this.room();
   },
   room() {
     this.fs.forEach(o => o.ims.forEach(i => i.destroy())); const tb = [], at = (a, b) => tb.find(f => a >= f.u && a < f.u + 2 && b >= f.v && b < f.v + 2);
@@ -131,7 +141,7 @@ Object.assign(World.prototype, {
       const D = FURN[f.k], [w, h] = foot(f), L = XY(f.u, f.v + h), R = XY(f.u + w, f.v), B = XY(f.u + w, f.v + h), C = XY(f.u + w / 2, f.v + h / 2), o = { f, D, ims: [], C }; let key = 'u_' + f.k, flip = f.f, s = D.s, X = (L.x + R.x) / 2, dep = C.y;
       if (D.g === 'chair') {
         const d = o.dir = [[1, 0], [0, 1], [-1, 0], [0, -1]].findIndex(([a, b]) => at(f.u + a, f.v + b)), t = d >= 0 ? at(f.u + [1, 0, -1, 0][d], f.v + [0, 1, 0, -1][d]) : null; o.tb = t; flip = d < 0 ? f.f : d % 2;
-        if (d > 1 && /^chair/.test(f.k)) { key = 'u_chair_back'; s = .75; dep += 1; } else dep -= 1;
+        if (d > 1 && D.bk) { key = 'u_' + D.bk; dep += 1; } else if (d > 1 && /^chair/.test(f.k)) { key = 'u_chair_back'; s = .75; dep += 1; } else dep -= 1;
         if (d >= 0) { const q = XY(f.u + .5 + [1, 0, -1, 0][d] * .16, f.v + .5 + [0, 1, 0, -1][d] * .16); o.sx = q.x - C.x; o.sy = q.y - C.y; }
       }
       const tx = ART[key], ws = tx.width * s, wd = R.x - L.x, ox = D.ox ? (flip ? 1 - D.ox : D.ox) : .5; key += flip ? '_f' : ''; X += o.sx || 0;
