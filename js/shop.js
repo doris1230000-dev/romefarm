@@ -50,7 +50,7 @@ const SKIN = {
 const skinOn = t => { const k = (S.skin || {})[t]; return SKIN[k] ? k : t === 'wa' ? 'w0' : 'f0'; }, skinHas = k => !SKIN[k].cost || (S.skins || []).includes(k);
 /* 大張的裝潢圖用到才載入，手機比較省記憶體 */
 async function skinLoad(k) { const L = (SKIN[k].f || []).filter(f => !ART['r_' + f]); await Promise.all(L.map(async f => { const p = await loadImg('assets/shop/' + f + '.webp'); if (p) { ART['r_' + f] = cut(p, [0, 0, p.width, p.height]); DEFS['r_' + f] = { s: 1, res: 1 }; } })); return (SKIN[k].f || []).every(f => ART['r_' + f]); }
-const MAX_TABLE = 9, charm = () => sumC(S.room), cozy = () => sumC(S.home) + SKIN[skinOn('wa')].c + SKIN[skinOn('fl')].c, restOf = () => Math.min(25, Math.floor(cozy() / 5));   // 舒適度：睡醒後整天少耗幾 % RP
+const maxTable = () => starOf() >= 8 ? 12 : 9, charm = () => sumC(S.room), cozy = () => sumC(S.home) + SKIN[skinOn('wa')].c + SKIN[skinOn('fl')].c, restOf = () => Math.min(25, Math.floor(cozy() / 5));   // 舒適度：睡醒後整天少耗幾 % RP
 const flat = k => FURN[k].t === 'rug' || FURN[k].t === 'wall';
 const foot = f => { const D = FURN[f.k]; return f.f && D.g !== 'chair' ? [D.h, D.w] : [D.w, D.h]; };
 /* 一開始只有兩張桌子（各配兩張椅子），其他都要到家具行買 */
@@ -192,7 +192,7 @@ Object.assign(World.prototype, {
   /* 新椅子優先放到椅子最少的桌子旁邊 */
   byTable(f, c) { const L = []; S.room.forEach(t => { if (FURN[t.k].g !== 'table') return; const n = this.fs.filter(o => o.tb === t).length, d = Math.hypot(t.u + 1 - c.u, t.v + 1 - c.v) / 100; [[-1, 0], [0, -1], [2, 1], [1, 2], [-1, 1], [1, -1], [2, 0], [0, 2]].forEach(([a, b], i) => { if (n < 4 && this.fits(f, t.u + a, t.v + b)) L.push([n + d + i / 1e4, t.u + a, t.v + b]); }); }); const o = L.sort((a, b) => a[0] - b[0]).find(q => this.clear(f, q[1], q[2])); return o && o.slice(1); },
   edAdd(k) {
-    const E = this.ed, D = FURN[k]; if (!S.furn[k]) return; if (D.g === 'table' && S.room.filter(f => FURN[f.k].g === 'table').length >= MAX_TABLE) { SFX.no(); return UI.toast(`最多擺 ${MAX_TABLE} 張桌子`); }
+    const E = this.ed, D = FURN[k]; if (!S.furn[k]) return; if (D.g === 'table' && S.room.filter(f => FURN[f.k].g === 'table').length >= maxTable()) { SFX.no(); return UI.toast(`最多擺 ${maxTable()} 張桌子`); }
     if (D.t === 'wall') { const f = this.wspot({ k }); if (!f) { SFX.no(); return UI.toast('牆上沒有空位了，先收起一些東西'); } if (!--S.furn[k]) delete S.furn[k]; SFX.put(); RL().push(f); E.sel = f; const p = this.wat(f); E.cx += (p.x - E.cx) * .7; E.cy += (p.y - E.cy) * .7; this.room(); save(); return UI.edit(); }
     const c = UV(this.cx, this.cy), f = { k, u: 0, v: 0 }, [w, h] = foot(f), b = (D.g === 'chair' && this.byTable(f, c)) || this.spot(f, c.u, c.v);
     if (!b) { SFX.no(); return UI.toast('沒有空位了，先收起一些東西'); } [f.u, f.v] = b; if (!--S.furn[k]) delete S.furn[k]; SFX.put(); RL().push(f); E.sel = f; const p = XY(f.u + w / 2, f.v + h / 2); E.cx += (p.x - E.cx) * .6; E.cy += (p.y - E.cy) * .6; this.room(); save(); UI.hud(); UI.edit();

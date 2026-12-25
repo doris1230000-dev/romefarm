@@ -41,16 +41,12 @@ const hearts = v => Math.min(10, Math.floor((S.f[v] || 0) / 100));
 /* 越熟，日常互動（聊天、送禮、委託、約會）加得越慢；看故事和生日禮物（full）不打折。照一般玩法，大約一個季節走到 9 顆心 */
 const SLOW = [1, .7, .45, .3, .2, .15, .11, .09, .07, .06];
 function love(v, n, full) { const h = hearts(v), k = n > 0 && !full ? SLOW[Math.min(9, h)] : 1; S.f[v] = clamp(Math.round(((S.f[v] || 0) + n * k * (1 + (lv('social') - 1) * .05) * (n > 0 && S.hat === 'hat_wreath' ? 1.2 : 1) * (n > 0 ? fest('love') : 1)) * 10) / 10, 0, 1000); if (hearts(v) > h) { UI.toast(`和${VIL[v].name}的好感變成 ${hearts(v)} 顆心`, 1); SFX.love(); } }
-/* 同行冒險：各人的打法。約會：最喜歡的地點與當時說的話 */
+/* 同行冒險：各人的打法。約會在 date.js */
 const MATE = {
   leon: { d: 9, cd: 1, a: 'hit', c: 0xdfeaff, job: '近身揮劍', go: '走吧，我走你旁邊。危險的時候退到我後面。' }, dune: { d: 13, cd: 1.7, a: 'hit', c: 0xffc27a, job: '重擊，打退魔物', go: '……鎚子帶了。走。' },
   vera: { d: 8, cd: 1.6, a: 'fx_fire', c: 0xffffff, job: '遠遠丟出火球', go: '今天的風向適合冒險。跟緊一點，別被我的火球嚇到。' }, liv: { d: 6, cd: 1.2, a: 'fx_ice', slow: 1.6, c: 0xffd0e8, job: '讓魔物變慢', go: '我也可以去嗎？等我一下，我帶上花粉！' },
   ceres: { d: 6, cd: 1.5, a: 'fx_glow', heal: 1, c: 0xfff2b0, job: '會幫你補血', go: '繃帶、藥水、便當都帶了。我們出發吧！' },
 };
-const SPOT = ['農場池邊', '小鎮廣場', '低語森林'], DATE = {
-  leon: [2, '以前我進森林只看得到魔物。今天才發現，這裡的光這麼漂亮。', '那以後常來看', '你還是盯著魔物比較好'], liv: [0, '你看，水邊開了好多小白花。它們好像是專程來等我們的。', '我也是專程來的', '回去要記得澆水'], vera: [1, '廣場的人都在看我們。……沒關係，讓他們看。', '那就牽著手走', '他們是在看祭壇吧'],
-  ceres: [0, '好久沒有這樣坐著，什麼都不用做了。可以借我靠一下嗎？', '靠多久都可以', '你是不是發燒了'], dune: [1, '這張長椅的鐵架是我打的。……坐起來還行嗎？', '比家裡的椅子還舒服', '有一點歪'],
-}, DATE_ANY = ['池水好清澈，看得到我們兩個人的影子。', '傍晚的廣場很熱鬧，跟你一起走，好像特別慢。', '聽，風吹過樹葉的聲音。這裡只有我們兩個。'];
 /* 可以同時和好幾位交往（S.lovers），結婚只能一位（S.wed 明天結婚、S.spouse 伴侶）。loverOf：最親近的那一位；wedOther：已經和別人結婚或訂婚 */
 const lovers = () => S.lovers || [], loverOf = () => S.spouse || S.wed || lovers().slice(-1)[0] || null, isLove = v => S.spouse === v || S.wed === v || lovers().includes(v), addLove = v => { if (!isLove(v)) S.lovers = lovers().concat(v); }, wedOther = v => !!(S.spouse || S.wed) && S.spouse !== v && S.wed !== v;
 const itm = (t, k) => (typeof t === 'function' ? t(k) : t).replace('{i}', itemName(k));
@@ -71,7 +67,7 @@ const ME = (t, btn, fn, sub) => UI.say(called('{n}'), 'face_hero', t, [{ t: btn,
 
 /* 對話主流程 */
 const NPC = {
-  mark(v) { const e = erNow(); if (e && e.v === v && (!erOn(e) || erReady(e)) || heard(v)) return '!'; if (v === 'ge') return ''; const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; if (S.met[v] && NPC.born(v) && !S.gift[v]) return '禮'; return STORY.nextOf(v) ? '♥' : !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
+  mark(v) { if (DATING.now(v) && WORLD && WORLD.npcs.some(o => o.v === v && o.date)) return '♥'; const e = erNow(); if (e && e.v === v && (!erOn(e) || erReady(e)) || heard(v)) return '!'; if (v === 'ge') return ''; const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; if (S.met[v] && NPC.born(v) && !S.gift[v]) return '禮'; return STORY.nextOf(v) ? '♥' : !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
   /* 葛爺爺：短暫回來的那幾天，站在餐廳門口 */
   ge(t) { const i = S.er.ge == null ? -1 : S.er.ge; if (!t) S.er.ge = (i + 1) % GESAY.length; const c = [{ t: '再聊一下', fn: () => NPC.ge() }, { t: '離開', fn: UI.close }]; NPC.errand('ge', c, NPC.ge); UI.say('葛爺爺', 'face_ge', t || GESAY[S.er.ge], c, '以前的農場主人'); },
   /* 章間的拜託：放在對話選單最上面 */
@@ -81,7 +77,7 @@ const NPC = {
     if (e.v !== v) return; if (!erOn(e)) top(`有事想拜託你：${e.t}`, () => { UI.close(); STORY.play(e.ask); }); else if (erReady(e)) top(`交付：${e.t}`, () => { UI.close(); STORY.play(e.end); }); else c.unshift({ t: `${e.t}：${erText(e)}`, wide: 1, off: 1 });
   },
   open(v) {
-    if (v === 'ge') return NPC.ge(); if (v === 'kid') return KID.open(); const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
+    if (v === 'ge') return NPC.ge(); if (v === 'kid') return KID.open(); if (v === 'snow') return WOLF.open(); if (S.met[v] && (DATING.meet(v) || DATING.sorry(v))) return; const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
     if (!S.met[v]) {
       S.met[v] = 1; love(v, 20); count('meet');
       if (v === 'leon') return say(V.hi, [{ t: '收下鐵劍', fn: () => { S.own.push('gear_sword'); S.w = 'gear_sword'; WORLD.look(); count('weapon'); SFX.win(); say('這把鐵劍給你。點魔物就會自動走過去攻擊，右下角是劍士的招式。', [{ t: '謝謝！', fn: () => menu('還有什麼想問的嗎？') }]); } }]);
@@ -105,7 +101,7 @@ const NPC = {
     const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], liv: ['買花', () => UI.flora()], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather], xilo: ['驛站補給', UI.post], ewan: ['看家具', () => UI.furn()] }[v]; if (v === 'vera') c.unshift({ t: '調製藥水', fn: () => UI.brew(), main: 1 }); if (v === 'dolly') c.unshift({ t: `羊毛換布偶（${has('it_wool')}/3）`, off: has('it_wool') < 3, main: 1, fn: () => { take('it_wool', 3); give('it_doll'); UI.got('it_doll', 1); SFX.win(); save(); NPC.menu(v, '……好了。眼睛縫得有點歪。可是，這樣比較像在笑。'); } }); if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
     if (S.mate === v) c.push({ t: '今天先到這裡', fn: () => { S.mate = null; WORLD.mateOff(); UI.say(V.name, 'face_' + v, '好，那我先回去了。下次再叫我。', [{ t: '謝謝你', fn: UI.close }]); } });
     else if (MATE[v]) c.push({ t: canGo(v) ? '一起去冒險' : '一起冒險（3 心）', off: !canGo(v), fn: () => { S.mate = v; WORLD.mateOn(v); SFX.love(); UI.say(V.name, 'face_' + v, MATE[v].go, [{ t: '出發！', main: 1, fn: UI.close }], MATE[v].job); } });
-    if (canDate(v)) { const w = 3 - (S.day - ((S.dt = S.dt || {})[v] || -9)); c.push({ t: w > 0 ? `約會（${w} 天後）` : '約會', off: w > 0 || S.min >= 21 * 60, fn: () => NPC.date(v) }); }
+    if (canDate(v)) c.push(DATING.button(v));
     if (KID.wantAsk(v)) c.unshift({ t: '♥ 聊聊孩子的事', wide: 1, main: 1, fn: () => KID.ask(v) });
     if (tale) c.unshift({ t: tale.prop ? `♥ 向${V.name}求婚（只能和一位結婚）` : `♥ ${V.name}好像有話想說`, wide: 1, main: 1, fn: () => { UI.close(); STORY.play(tale); } }); c.push({ t: '離開', fn: UI.close }); NPC.errand(v, c, t => NPC.menu(v, t)); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
   },
@@ -123,15 +119,7 @@ const NPC = {
   gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const bd = NPC.born(v); const b = V.best.includes(k), l = V.like.includes(k); love(v, (b ? 80 : l ? 45 : 22) * (bd ? 5 : 1), bd); if (bd) { SFX.win(); return UI.say(V.name, 'face_' + v, HB[v][1], [{ t: '生日快樂！', main: 1, fn: () => NPC.menu(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)) }], '生日'); } SFX[b || l ? 'love' : 'ok'](); NPC.event(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)); },
   event(v, t) { NPC.menu(v, t); },
   born: v => onDay(BDAY[v]),
-  /* 約會：選地點，選對了加更多好感 */
-  date(v) {
-    const V = VIL[v], D = DATE[v], face = 'face_' + v;
-    UI.say(called('{n}'), 'face_hero', `今天想跟${V.name}去哪裡呢？`, SPOT.map((s, i) => ({ t: s, fn: () => {
-      (S.dt = S.dt || {})[v] = S.day; S.min += 90; const best = i === D[0], end = (n, t) => { love(v, n); exp('social', 4); SFX.love(); UI.hud(); save(); UI.say(V.name, face, t, [{ t: '一起走回去', fn: UI.close }], '約會'); };
-      UI.say(V.name, face, best ? D[1] : DATE_ANY[i], best ? [{ t: D[2], main: 1, fn: () => end(110, SAY[v].dt[0]) }, { t: D[3], fn: () => end(50, SAY[v].dt[1]) }] : [{ t: '跟你一起，去哪裡都好', main: 1, fn: () => end(60, '嗯，我也這麼覺得。') }, { t: '下次換你選地方', fn: () => end(50, '說好了喔。') }], SPOT[i]);
-    } })).concat({ t: '再想想', fn: () => NPC.menu(v, '沒關係，慢慢想。') }), '約會');
-  },
-/* 婚禮：誓言與最後一句每位伴侶不同 */
+  /* 婚禮：誓言與最後一句每位伴侶不同 */
   wedding() {
     const v = S.wed, V = VIL[v], W = SAY[v], sp = (t, b, fn) => UI.say(V.name, 'face_' + v, t, [{ t: b, main: 1, fn }], '婚禮'); addLove(v); S.spouse = v; S.wed = null; S.f[v] = 1000; save(); SFX.wed();
     UI.say('旁白', 'it_ring', S.sc.m7 ? '風鈴響了。全鎮的人都來到廣場，花瓣落得到處都是。' : '全鎮的人都來到廣場，花瓣落得到處都是。', [{ t: `看向${V.name}`, main: 1, fn: () => sp(W.vow, '牽起手', () => ME('我也是。往後的每一天，請多多指教。', '交換戒指', () => sp(W.end, '一起回家', () => UI.say('旁白', 'it_ring', `你和${V.name}結婚了！${V.name}搬進農場，每天早上會幫你準備東西。`, [{ t: '回農場', main: 1, fn: () => { UI.close(); WORLD.go('farm'); } }])), '婚禮')) }], '婚禮');
