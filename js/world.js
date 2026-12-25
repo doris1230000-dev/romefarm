@@ -3,7 +3,7 @@
 let WORLD = null, GAME = null;
 const FONT = '"LXGW WenKai TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
 const HV = { hero: .74, npc: .74 };
-const BIG = { yeti: 1, golem: 1 };   // 攻擊動作有四格的大頭目
+const BIG = { yeti: 1, golem: 1, lampjelly: 1 };   // 攻擊動作有四格的大頭目
 class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
@@ -333,13 +333,15 @@ class World extends Phaser.Scene {
   bar(g, x, y, w, f, c) { g.fillStyle(0x3a2417, 1).fillRoundedRect(x - w / 2 - 2, y - 5, w + 4, 10, 5); if (f > .02) g.fillStyle(c, 1).fillRoundedRect(x - w / 2, y - 3, Math.max(4, w * clamp(f, 0, 1)), 6, 3); }
   /* 決定下一招：先預告範圍，再出手 */
   plan(m, d, dx, dy) {
-    const D = m.D, a = Math.atan2(dy, dx), w = (k, t, q) => { SFX.growl(/slime|lava|mush|deer|beetle|shroom|bee|hen|duck/.test(m.k) ? 'slime' : /wolf|snow|shade|fox|dawn|ferret/.test(m.k) ? 'wolf' : 'boar'); m.st = 'wind'; m.t = m.wt = t; m.q = { k, a, ...q }; }, A = D.ai; if (!m.n) m.n = 1; const low = m.hp < D.hp * .5;
+    const D = m.D, a = Math.atan2(dy, dx), w = (k, t, q) => { SFX.growl(/slime|lava|jelly|mush|deer|beetle|shroom|bee|hen|duck/.test(m.k) ? 'slime' : /wolf|snow|shade|fox|dawn|ferret/.test(m.k) ? 'wolf' : 'boar'); m.st = 'wind'; m.t = m.wt = t; m.q = { k, a, ...q }; }, A = D.ai; if (!m.n) m.n = 1; const low = m.hp < D.hp * .5;
     if (A === 'hop' && d < 1.9 * T) w('line', .55, { len: 1.5 * T, w: 24, v: 330, dur: .28 }); else if (A === 'pounce' && d < 3 * T) w('line', .5, { len: 2.9 * T, w: 26, v: 560, dur: .33 }); else if (A === 'charge' && d < 4.4 * T) w('line', .75, { len: 4.4 * T, w: 34, v: 520, dur: .54 });
     else if (A === 'spit' && d < 5.2 * T) { if (d < 1.6 * T) w('line', .5, { len: 1.6 * T, w: 26, v: 350, dur: .28 }); else w('spit', .5, {}); }
     else if (A === 'spore' && d < 2.2 * T) w('circle', .8, { x: m.x, y: m.y, r: 1.75 * T, soft: 1 });
     else if (A === 'king') { m.sw = (m.sw || 0) + 1; m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .4, { len: 6 * T, w: 48, v: 640, dur: .6 }); else if (m.turn % 3 === 0) w('circle', .95, { x: m.x, y: m.y, r: 2.5 * T, stomp: 1 }); else { m.n = low ? 3 : 2; w('line', .8, { len: 6 * T, w: 48, v: 600, dur: .62 }); } }
     else if (A === 'mist' && d < 3 * T) w('circle', .9, { x: m.x, y: m.y, r: 2 * T, soft: 1, mist: 1 });
     else if (A === 'mush') { const t = m.turn = (m.turn || 0) + 1; if (t % 3 === 0) w('ring', .8, { n: low ? 14 : 10 }); else if (t % 3 === 1) w('circle', .95, { x: this.p.x, y: this.p.y, r: 1.6 * T }); else w('circle', 1, { x: m.x, y: m.y, r: 2.7 * T, soft: 1, stomp: 1 }); }
+    /* 提燈水母：一圈光點、追著人的光、掃過來的觸手，快沒力氣時光點變多、光會連落兩次 */
+    else if (A === 'jelly') { const t = m.turn = (m.turn || 0) + 1; if (m.n > 1 || t % 3 === 1) { m.n = low ? m.n > 1 ? 1 : 2 : 1; w('circle', m.n > 1 || low ? .8 : 1, { x: this.p.x, y: this.p.y, r: 1.6 * T, soft: 1 }); } else if (t % 3 === 2) w('ring', .8, { n: low ? 14 : 10 }); else w('line', .75, { len: 5 * T, w: 46, v: 520, dur: .62 }); }
     else if (A === 'dawn') { const t = m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .38, { len: 4.6 * T, w: 34, v: 700, dur: .4 }); else if (t % 3 === 0) w('ring', .8, { n: 8 }); else { m.n = low ? 3 : 2; w('line', .65, { len: 4.6 * T, w: 34, v: 660, dur: .42 }); } }
     else if (A === 'yeti' || A === 'golem') BOSS.plan(this, m, d, w, low); else if (A === 'shade') { m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .3, { len: 4.6 * T, w: 38, v: 760, dur: .38 }); else if (m.turn % 4 === 0) w('circle', .8, { x: this.p.x, y: this.p.y, r: 1.7 * T, warp: 1 }); else if (m.turn % 4 === 2) w('ring', .7, {}); else { m.n = low ? 4 : 3; w('line', .55, { len: 4.6 * T, w: 38, v: 720, dur: .4 }); } } else m.cd = .25;
   }

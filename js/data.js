@@ -190,6 +190,8 @@ const MOBS = {
   golem: { name: '熔核岩巨像', gear: ['gear_magma', 'gear_maul'], hp: 2700, dmg: 31, spd: 60, see: 8, ai: 'golem', adds: 0, weak: 'ice', arm: .2, s: 1.08, cols: 4, die: 4, r: 58, coin: [1200, 1200], drop: [['it_lavacore', 1], ['it_bless', 1], ['it_bless', 1], ['it_ore', 1], ['it_slag', 1], ['it_gear', .5]], boss: 1, exp: 95 },
   /* 第二部的對手：只在故事裡出現一次。tale 不進圖鑑、不給卡片；duel 是比試，分出勝負就停手 */
   mushking: { name: '回音菇王', hp: 1300, dmg: 22, spd: 58, see: 8, ai: 'mush', adds: 'shroom', s: .92, cols: 4, die: 4, r: 50, coin: [500, 500], drop: [['it_spore', 1], ['it_spore', 1], ['it_cap', 1]], boss: 1, tale: 1, exp: 50 },
+  lampjelly: { name: '提燈水母', hp: 2300, dmg: 27, spd: 66, see: 9, ai: 'jelly', tint: 0xffe48a, adds: 0, s: .82, cols: 4, die: 4, r: 52, coin: [800, 800], drop: [['it_dew', 1], ['it_dew', 1]], boss: 1, tale: 1, exp: 80 },
+  seal: { name: '小潮', hp: 1, dmg: 0, spd: 40, see: 0, ai: 'hop', s: .62, cols: 4, die: 4, r: 30, coin: [0, 0], drop: [], tale: 1, calm: 1, exp: 0 },
   dawn: { name: '小晨', hp: 1500, dmg: 20, spd: 128, see: 8, ai: 'dawn', tint: 0xffe2a0, s: .78, cols: 4, die: 4, r: 38, coin: [0, 0], drop: [], boss: 1, tale: 1, duel: 1, exp: 50 },
   ironking: { name: '吞鐵野豬王', hp: 2100, dmg: 28, spd: 92, see: 8, ai: 'king', adds: 0, s: .98, cols: 4, die: 4, r: 56, coin: [700, 700], drop: [['it_ore', 1], ['it_ore', 1], ['it_ore', 1], ['it_tusk', 1]], boss: 1, tale: 1, exp: 70 },
 };
