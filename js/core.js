@@ -37,7 +37,7 @@ function exp(k, n) {
 /* 行動耗 RP；RP 不夠時改扣 HP（雙倍）。回傳是否成功執行 */
 let warned = 0;
 function spend(n, k) {
-  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : S.a === 'gear_rain' && S.wx !== 'sun' ? .8 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
+  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : S.a === 'gear_scarf' ? .92 : S.a === 'gear_rain' && S.wx !== 'sun' ? .8 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
   const lack = (n - S.rp) * 2; S.rp = 0; S.hp -= lack; UI.hud(); UI.flash(); if (S.hp <= 0) { S.hp = 0; WORLD.down('太勞累昏倒了'); return false; } return true;
 }
 const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07 + (k === 'forge' ? fest('forge', 0) : 0), .25, .99);           // 製作成功率
@@ -129,6 +129,6 @@ function nextDay(faint) {
   if (S.day % 30 === 1) R.notes.unshift(['春天到了，櫻花開了。草莓、小麥、小黃瓜正當季', '夏天到了，天氣變熱了。玉米、蕃茄、藍莓正當季', '秋天到了，葉子都變色了。南瓜、地瓜、藍莓正當季', '冬天到了，風鈴鎮下雪了。白蘿蔔、地瓜、小麥正當季'][seaOf()]);
   // 日曆：節日、生日
   const f = festOf(S.day), b = bornOn(S.day), tm = bornOn(S.day + 1), nf = festOf(S.day + 1); if (f) R.notes.unshift(`今天是${f.name}：${f.x}。${f.go}`); b.forEach(k => R.notes.unshift(`今天是${whoName(k)}的生日${VIL[k] ? '，記得送禮物' : '，今晚餐廳收入多 20%'}`)); if (tm.length) R.notes.push(`明天是${tm.map(whoName).join('和')}的生日`); if (nf) R.notes.push(`明天是${nf.name}`);
-  if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack', barton: 'it_milk', dolly: 'it_doll' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
+  if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack', barton: 'it_milk', dolly: 'it_doll', xilo: 'it_homemap' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }

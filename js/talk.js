@@ -123,3 +123,4 @@ Object.assign(NOTE, {
   barton: [[() => S.pets.length >= 5, '你那裡越來越熱鬧了。飼料錢，算得過來嗎？'], [() => S.pets.some(p => p.k === 'cow'), '那頭牛跟著你，過得不錯。牠走路的樣子，尾巴翹著。'], [() => S.pets.some(p => p.f >= 9), '有一隻魔物，看你的眼神跟看家人一樣。別辜負牠。'], [() => seaOf() === 3, '冬天草少。魔物要多摸幾下，才不會冷。'], [() => S.wx === 'rain', '下雨天，草原最香。你沒聞過，可惜。'], [() => S.met.dolly, '那個戴帽子的小姑娘，補東西的手，很穩。']],
   dolly: [[() => S.hat === 'hat_wreath', '……花冠，好可愛。我可以畫下來嗎？'], [() => S.hat === 'hat_slime', '「那是布偶嗎！是布偶嗎！」……好像不是。它剛剛眨眼了。'], [() => has('it_wool') > 0, '你身上……有羊毛的味道。'], [() => seaOf() === 0, '櫻花掉在小布頭上了。……先不要拿掉。'], [() => seaOf() === 3, '下雪的時候，全世界都好安靜。……我喜歡。'], [() => S.met.barton, '巴頓叔叔的手很大，可是摸小羊的時候，很輕。']],
 });
+SAY.xilo = XILO.say; FLIRT.xilo = XILO.flirt; TOPIC.xilo = XILO.topic; NOTE.xilo = XILO.note;

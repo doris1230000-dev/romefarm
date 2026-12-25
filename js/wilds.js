@@ -27,7 +27,7 @@ function painted(k, M) {
 }
 /* 會跟著故事改變的地圖：每次進來時，把固定的東西和「現在該有的」合在一起
    deco：故事裡會動的物件 [名字, 圖, x, y, 設定]　folk：不會攻擊、只是待在那裡的動物 */
-const live = more => M => { const B = M.base0 = M.base0 || { props: M.props || [], solid: M.solid || [], acts: M.acts || [] }; for (const k in B) M[k] = more[k] ? B[k].concat(more[k]()) : B[k]; M.deco = more.deco ? more.deco() : []; M.folk = more.folk ? more.folk() : []; };
+const live = more => M => { const B = M.base0 = M.base0 || { props: M.props || [], solid: M.solid || [], acts: M.acts || [] }; for (const k in B) M[k] = more[k] ? B[k].concat(more[k]()) : B[k]; M.deco = more.deco ? more.deco() : []; M.folk = more.folk ? more.folk() : []; if (more.glow) M.glow = more.glow(); };
 const doing = id => { const W = WORLD, p = W && W.pend; return !!p && p.sc.id === id; }, nightUp = () => !!S.sc.p14b && S.day % 4 === 0 && S.min < OPEN_AT;   // 小夜偶爾上山找小晨睡覺
 /* 風鈴鎮第一雜貨攤・分店：熱水不用錢，一天一次 */
 function postRest() { if (!S.sc.t11b) return UI.toast(S.sc.p11c ? '舊驛站，牆壁還會漏風' : '一間舊驛站'); if (S.gone.post === S.day) return UI.toast('今天已經喝過熱水了，明天再來', 1); S.gone.post = S.day; S.hp = Math.min(S.mhp, S.hp + Math.round(S.mhp * .5)); S.rp = Math.min(S.mrp, S.rp + Math.round(S.mrp * .5)); SFX.drink(); UI.hud(); UI.toast('喝了一杯分店的熱水，HP 和 RP 恢復一半', 1); save(); }
@@ -87,6 +87,7 @@ painted('flower', {
     props: [...W.front, ['p_石頭', 5, 32], ['p_石頭2', 23.6, 20.4], ['p_石頭', 12.6, 12.4], ['p_石頭2', 14, 9.4], ['p_木柵欄0', 20.5, 4.4], ['p_木柵欄1', 21.5, 4.4], ['p_木柵欄2', 22.5, 4.4]], acts: [],
     /* 山頂驛站：跟著小夜才找得到 */
     prep: live({
+      glow: () => xiHere() ? [[14, 5.2], [16.8, 5.2]] : [],
       props: () => S.sc.p11b ? [['b_post', 15.4, 5.5]] : [], solid: () => S.sc.p11b ? [[13.9, 3.6, 3, 1.5], [17.7, 4.7, .5, .4], [19.3, 5.2, .5, .4]] : [],
       deco: () => S.sc.p11b ? [['hook', S.sc.p14b ? 'o_bell' : 'o_hook', 18.7, 5.6]] : [],
       folk: () => !S.sc.p11c ? [] : S.sc.p14b ? [['dawn', 20.4, 6.2, { lie: 1 }], ...(nightUp() ? [['snow', 21.9, 6.5, { lie: 1, fl: 1 }]] : [])] : [['dawn', 20.4, 6.6, {}]],

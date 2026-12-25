@@ -57,7 +57,7 @@ const itm = (t, k) => (typeof t === 'function' ? t(k) : t).replace('{i}', itemNa
 const canGo = v => MATE[v] && (hearts(v) >= 3 || S.spouse === v), canDate = v => MATE[v] && hearts(v) >= 4 && !taken(v);
 /* 目前能接的委託：先跑專屬三件，之後每天隨機一件 */
 function reqOf(v) {
-  if (S.rq.some(r => r.v === v)) return null; const i = S.rd[v] || 0; if (i < 3) return { ...REQ[v][i], v };
+  if (S.rq.some(r => r.v === v) || xiMiss(v)) return null; const i = S.rd[v] || 0; if (i < 3) return { ...REQ[v][i], v };
   if ((S.rl || {})[v] === S.day) return null; const R = rng(S.day * 97 + Object.keys(VIL).indexOf(v) * 31 + 5); R(); const p = [['it_potato', 4], ['it_wheat', 5], ['it_tomato', 3], ['it_cucumber', 4], ['it_mushroom', 3], ['it_wood', 4], ['it_ore', 3], ['dish_bakedpotato', 2]][Math.floor(R() * 8)];
   return { v, t: '日常小忙', x: `最近需要${ITEMS[p[0]].name}，有空再幫我帶來就好。`, type: 'item', k: p[0], n: p[1], gift: { coin: Math.round((ITEMS[p[0]].price || ITEMS[p[0]].sell) * p[1] * 1.6) } };
 }
@@ -102,7 +102,7 @@ const NPC = {
     const tale = STORY.nextOf(v); c.push({ t: '聊天', fn: () => NPC.chat(v) }); c.push({ t: S.gift[v] ? '送禮（今天送過了）' : NPC.born(v) ? '送生日禮物' : '送禮', off: !!S.gift[v], fn: () => UI.giftPick(v) });
     if (r) c.push({ t: '問問委託', fn: () => UI.say(V.name, 'face_' + v, `「${r.t}」${r.x}（${reqGoal(r)}，謝禮：${giftText(r.gift)}）`, [{ t: '接下委託', fn: () => { if (acceptReq(r)) NPC.menu(v, SAY[v].r[0]); } }, { t: '改天再說', fn: () => NPC.menu(v, '沒關係，想到再來。') }]) });
     else if (act) c.push({ t: `委託進度 ${reqNow(act)}/${act.n}`, fn: () => NPC.menu(v, `${SAY[v].r[0]}（${reqGoal(act)}）`) });
-    const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather] }[v]; if (v === 'vera') c.unshift({ t: '調製藥水', fn: () => UI.brew(), main: 1 }); if (v === 'dolly') c.unshift({ t: `羊毛換布偶（${has('it_wool')}/3）`, off: has('it_wool') < 3, main: 1, fn: () => { take('it_wool', 3); give('it_doll'); UI.got('it_doll', 1); SFX.win(); save(); NPC.menu(v, '……好了。眼睛縫得有點歪。可是，這樣比較像在笑。'); } }); if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
+    const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather], xilo: ['驛站補給', UI.post] }[v]; if (v === 'vera') c.unshift({ t: '調製藥水', fn: () => UI.brew(), main: 1 }); if (v === 'dolly') c.unshift({ t: `羊毛換布偶（${has('it_wool')}/3）`, off: has('it_wool') < 3, main: 1, fn: () => { take('it_wool', 3); give('it_doll'); UI.got('it_doll', 1); SFX.win(); save(); NPC.menu(v, '……好了。眼睛縫得有點歪。可是，這樣比較像在笑。'); } }); if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
     if (S.mate === v) c.push({ t: '今天先到這裡', fn: () => { S.mate = null; WORLD.mateOff(); UI.say(V.name, 'face_' + v, '好，那我先回去了。下次再叫我。', [{ t: '謝謝你', fn: UI.close }]); } });
     else if (MATE[v]) c.push({ t: canGo(v) ? '一起去冒險' : '一起冒險（3 心）', off: !canGo(v), fn: () => { S.mate = v; WORLD.mateOn(v); SFX.love(); UI.say(V.name, 'face_' + v, MATE[v].go, [{ t: '出發！', main: 1, fn: UI.close }], MATE[v].job); } });
     if (canDate(v)) { const w = 3 - (S.day - ((S.dt = S.dt || {})[v] || -9)); c.push({ t: w > 0 ? `約會（${w} 天後）` : '約會', off: w > 0 || S.min >= 21 * 60, fn: () => NPC.date(v) }); }

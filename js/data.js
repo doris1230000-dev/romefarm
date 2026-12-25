@@ -93,6 +93,7 @@ const GEAR = {
   gear_rain: { name: '羽毛雨衣', acc: 1, desc: '下雨、下雪時跑速 +15%，少耗 20% RP', need: { it_feather: 3, it_wool: 3 }, coin: 260 },
   gear_sachet: { name: '草藥香囊', acc: 1, desc: 'HP 會慢慢恢復', need: { it_herb: 6, it_mushroom: 3 }, coin: 220 },
   /* 頭飾：戴了會直接出現在主角頭上。圖示 assets/art/hat_*.png，戴起來的樣子由 tools/build_hats.py 產生 */
+  gear_scarf: { name: '雪山圍巾', acc: 1, buy: 480, desc: '不會被寒氣拖慢，做任何事少耗 8% RP' },
   hat_cloth: { name: '布帽', hat: 1, desc: '暖暖的，做任何事少耗 6% RP', need: { it_tail: 3 }, coin: 60 },
   hat_leather: { name: '冒險者皮盔', hat: 1, def: .12, desc: '受到的傷害減少 12%', need: { it_tail: 4, it_tusk: 2 }, coin: 180 },
   hat_wreath: { name: '草藥花冠', hat: 1, desc: '增加的好感多 20%', need: { it_herb: 6, it_mushroom: 2 }, coin: 90 },
@@ -179,7 +180,7 @@ const QUESTS = [
   { t: '挑戰小鎮北邊遺跡的暗影狼王', k: 'shade', n: 1, gift: { it_bless: 1 } },
 ];
 /* 日曆：一年四季，每季 30 天。[季, 日]，季 0–3 是春夏秋冬 */
-const BDAY = { liv: [0, 12], mia: [0, 20], leon: [1, 8], erin: [1, 15], emma: [1, 15], popo: [1, 24], ceres: [2, 9], noa: [2, 17], ruby: [2, 25], vera: [3, 3], dune: [3, 21], barton: [2, 13], dolly: [0, 26] };
+const BDAY = { liv: [0, 12], mia: [0, 20], leon: [1, 8], erin: [1, 15], emma: [1, 15], popo: [1, 24], ceres: [2, 9], noa: [2, 17], ruby: [2, 25], vera: [3, 3], dune: [3, 21], barton: [2, 13], dolly: [0, 26], xilo: [3, 12] };
 /* 特殊日子：效果只在當天有用。seed 種子價、love 好感、shop 餐廳收入、drop 掉落、rp 消耗、ship 出荷、forge 打造成功率、red 紅包 */
 const FEST = [
   { id: 'f1', at: [0, 8], name: '播種日', x: '波波的種子全部半價', go: '白天到風鈴鎮走走', seed: .5 }, { id: 'f2', at: [0, 22], name: '花祭', x: '聊天、送禮增加的好感變兩倍', go: '白天到風鈴鎮走走', love: 2 }, { id: 'f3', at: [1, 10], name: '夏日祭', x: '餐廳收入多 50%', go: '18:00 以後，風鈴鎮有攤位', shop: 1.5 },
