@@ -7,7 +7,7 @@ class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
   create() {
-    WORLD = this; this.flags = null; ALB.fix(); RM = ROOMS[this.mapId] || ROOMS.shop; roomFix(); COOK.fix(); petFix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M); if (M.fresh) { M.fresh = 0; [0, 1, 2, 3].forEach(s => { const k = 'g_' + this.mapId + s; if (tx.exists(k)) tx.remove(k); }); }   // 農田擴建了，地面重畫
+    WORLD = this; this.flags = null; this.aidT = 0; ALB.fix(); RM = ROOMS[this.mapId] || ROOMS.shop; roomFix(); COOK.fix(); petFix(); const M = this.M = MAPS[this.mapId], tx = this.textures; if (M.prep) M.prep(M); if (M.fresh) { M.fresh = 0; [0, 1, 2, 3].forEach(s => { const k = 'g_' + this.mapId + s; if (tx.exists(k)) tx.remove(k); }); }   // 農田擴建了，地面重畫
     this.texInit();
     if (!tx.exists('shade_')) { const c = canvas(64, 28), x = c.getContext('2d'); x.fillStyle = 'rgba(30,25,40,.3)'; x.beginPath(); x.ellipse(32, 14, 31, 13, 0, 0, 7); x.fill(); tx.addImage('shade_', c); }
     const sea = this.sea = seaIn(M), gk = 'g_' + this.mapId + sea; if (!M.room) { if (!tx.exists(gk)) tx.addImage(gk, this.ground(M)); this.add.image(0, 0, gk).setOrigin(0).setDisplaySize(M.w * T, M.h * T).setDepth(-1000); }
@@ -286,7 +286,7 @@ class World extends Phaser.Scene {
   ring(x, y, r, c) { const g = this.add.graphics().setPosition(x, y).setDepth(-600).setScale(.3); g.fillStyle(c, .35).fillEllipse(0, 0, r * 2, r * 1.3).lineStyle(6, c, .9).strokeEllipse(0, 0, r * 2, r * 1.3); this.tweens.add({ targets: g, scale: 1, alpha: 0, duration: 380, onComplete: () => g.destroy() }); }
   heal() { SFX.magic(); const p = this.p; for (let i = 0; i < 8; i++) this.part('fx_puff', p.x + rnd(-30, 30), p.y - rnd(0, 60), 0, -60, .7, .1, 0xb8f5a8); }
   hurt(d, sx, sy) {
-    const p = this.p; if (p.inv > 0 || UI.busy() || this.leaving) return; d = Math.max(1, Math.round(d * (1 - guard()) * (buffed('def') ? .5 : 1) * (goPet() === 'guard' ? .8 : 1) * rnd(.9, 1.1))); S.hp -= d; const G = GEAR[S.s] || {}, K = goPet() === 'guard' ? 0 : 320 * (G.kb ?? 1); p.inv = p.hurt = .9 * (G.safe || 1); const a = p.x - sx, b = p.y - sy, e = Math.hypot(a, b) || 1; p.kx = a / e * K; p.ky = b / e * K; SFX.hurt(); UI.flash(); this.cameras.main.shake(140, .006); this.num(p.x, p.y - 100, d, '#ff9a8a'); UI.hud(); if (S.hp <= 0) { S.hp = 0; this.down('在冒險中倒下了'); }
+    const p = this.p; if (p.inv > 0 || UI.busy() || this.leaving) return; d = Math.max(1, Math.round(d * (1 - guard()) * (buffed('def') ? .5 : 1) * (goPet() === 'guard' ? .8 : 1) * (this.aidT > 0 ? .6 : 1) * rnd(.9, 1.1))); S.hp -= d; const G = GEAR[S.s] || {}, K = goPet() === 'guard' ? 0 : 320 * (G.kb ?? 1); p.inv = p.hurt = .9 * (G.safe || 1); const a = p.x - sx, b = p.y - sy, e = Math.hypot(a, b) || 1; p.kx = a / e * K; p.ky = b / e * K; SFX.hurt(); UI.flash(); this.cameras.main.shake(140, .006); this.num(p.x, p.y - 100, d, '#ff9a8a'); UI.hud(); if (S.hp <= 0) { S.hp = 0; this.down('在冒險中倒下了'); }
   }
   down(msg) { if (this.leaving) return; this.cmd = null; this.p.path = null; this.follow = false; this.sv = null; UI.svBar(); UI.faint(msg); }
   /* ---------- 戰鬥：魔物 ---------- */
@@ -301,7 +301,7 @@ class World extends Phaser.Scene {
   kill(m) {
     const D = m.D; m.st = 'die'; m.t = .75; m.kx *= .5; SFX.pop(); S.kills[m.k] = (S.kills[m.k] || 0) + 1; exp('fight', D.exp); const c = rint(...D.coin); this.drop('coin', m.x, m.y, c); const lk = (goPet() === 'star' ? 1.35 : 1) * (S.a === 'gear_star' ? 1.3 : 1); D.drop.forEach(([k, r]) => { if (Math.random() < r * lk) this.drop(k, m.x, m.y, fest('drop')); });
     if (!D.tale && !S.cards[m.k] && Math.random() < (D.boss ? 1 : .1)) { S.cards[m.k] = 1; this.time.delayedCall(500, () => { UI.toast(`得到${D.name}卡片，攻擊永久 +3%`, 1); SFX.win(); }); }
-    S.rq.forEach(r => { if (r.type === 'kill' && r.k === m.k) UI.toast(reqReady(r) ? `「${r.t}」完成了，回去找${VIL[r.v].name}` : `「${r.t}」${reqNow(r)}/${r.n}`, reqReady(r)); }); count('kill');
+    S.rq.forEach(r => { if (r.type === 'kill' && r.k === m.k) UI.toast(reqReady(r) ? `「${r.t}」完成了，回去找${VIL[r.v].name}` : `「${r.t}」${reqNow(r)}/${r.n}`, reqReady(r)); }); count('kill'); PETM.kill();
     if (D.boss) { UI.boss(0); S.gone[m.k] = S.day; this.mobs.forEach(q => { if (q !== m && q.add) this.kill(q); }); this.cameras.main.shake(400, .01); SFX.boom(); count(m.k); save(); this.hush = performance.now() + 2200; if (!D.tale) this.time.delayedCall(1500, () => UI.clear(m.k)); }
   }
   drop(k, x, y, n) { const o = this.add.image(x, y, k === 'coin' ? 'fx_coin' : k).setDepth(y + 1), d = DEFS[k === 'coin' ? 'fx_coin' : k]; o.setScale(d.s / d.res * .8); this.picks.push({ k, n, o, x, y, vx: rnd(-90, 90), vy: rnd(-60, 40), z: 0, vz: 220, t: 0 }); }
@@ -358,7 +358,7 @@ class World extends Phaser.Scene {
   petTap(o, pat) {
     if (o.p === S.pets[S.go] && !pat) return UI.petMenu(o);
     const p = o.p, k = Object.keys(p.bag || {}).reverse().find(q => p.bag[q]); if (!k && p.day) return UI.barn(S.pets.indexOf(p)); o.sk = 1; if (k) { petTake(p); this.lift(k, { x: o.x, y: o.y }); if (o.pk) { o.pk.destroy(); o.pk = null; } }
-    if (!p.day) { p.day = 1; const a = p.f; p.f = Math.min(10, p.f + 1); exp('tame', 3); for (let i = 0; i < 4; i++) this.part('fx_heart', o.x + rnd(-24, 24), o.y - rnd(30, 60), 0, -60, .8, .4); const h = HELP.find(q => q[0] === p.f); if (h && p.f > a) UI.toast(`${p.n}好感 ${p.f}，會幫忙${h[1]}了！到魔物小屋選「農耕」`, 1); } SFX.love(); this.tag(o); save();
+    if (!p.day) { p.day = 1; const a = p.f; PETM.up(p, 1); exp('tame', 3); for (let i = 0; i < 4; i++) this.part('fx_heart', o.x + rnd(-24, 24), o.y - rnd(30, 60), 0, -60, .8, .4); const h = HELP.find(q => q[0] === p.f); if (h && p.f > a) UI.toast(`${p.n}好感 ${p.f}，會幫忙${h[1]}了！到魔物小屋選「農耕」`, 1); } SFX.love(); this.tag(o); save();
   }
   /* 叫跟著自己的魔物回小屋 */
   petHome(o) {
@@ -398,14 +398,16 @@ class World extends Phaser.Scene {
   /* 附近有水，或正在下雨 */
   wet(x, y) { if (this.M.lava) return false; if (S.wx !== 'sun' && !this.M.indoor && !this.M.dark) return true; const i = Math.floor(x / T), j = Math.floor(y / T); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if ((this.M.g[j + b] || [])[i + a] === 'w') return true; return false; }
   petsUp(dt) {
+    if (this.aidT > 0) this.aidT -= dt;
     const p = this.p, night = S.min >= 20 * 60 || S.min < 5 * 60, c0 = this.cmd && this.cmd.k === 'pet' && this.cmd.o, tagged = c0 || this.pets.reduce((a, o) => { const d = Math.hypot(o.x - p.x, o.y - p.y); return !o.go && d < 2.4 * T && (!a || d < a.d) ? { o, d } : a; }, null); this.pets.forEach(o => {
       let vx = 0, vy = 0; o.t -= dt; o.cd -= dt; if (o.sk > 0) o.sk -= dt; const D = o.D, A = D.pet, live = q => q.st !== 'die' && !(q.stun > 0); let nap = 0;
       if (o.go) {
         const L = this.mobs.filter(q => q.st !== 'die' && q.st !== 'idle' && Math.hypot(q.x - o.x, q.y - o.y) < 4 * T), m = this.M.dungeon && ((this.cmd && this.cmd.k === 'mob' && this.cmd.m.st !== 'die' && this.cmd.m) || L.find(live) || L[0]), fast = A === 'splash' && this.wet(o.x, o.y) ? 2 : 1, far = A === 'sting';
         let tx = p.x + (p.flip ? -58 : 58), ty = p.y + 10, stop = 14; if (m) { tx = m.x + (o.x < m.x ? -1 : 1) * (far ? 2.6 * T : m.D.r + 20); ty = m.y; stop = far ? 24 : 10; }
-        const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy), dm = 3 + D.dmg * .45 + o.p.f, s = m && m.x < o.x ? -1 : 1; if (Math.hypot(p.x - o.x, p.y - o.y) > 8 * T) { o.x = p.x; o.y = p.y; }
+        const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy), dm = (3 + D.dmg * .45 + o.p.f + lv('fight') * .4) * (1 + o.p.f * .04), s = m && m.x < o.x ? -1 : 1; if (Math.hypot(p.x - o.x, p.y - o.y) > 8 * T) { o.x = p.x; o.y = p.y; }
         if (d > stop) { const v = Math.min(d * 5, 235 * (fast > 1 ? 1.5 : 1)); vx = dx / d * v; vy = dy / d * v; }
         if (m && o.cd <= 0 && d < stop + (far ? 70 : 4)) { o.cd = (A === 'crow' ? .5 : 1.3) / fast; o.a = .3; o.fl = s < 0; if (far) { SFX.swing(); this.shoot('fx_sting', o.x, o.y - 44, m.x, m.y - m.D.r * .6, dm, { s: .6, hit: { pet: 1, stun: Math.random() < .3 ? 1.6 : 0 } }); } else this.hurtMob(m, A === 'crow' ? dm * .45 : dm, s, 0, A === 'bell' ? 300 : A === 'crow' ? 40 : 90, A === 'splash' || A === 'slow' ? 1.6 : 0, { pet: 1, cr: A === 'fang' ? .3 : 0 }); if (A === 'splash') for (let i = 0; i < 3; i++) this.part('fx_puff', m.x + rnd(-14, 14), m.y - 10, rnd(-40, 40), -60, .35, .08, 0x7cc4ea); }
+        o.mv = (o.mv == null ? 2 : o.mv) - dt; if (m && o.mv <= 0 && m.st !== 'idle' && PETM.rank(o.p) && Math.hypot(m.x - o.x, m.y - o.y) < 3.2 * T) PETM.cast(this, o, m);
         o.ab = (o.ab == null ? 3 : o.ab) - dt; if (o.ab <= 0) {
           if (A === 'bell' && S.hp < S.mhp * .75 && S.hp > 0) { o.ab = 10; o.sk = 1; const n = 6 + o.p.f * 2; S.hp = Math.min(S.mhp, S.hp + n); this.num(p.x, p.y - 100, '+' + n, '#a8f0a0'); SFX.love(); this.heal(); UI.hud(); }
           else if ((A === 'spore' || A === 'star') && this.M.dungeon && L.some(q => live(q) && !q.D.boss)) { o.ab = 9; o.sk = 1.1; SFX.magic(); this.ring(o.x, o.y, 2.6 * T, A === 'spore' ? 0xb8f06a : 0xc9a0ff); L.forEach(q => { if (Math.hypot(q.x - o.x, q.y - o.y) < 3 * T) { this.stun(q, A === 'spore' ? 2.4 : 1.5); if (A === 'star') this.hurtMob(q, dm * .6, 0, 0, 0, 0, { pet: 1 }); } }); }

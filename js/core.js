@@ -77,7 +77,7 @@ function treeFit(id) { const [x, y] = id.split(',').map(Number), F = FIELD, u = 
 const bagN = p => Object.values(p.bag || {}).reduce((a, n) => a + n, 0), shorn = p => p.k === 'sheep' && p.sh != null && S.day - p.sh < 3, rareP = p => p.f < 4 ? 0 : .15 + .04 * (p.f - 4);
 /* 三種飼料，由便宜到貴。一隻一天餵一次 */
 const FEEDS = Object.keys(ITEMS).filter(k => ITEMS[k].feed);
-function petFeed(p, k) { if (p.fed || !has(k)) return false; take(k); p.fed = k; p.f = Math.min(10, p.f + ITEMS[k].feed); exp('tame', 2); return true; }
+function petFeed(p, k) { if (p.fed || !has(k)) return false; take(k); p.fed = k; PETM.up(p, ITEMS[k].feed); exp('tame', 2); return true; }
 function petMake(p, k) {
   const more = k && ITEMS[k] && ITEMS[k].more ? 1 : 0;
   const D = MOBS[p.k], b = p.bag = p.bag || {}, add = (k, n, m = 4) => { b[k] = Math.min(m, (b[k] || 0) + n); }; if (p.k === 'sheep') { if (!shorn(p) && !bagN(p)) { add('it_wool', 2 + more + (p.job === 'rest' ? 1 : 0) + (p.f >= 6 ? 1 : 0)); if (Math.random() < rareP(p) * (1.8 + more * .7)) add(D.rare, 1); } return; }
