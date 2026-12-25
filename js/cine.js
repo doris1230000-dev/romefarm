@@ -10,7 +10,7 @@ const STORY = (() => {
   /* ---------- 哪一段可以演 ---------- */
   /* 照順序往下演：從看過的最後一段接著找。中間沒看過的（劇本後來才加的）不會倒回去，手冊裡可以補看 */
   const ahead = l => l.slice(l.reduce((m, s, i) => S.sc[s.id] ? i : m, -1) + 1), nextMain = () => ahead(MAIN).find(m => !(m.skip && m.skip()));
-  const ready = sc => !sc.if || !!sc.if(), talesOf = v => TALE[v].filter(s => !(s.rom && taken(v))), tale1 = v => ahead(talesOf(v))[0];
+  const ready = sc => !sc.if || !!sc.if(), talesOf = v => TALE[v].filter(s => !(s.prop && wedOther(v))), tale1 = v => ahead(talesOf(v))[0];
   /* 還缺什麼：回傳手冊的提示，空字串就是可以演了 */
   const lack = (v, s) => hearts(v) < s.h ? `好感到 ${s.h} 顆心，會有新的故事` : s.need && !s.need() ? s.wait + '，再來找本人' : s.prop && !S.sc.m7 ? '先看完主線終章，才能求婚' : s.prop && !has('it_ring') ? '請杜恩打一枚訂婚戒指，帶著戒指來找本人' : '';
   const nextOf = v => { if (!S || !TALE[v] || !S.met[v] || S.spouse === v || S.wed || (S.vd || {})[v] === S.day) return null; const s = tale1(v); return s && !lack(v, s) ? s : null; };
@@ -61,9 +61,11 @@ const STORY = (() => {
     const me = k === 'me', side = me ? 'l' : 'r', nar = k === '*'; if (!nar) { C.who[side] = k; const e = el[side], f = faceOf(k); if (e.dataset.k !== f) { e.dataset.k = f; e.firstElementChild.src = iconURL(f); e.classList.toggle('sm', !/^por_/.test(f)); } e.hidden = false; }
     el.l.classList.toggle('dim', nar || !me); el.r.classList.toggle('dim', nar || me); el.nm.hidden = nar; el.nm.className = 'nm ' + side; el.nm.textContent = nar ? '' : nameOf(k); el.box.classList.toggle('nar', nar);
   }
+  /* 尤安告白前說「您」，告白那一刻起說「你」；補看舊故事時照那時候的說法 */
+  const formal = (sc, e) => sc.id === 'ewan3' ? e !== '♥' : sc.v === 'ewan' ? sc.h < 9 : !isLove('ewan');
   async function line(t) {
     const m = /^(\w+|\*)([!?…♥♪]?):\s*([\s\S]*)$/.exec(t); if (!m) return; const [, k, e, x] = m, o = C.act[k]; el.box.classList.remove('mute'); el.ch.innerHTML = ''; portrait(k); if (o) { for (const q in C.act) if (q !== k && !C.act[q].to) look(C.act[q], o); if (k !== 'me') look(o, C.act.me); emote(k, e); }
-    if (k !== '*') SFX.talk(PIT[k] || 300); type(called(x)); await hold({ k: 'line' });
+    if (k !== '*') SFX.talk(PIT[k] || 300); type(called(k === 'ewan' && formal(C.sc, e) ? nin(x) : x)); await hold({ k: 'line' });
   }
   const OPS = {
     mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); return hold({ k: 'mv', o }); },
@@ -89,7 +91,7 @@ const STORY = (() => {
   async function run(c) { for (const b of c.sc.s) { if (c.jump && !(b && b.q)) continue; c.jump = 0; await beat(b); if (c.off) break; } finish(c); }
   function finish(c) {
     if (C !== c) return; const W = WORLD, sc = c.sc, ok = !c.no || c.re, first = !c.re && !S.sc[sc.id] && ok; if (!ok) (S.vd = S.vd || {})[sc.v] = S.day; if (c.re && !S.sc[sc.id]) { S.sc[sc.id] = S.day; save(); } clearInterval(typing); typing = null; C = null; el = null;
-    if (first) { S.sc[sc.id] = S.day; if (!sc.v && !sc.er) S.sd = S.day; else if (sc.v) (S.vd = S.vd || {})[sc.v] = S.day; if (sc.done) sc.done(); if (sc.conf) S.lover = sc.v; if (sc.prop) { take('it_ring'); S.lover = S.wed = sc.v; S.wedAt = S.day + 1; } if (sc.rep) S.rep = (S.rep || 0) + sc.rep; }
+    if (first) { S.sc[sc.id] = S.day; if (!sc.v && !sc.er) S.sd = S.day; else if (sc.v) (S.vd = S.vd || {})[sc.v] = S.day; if (sc.done) sc.done(); if (sc.conf) addLove(sc.v); if (sc.prop) { take('it_ring'); addLove(sc.v); S.wed = sc.v; S.wedAt = S.day + 1; } if (sc.rep) S.rep = (S.rep || 0) + sc.rep; }
     W.after = !first ? null : () => { for (const k in sc.gift) give(k, sc.gift[k]); if (sc.v) c.gain[sc.v] = (c.gain[sc.v] || 0) + 20; const l = Object.keys(c.gain); l.forEach(v => S.met[v] && love(v, c.gain[v], 1)); exp('social', 3); UI.quest(); if (sc.letter != null) api.letter(sc.letter); if (sc.er && !sc.fin) UI.toast(`接下拜託「${sc.er.t}」，進度看手冊的故事頁`, 1); else UI.toast(`故事「${sc.t}」收進手冊了${sc.gift ? '，收到' + giftText(sc.gift) : ''}${sc.rep ? `，餐廳評價 +${sc.rep}` : ''}${sc.note ? '。' + sc.note : ''}${sc.conf ? `。你和${VIL[sc.v].name}成為戀人了` : ''}${sc.prop ? '。明天早上到風鈴鎮的廣場舉行婚禮' : ''}`, 1); SFX.love(); UI.hud(); UI.hot(); save(); };
     W.backAt = c.back; W.go(c.back.map); UI.close(); $('#app').classList.remove('cine');
   }

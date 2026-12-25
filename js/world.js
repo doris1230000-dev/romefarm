@@ -32,7 +32,7 @@ class World extends Phaser.Scene {
     (M.nodes || []).forEach(([k, x, y], i) => { const id = this.mapId + i; if (S.gone[id] === S.day || !on.has(i)) return; if (k === 'wild' || k === 'ftree') return this.wild(k, x, y, i, id); if (k === 'bush') { this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: this.put('p_莓叢', x * T, (y + .5) * T), hp: 1, item: 'berry' }); return; } const alt = (M.tex || {})[k], tex = alt ? alt[i % alt.length] : { stump: 'o_stump', rock: 'o_rock', mush: 'it_mushroom', herb: 'it_herb' }[k]; const o = this.put(tex, x * T, (y + .5) * T); this.nodes.push({ k, id, x: x * T, y: (y + .2) * T, spr: o, hp: k === 'stump' || k === 'rock' ? 3 : 1 }); });
     /* 洞裡的發光菇：每朵都能採，採過會縮小變暗，3 天後長回來 */
     (M.caps || []).forEach(([x, y], i) => { const id = this.mapId + 'c' + i, o = { k: 'cap', id, x: x * T, y: (y - .3) * T, spr: this.put('it_cap', x * T, y * T), gl: this.glows[i], hp: 1 }; o.z = o.spr.scale; this.capSet(o); this.nodes.push(o); });
-    this.trough(); this.pets = []; this.penPets(); S.pets.forEach((p, i) => { if (i === S.go && !M.room) this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); });
+    if (this.mapId === 'farm') this.petTime(); this.trough(); this.pets = []; this.penPets(); S.pets.forEach((p, i) => { if (i === S.go && !M.room) this.pets.push(this.mkPet(p, this.p.x - 40, this.p.y + 10, 1)); });
     if (S.mate && !M.room) this.mateOn(S.mate);
     if (M.dungeon) { const n = Math.ceil(M.w / 2) * Math.ceil(M.h / 2); this.fog = (S.fog[this.mapId] || '').length === n ? S.fog[this.mapId].split('') : Array(n).fill('0'); } else this.fog = null;
     this.resize(); this.cam(1); this.cameras.main.fadeIn(260, 20, 18, 30); UI.mode(this.mapId); UI.hud(); UI.hot(); UI.quest(); UI.skills(); this.last = 0; SFX.loop('sizzle', 0);
@@ -84,7 +84,7 @@ class World extends Phaser.Scene {
   }
   look() { this.ps.setTexture(HERO.texture(this.textures), 0).setScale(HV.hero); this.hk = 'c_' + weapon().look; UI.skills(); UI.hud(); }
   mkMob(k, x, y) { const D = MOBS[k], o = { k, D, x, y, hx: x, hy: y, hp: D.hp, st: 'idle', t: rnd(0, 2), a: rnd(0, 6), fr: rnd(0, 4), fl: x > this.p.x, kx: 0, ky: 0, slow: 0, cd: rnd(.4, 1.2), n: 0 }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 26); o.spr = this.add.sprite(x, y, 'm_' + k, 0).setOrigin(.5, PACK.sheets['m_' + k][4] || .96).setScale(D.s); return o; }
-  mkPet(p, x, y, go) { const D = MOBS[p.k], o = { p, D, x, y, hx: x, hy: y, go, fr: 0, cd: 1, a: 0, t: rnd(0, 2) }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 30); o.spr = this.add.sprite(x, y, 'm_' + p.k, 0).setOrigin(.5, PACK.sheets['m_' + p.k][4] || .96).setScale(D.s * (D.f8 ? .95 : .85)); if (!go) { o.work = this.mapId === 'farm'; if (o.work) { o.x = o.hx = (FIELD.x + rnd(2, FIELD.w - 2)) * T; o.y = o.hy = (FIELD.y + rnd(2, FIELD.h - 1.6)) * T; } const pk = Object.keys(p.bag || {}).reverse().find(k => p.bag[k]); if (pk) { const d = DEFS[pk]; o.pk = this.add.image(o.x, o.y - 60, pk).setScale(d.s / d.res * .9); } } return o; }
+  mkPet(p, x, y, go) { const D = MOBS[p.k], o = { p, D, x, y, hx: x, hy: y, go, fr: 0, cd: 1, a: 0, t: rnd(0, 2) }; o.sh = this.add.image(x, y, 'shade_').setDepth(-500).setScale(D.r / 30); o.spr = this.add.sprite(x, y, 'm_' + p.k, 0).setOrigin(.5, PACK.sheets['m_' + p.k][4] || .96).setScale(D.s * (D.f8 ? .95 : .85)); if (!go) { o.work = this.mapId === 'farm'; if (o.work) { o.cd = rnd(.3, 1); o.x = o.hx = (FIELD.x + rnd(2, FIELD.w - 2)) * T; o.y = o.hy = (FIELD.y + rnd(2, FIELD.h - 1.6)) * T; } const pk = Object.keys(p.bag || {}).reverse().find(k => p.bag[k]); if (pk) { const d = DEFS[pk]; o.pk = this.add.image(o.x, o.y - 60, pk).setScale(d.s / d.res * .9); } } return o; }
   cell(id) {
     const [x, y] = id.split(',').map(Number), p = S.plots[id]; let o = this.cells[id]; if (!o) o = this.cells[id] = {}; if (o.s) o.s.destroy(); if (o.c) o.c.destroy(); o.s = o.c = null; if (treeAt(id)) return; const X = (x + .5) * T, Y = (y + .5) * T;
     if (!p) { if (S.junk[id]) o.c = this.put('j_' + S.junk[id], X, Y + 22); return; }
@@ -370,6 +370,17 @@ class World extends Phaser.Scene {
     const farm = this.mapId === 'farm'; if (!farm && this.mapId !== 'barn') return; this.pets = this.pets.filter(o => { if (!o.go) [o.spr, o.sh, o.pk, o.tg].forEach(q => q && q.destroy()); return o.go; });
     S.pets.forEach((p, i) => { if (i === S.go || petOut(p) !== farm) return; const at = STALL[i % STALL.length], o = this.mkPet(p, at[0] * T, (at[1] + .12) * T, 0); this.pets.push(o); if (!farm) { o.t = rnd(0, 2.5); o.tg = this.add.text(o.x, o.y + 20, '', { fontFamily: FONT, fontStyle: 'bold', fontSize: '23px', color: '#fff3d0', stroke: '#3a2417', strokeThickness: 6 }).setOrigin(.5).setDepth(79000).setResolution(2); this.tag(o); } });
   }
+  /* 回到農場：下田的魔物把你不在時的份補上 */
+  petTime() { S.pets.forEach(p => { if (p.job !== 'farm') return; const t = { ...petDay(p).log }; petCatch(p); if (petDay(p).n > Object.values(t).reduce((a, n) => a + n, 0)) this.petRe = 1; }); if (this.petRe) { this.petRe = 0; for (const id in this.cells) this.cell(id); for (const id in S.plots) this.cell(id); for (const id in this.trs) this.treeSpr(id); } }
+  /* 下田：走到那一格，做一下，那一格就變了 */
+  petWork(o, dt) {
+    let j = o.jb; if (!j) { if (o.cd > 0 || !petOut(o.p) || !petLeft(o.p)) return null; j = o.jb = petTask(o.p, o.x / T, o.y / T, this.pets.map(q => q.jb && q.jb.id).filter(Boolean)); if (!j) { o.cd = 1.5; return null; } j.t = 9; }
+    if (!petCan(o.p, j)) { o.jb = null; o.cd = .2; return null; }
+    const dx = j.x * T - (o.x < j.x * T ? 20 : -20) - o.x, dy = j.y * T + 14 - o.y, d = Math.hypot(dx, dy); j.t -= dt; if (d > 10 && j.t > 0 && !j.on) { const v = Math.min(d * 5, clamp(o.D.spd * 1.1, 80, 125)); return [dx / d * v, dy / d * v]; }
+    if (!j.on) { j.on = 1; j.w8 = .55; o.a = .5; o.fl = j.x * T < o.x; } j.w8 -= dt; if (j.w8 > 0) return [0, 0];
+    const it = petDo(o.p, j), X = j.x * T, Y = j.y * T, c = { 澆水: 0x7cc4ea, 播種: 0xd9b06a, 除草翻土: 0xb98850 }[j.w]; petDay(o.p).t = Math.max(petDay(o.p).t, S.min); o.jb = null; o.hx = o.x; o.hy = o.y; o.cd = rnd(.5, 1.1);
+    if (j.w === '摘果子') this.treeSpr(j.id); else this.cell(j.id); if (it) this.pop(it, X, Y - 20); else for (let i = 0; i < 5; i++) this.part('fx_puff', X + rnd(-20, 20), Y - 20, rnd(-20, 20), c === 0x7cc4ea ? 70 : -30, .35, .08, c); UI.hot(); return [0, 0];
+  }
   /* 換了一起冒險的夥伴：馬上換過來 */
   goPets() { const q = S.pets[S.go], o = this.pets.find(o => o.go); if (this.M.room || (o && o.p === q)) return; if (o) { [o.spr, o.sh].forEach(a => a.destroy()); this.pets.splice(this.pets.indexOf(o), 1); } if (q) this.pets.push(this.mkPet(q, this.p.x - 40, this.p.y + 10, 1)); }
   tag(o) { if (o.tg && o.tg.scene) o.tg.setText(`${o.p.n}　♥${o.p.f}`); }
@@ -406,9 +417,8 @@ class World extends Phaser.Scene {
         this.pets.forEach(q => { const a = o.x - q.x, b = (o.y - q.y) * 1.3, e = Math.hypot(a, b), r = (D.r + q.D.r) * .95; if (q !== o && !q.go && e < r) { const f = (r - e) * 2.4; vx += (e ? a / e : 1) * f; vy += (e ? b / e : 0) * f; } }); if (this.bad(o.x + vx * dt, o.y)) vx = 0; if (this.bad(o.x, o.y + vy * dt)) vy = 0;
       }
       else {
-        if (o.work && o.cd <= 0) { o.cd = rnd(3, 6); for (let i = 0; i < 4; i++) this.part('fx_puff', o.x + rnd(-18, 18), o.y - 26, 0, 80, .33, .07, 0x7cc4ea); } const near = Math.hypot(p.x - o.x, p.y - o.y);
-        if (o.t <= 0) { o.t = rnd(1.5, 4); o.w = Math.random() < (o.work ? .8 : .5) ? rnd(0, 6.3) : null; if (D.f8 && Math.random() < .12) o.sk = 1; if (Math.hypot(o.x - o.hx, o.y - o.hy) > (o.work ? 150 : 60)) o.w = Math.atan2(o.hy - o.y, o.hx - o.x); }
-        if (A === 'bell' && o.p.f >= 6 && near < 3.5 * T && near > 62) { vx = (p.x - o.x) / near * 80; vy = (p.y - o.y) / near * 80; } else if (o.w != null && near > 40) { vx = Math.cos(o.w) * 26; vy = Math.sin(o.w) * 26; }
+        const near = Math.hypot(p.x - o.x, p.y - o.y), wk = o.work && this.petWork(o, dt); if (wk) { [vx, vy] = wk; o.w = null; o.t = 1; } else if (o.t <= 0) { o.t = rnd(1.5, 4); o.w = Math.random() < (o.work ? .8 : .5) ? rnd(0, 6.3) : null; if (D.f8 && Math.random() < .12) o.sk = 1; if (Math.hypot(o.x - o.hx, o.y - o.hy) > (o.work ? 150 : 60)) o.w = Math.atan2(o.hy - o.y, o.hx - o.x); }
+        if (wk) { /* 工作中 */ } else if (A === 'bell' && o.p.f >= 6 && near < 3.5 * T && near > 62) { vx = (p.x - o.x) / near * 80; vy = (p.y - o.y) / near * 80; } else if (o.w != null && near > 40) { vx = Math.cos(o.w) * 26; vy = Math.sin(o.w) * 26; }
       }
       o.x += vx * dt; o.y += vy * dt; if (Math.abs(vx) > 6) o.fl = vx < 0; const mv = Math.hypot(vx, vy) > 8, bald = shorn(o.p); o.fr += dt * (mv ? 8 : 3); if (o.a > 0) o.a -= dt; const up = nap ? 0 : D.fly ? D.fly + Math.sin(performance.now() / 170 + o.hx) * 5 : bald && mv ? Math.abs(Math.sin(o.fr)) * 5 : 0;
       o.spr.setPosition(o.x, o.y + 4 - up).setDepth(o.y).setFlipX(!!o.fl).setFrame(nap ? 10 : bald ? 7 : o.a > 0 ? D.cols + 1 : o.sk > 0 && D.f8 ? 7 : Math.floor(o.fr) % (mv || D.cols === 5 ? 4 : 1)); o.sh.setPosition(o.x, o.y); if (o.tg) o.tg.setPosition(o.x, o.y + 20).setVisible(o === (tagged && tagged.o || tagged)); if (o.pk) o.pk.setPosition(o.x, o.y - o.spr.displayHeight * .86 - 12 - up + Math.sin(performance.now() / 260 + o.hx) * 3).setDepth(79000);

@@ -106,6 +106,7 @@ I('dish_soup', c => { sh(c, p => { p.moveTo(8, 48); p.quadraticCurveTo(12, 86, 4
 I('dish_pancake', c => { plate(c); [[64], [53], [42]].forEach(([y]) => sh(c, el(46, y, 31, 11), '#f4b65c', { lw: 6, sh: ['#d18a35', el(46, y + 7, 32, 7)] })); sh(c, el(46, 39, 25, 7), '#ffdc94', { lw: 0 }); sh(c, p => { p.moveTo(30, 38); p.quadraticCurveTo(46, 28, 62, 38); p.quadraticCurveTo(66, 60, 60, 56); p.quadraticCurveTo(54, 40, 48, 48); p.quadraticCurveTo(42, 56, 38, 46); p.quadraticCurveTo(28, 50, 30, 38); }, '#a65322', { lw: 0 }); [[40, 30], [54, 31], [47, 22], [76, 66], [70, 73]].forEach(([x, y]) => sh(c, el(x, y, 6.4), '#5572d6', { lw: 4, hi: ['#b7c8ff', el(x - 2, y - 2, 2)] })); });
 I('it_herb', c => { leaf(c, 48, 84, 46, 15, -2.1, '#8fc46a', '#5f9a45'); leaf(c, 48, 84, 46, 15, -1.05, '#8fc46a', '#5f9a45'); leaf(c, 48, 86, 60, 16, -1.57, '#a9d985', '#6fae52'); sh(c, rr(38, 76, 20, 10, 4), '#c0504a', { lw: 5 }); });
 /* 回家地圖：攤開的羊皮紙，虛線通到一間紅屋頂的小房子 */
+const FLOWER_PIC = { it_fdaisy: '小草花1', it_frose: '玫瑰叢', it_fpink: '野花0', it_firis: '鳶尾', it_flav: '薰衣草', it_fsun: '向日葵', it_fgold: '野花2', it_fblue: '野花1' };
 I('it_homemap', c => {
   sh(c, poly([[10, 22], [34, 14], [62, 24], [86, 14], [86, 76], [62, 86], [34, 76], [10, 84]]), '#f3dfae', { sh: ['#dcbf82', poly([[34, 0], [62, 10], [62, 100], [34, 90]])] });
   c.save(); c.setLineDash([5, 6]); ln(c, [[20, 70], [30, 58], [44, 64], [54, 54]], '#8a5a2e', 4); c.restore(); ln(c, [[15, 62], [23, 74]], '#c0392b', 5); ln(c, [[23, 62], [15, 74]], '#c0392b', 5);
@@ -241,6 +242,7 @@ async function buildArt(onStep) {
   for (const g in PACK_ICON) for (const k in PACK_ICON[g]) { ART[k] = cut(pics['@' + g], PACK[g][PACK_ICON[g][k]]); DEFS[k] = { s: .38, res: 1 }; }
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
   for (const k in WILD_ART) { const r = WILD_ART[k]; ART['p_' + k] = cut(pics['@wild'], r); DEFS['p_' + k] = { s: r[4] / r[2], res: 1 }; }   // 湖畔、花田的物件
+  for (const k in FLOWER_PIC) { const r = WILD_ART[FLOWER_PIC[k]]; ART[k] = cut(pics['@wild'], r); DEFS[k] = { s: 44 / Math.max(r[2], r[3]), res: 1 }; }
   for (const k in PAINTED) PAINTED[k].img = pics['@map_' + k];
   FLOORS.forEach(k => { FLOOR[k] = pics['@fl_' + k]; });
   for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }

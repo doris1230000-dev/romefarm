@@ -2,21 +2,21 @@
 "use strict";
 /* day / eve：白天與傍晚的位置（小鎮格子座標） */
 const VIL = {
-  leon: { name: '里昂', job: '學校教官', love: 1, day: [7.6, 12.2], eve: [12, 16.4], like: ['dish_bakedpotato', 'it_tusk', 'it_red', 'it_orange', 'it_milk'], best: ['dish_soup'],
+  leon: { name: '里昂', job: '學校教官', love: 1, day: [7.6, 12.2], eve: [12, 16.4], like: ['dish_bakedpotato', 'it_tusk', 'it_red', 'it_orange', 'it_milk', 'it_fblue', 'it_frose'], best: ['dish_soup'],
     hi: '新來的農場主人？我是教官里昂。森林裡有魔物，空手進去太危險了。' },
-  liv: { name: '莉芙', job: '花店主人', love: 1, day: [12.2, 23.4], eve: [17.6, 16.4], like: ['it_tomato', 'it_herb', 'it_cucumber', 'it_doll', 'it_cherry', 'it_strawberry', 'it_wildberry'], best: ['it_berry', 'dish_pancake'],
+  liv: { name: '莉芙', job: '花店主人', love: 1, day: [12.2, 23.4], eve: [17.6, 16.4], like: ['it_tomato', 'it_herb', 'it_cucumber', 'it_doll', 'it_cherry', 'it_strawberry', 'it_wildberry', 'it_firis', 'it_frose', 'it_fdaisy'], best: ['it_berry', 'dish_pancake'],
     hi: '你好！我是花店的莉芙。農場又有人住了，土壤一定很高興。' },
-  vera: { name: '薇拉', job: '天氣魔法師', love: 1, day: [17.8, 23.4], eve: [16.6, 14], like: ['it_gel', 'it_blue', 'it_herb', 'it_peach', 'it_pumpkin', 'it_icedust', 'it_plume'], best: ['it_mushroom', 'dish_soup'],
+  vera: { name: '薇拉', job: '天氣魔法師', love: 1, day: [17.8, 23.4], eve: [16.6, 14], like: ['it_gel', 'it_blue', 'it_herb', 'it_peach', 'it_pumpkin', 'it_icedust', 'it_plume', 'it_flav', 'it_frose', 'it_fblue'], best: ['it_mushroom', 'dish_soup'],
     hi: '我是薇拉，負責看管天氣祭壇。想換個天氣的話，可以來找我。' },
-  ceres: { name: '賽絲', job: '診所服事', love: 1, day: [23.2, 23.4], eve: [18.6, 13.4], like: ['it_cucumber', 'it_herb', 'it_egg', 'it_milk', 'it_apple', 'it_doll', 'it_spring'], best: ['dish_pancake'],
+  ceres: { name: '賽絲', job: '診所服事', love: 1, day: [23.2, 23.4], eve: [18.6, 13.4], like: ['it_cucumber', 'it_herb', 'it_egg', 'it_milk', 'it_apple', 'it_doll', 'it_spring', 'it_fdaisy', 'it_frose', 'it_flav'], best: ['dish_pancake'],
     hi: '歡迎來到小鎮，我是診所的賽絲。受傷了就來找我，不要硬撐。' },
-  dune: { name: '杜恩', job: '鐵匠', love: 1, day: [6.8, 23.4], eve: [11.2, 14], like: ['it_ore', 'it_potato', 'it_tusk', 'it_corn', 'it_radish', 'it_shell', 'it_gear'], best: ['dish_salad'],
+  dune: { name: '杜恩', job: '鐵匠', love: 1, day: [6.8, 23.4], eve: [11.2, 14], like: ['it_ore', 'it_potato', 'it_tusk', 'it_corn', 'it_radish', 'it_shell', 'it_gear', 'it_fsun', 'it_frose'], best: ['dish_salad'],
     hi: '杜恩，打鐵的。帶材料來，我就幫你做。' },
-  popo: { name: '波波', job: '旅行商人', day: [15.9, 12.2], eve: [15.9, 12.2], like: ['it_wheat', 'it_cucumber', 'it_bless', 'it_doll', 'it_wool', 'it_bellbit'], best: ['dish_tomatoegg'],
+  popo: { name: '波波', job: '旅行商人', day: [15.9, 12.2], eve: [15.9, 12.2], like: ['it_wheat', 'it_cucumber', 'it_bless', 'it_doll', 'it_wool', 'it_bellbit', 'it_fgold', 'it_fsun'], best: ['dish_tomatoegg'],
     hi: '哈囉哈囉！我是波波，種子、藥水、零食樣樣有，看看不用錢！' },
-  barton: { name: '巴頓', job: '牧場主人', day: [25.4, 13.1], eve: [20.6, 16.9], like: ['it_corn', 'it_wool', 'it_apple', 'dish_corn', 'it_moss'], best: ['it_honeymilk', 'it_milk', 'dish_pumpkin'],
+  barton: { name: '巴頓', job: '牧場主人', day: [25.4, 13.1], eve: [20.6, 16.9], like: ['it_corn', 'it_wool', 'it_apple', 'dish_corn', 'it_moss', 'it_fsun', 'it_fdaisy'], best: ['it_honeymilk', 'it_milk', 'dish_pumpkin'],
     hi: '我是巴頓，以前在東邊的草原養牛。看到雞、牛、羊，不要急著揮劍，牠們不會先動手。這包零食你拿著，靠近以後按「捕捉」。' },
-  dolly: { name: '朵莉', job: '布偶裁縫', day: [9, 15.6], eve: [12.8, 15.2], like: ['it_strawberry', 'it_cherry', 'dish_toast', 'dish_strawmilk', 'it_snowfur', 'it_fur'], best: ['it_fluff', 'it_wool', 'dish_applepie'],
+  dolly: { name: '朵莉', job: '布偶裁縫', day: [9, 15.6], eve: [12.8, 15.2], like: ['it_strawberry', 'it_cherry', 'dish_toast', 'dish_strawmilk', 'it_snowfur', 'it_fur', 'it_fpink', 'it_fdaisy'], best: ['it_fluff', 'it_wool', 'dish_applepie'],
     hi: '……（她把布偶舉到臉前面）「你好！我是小布！她是朵莉，她會做布偶，可是她很怕生！」' },
 };
 /* 生日：[當天遇到時, 收到禮物時, 主角生日時] */
@@ -51,10 +51,10 @@ const SPOT = ['農場池邊', '小鎮廣場', '低語森林'], DATE = {
   leon: [2, '以前我進森林只看得到魔物。今天才發現，這裡的光這麼漂亮。', '那以後常來看', '你還是盯著魔物比較好'], liv: [0, '你看，水邊開了好多小白花。它們好像是專程來等我們的。', '我也是專程來的', '回去要記得澆水'], vera: [1, '廣場的人都在看我們。……沒關係，讓他們看。', '那就牽著手走', '他們是在看祭壇吧'],
   ceres: [0, '好久沒有這樣坐著，什麼都不用做了。可以借我靠一下嗎？', '靠多久都可以', '你是不是發燒了'], dune: [1, '這張長椅的鐵架是我打的。……坐起來還行嗎？', '比家裡的椅子還舒服', '有一點歪'],
 }, DATE_ANY = ['池水好清澈，看得到我們兩個人的影子。', '傍晚的廣場很熱鬧，跟你一起走，好像特別慢。', '聽，風吹過樹葉的聲音。這裡只有我們兩個。'];
-/* 現在的戀人、未婚夫妻或伴侶；taken：另外有心上人了。舊存檔若跟好幾位都告白過，求婚時再決定是誰 */
-const loverOf = () => S.spouse || S.wed || S.lover || null, taken = v => !!VIL[v].love && !!loverOf() && loverOf() !== v, isLove = v => loverOf() === v;
+/* 可以同時和好幾位交往（S.lovers），結婚只能一位（S.wed 明天結婚、S.spouse 伴侶）。loverOf：最親近的那一位；wedOther：已經和別人結婚或訂婚 */
+const lovers = () => S.lovers || [], loverOf = () => S.spouse || S.wed || lovers().slice(-1)[0] || null, isLove = v => S.spouse === v || S.wed === v || lovers().includes(v), addLove = v => { if (!isLove(v)) S.lovers = lovers().concat(v); }, wedOther = v => !!(S.spouse || S.wed) && S.spouse !== v && S.wed !== v;
 const itm = (t, k) => (typeof t === 'function' ? t(k) : t).replace('{i}', itemName(k));
-const canGo = v => MATE[v] && (hearts(v) >= 3 || S.spouse === v), canDate = v => MATE[v] && hearts(v) >= 4 && !taken(v);
+const canGo = v => MATE[v] && (hearts(v) >= 3 || S.spouse === v), canDate = v => MATE[v] && hearts(v) >= 4;
 /* 目前能接的委託：先跑專屬三件，之後每天隨機一件 */
 function reqOf(v) {
   if (S.rq.some(r => r.v === v) || xiMiss(v)) return null; const i = S.rd[v] || 0; if (i < 3) return { ...REQ[v][i], v };
@@ -102,22 +102,22 @@ const NPC = {
     const tale = STORY.nextOf(v); c.push({ t: '聊天', fn: () => NPC.chat(v) }); c.push({ t: S.gift[v] ? '送禮（今天送過了）' : NPC.born(v) ? '送生日禮物' : '送禮', off: !!S.gift[v], fn: () => UI.giftPick(v) });
     if (r) c.push({ t: '問問委託', fn: () => UI.say(V.name, 'face_' + v, `「${r.t}」${r.x}（${reqGoal(r)}，謝禮：${giftText(r.gift)}）`, [{ t: '接下委託', fn: () => { if (acceptReq(r)) NPC.menu(v, SAY[v].r[0]); } }, { t: '改天再說', fn: () => NPC.menu(v, '沒關係，想到再來。') }]) });
     else if (act) c.push({ t: `委託進度 ${reqNow(act)}/${act.n}`, fn: () => NPC.menu(v, `${SAY[v].r[0]}（${reqGoal(act)}）`) });
-    const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather], xilo: ['驛站補給', UI.post], ewan: ['看家具', () => UI.furn()] }[v]; if (v === 'vera') c.unshift({ t: '調製藥水', fn: () => UI.brew(), main: 1 }); if (v === 'dolly') c.unshift({ t: `羊毛換布偶（${has('it_wool')}/3）`, off: has('it_wool') < 3, main: 1, fn: () => { take('it_wool', 3); give('it_doll'); UI.got('it_doll', 1); SFX.win(); save(); NPC.menu(v, '……好了。眼睛縫得有點歪。可是，這樣比較像在笑。'); } }); if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
+    const own = { leon: ['上課', UI.school], popo: ['買賣', UI.shop], liv: ['買花', () => UI.flora()], dune: ['打造與強化', UI.bench], ceres: ['治療', UI.clinic], vera: ['看天氣', UI.weather], xilo: ['驛站補給', UI.post], ewan: ['看家具', () => UI.furn()] }[v]; if (v === 'vera') c.unshift({ t: '調製藥水', fn: () => UI.brew(), main: 1 }); if (v === 'dolly') c.unshift({ t: `羊毛換布偶（${has('it_wool')}/3）`, off: has('it_wool') < 3, main: 1, fn: () => { take('it_wool', 3); give('it_doll'); UI.got('it_doll', 1); SFX.win(); save(); NPC.menu(v, '……好了。眼睛縫得有點歪。可是，這樣比較像在笑。'); } }); if (own) c.splice(0, 0, { t: own[0], fn: own[1], main: 1 });
     if (S.mate === v) c.push({ t: '今天先到這裡', fn: () => { S.mate = null; WORLD.mateOff(); UI.say(V.name, 'face_' + v, '好，那我先回去了。下次再叫我。', [{ t: '謝謝你', fn: UI.close }]); } });
     else if (MATE[v]) c.push({ t: canGo(v) ? '一起去冒險' : '一起冒險（3 心）', off: !canGo(v), fn: () => { S.mate = v; WORLD.mateOn(v); SFX.love(); UI.say(V.name, 'face_' + v, MATE[v].go, [{ t: '出發！', main: 1, fn: UI.close }], MATE[v].job); } });
     if (canDate(v)) { const w = 3 - (S.day - ((S.dt = S.dt || {})[v] || -9)); c.push({ t: w > 0 ? `約會（${w} 天後）` : '約會', off: w > 0 || S.min >= 21 * 60, fn: () => NPC.date(v) }); }
-    if (tale) c.unshift({ t: `♥ ${V.name}好像有話想說`, wide: 1, main: 1, fn: () => { UI.close(); STORY.play(tale); } }); c.push({ t: '離開', fn: UI.close }); NPC.errand(v, c, t => NPC.menu(v, t)); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
+    if (tale) c.unshift({ t: tale.prop ? `♥ 向${V.name}求婚（只能和一位結婚）` : `♥ ${V.name}好像有話想說`, wide: 1, main: 1, fn: () => { UI.close(); STORY.play(tale); } }); c.push({ t: '離開', fn: UI.close }); NPC.errand(v, c, t => NPC.menu(v, t)); UI.say(V.name, 'face_' + v, t, c, `${V.job}　${'♥'.repeat(hearts(v))}${'♡'.repeat(10 - hearts(v))}`);
   },
   /* 每天第一次聊天會聊一個話題，可以選怎麼回答；之後是隨口說的話 */
   chat(v) {
     const V = VIL[v], h = hearts(v), f = 'face_' + v; if (!S.talk[v]) {
-      S.talk[v] = 1; love(v, 14); if (fest('red', 0)) { give('coin', fest('red')); UI.toast(`${V.name}給了你一個紅包`, 1); } exp('social', 2); const P = TOPIC[v].concat(!taken(v) && FLIRT[v] || []), l = P.map((t, i) => i).filter(i => h >= P[i][0]), old = (S.tp = S.tp || {})[v] || [], fresh = l.filter(i => !old.includes(i)), i = pickOne(fresh.length ? fresh : l), t = P[i]; S.tp[v] = fresh.length > 1 ? old.concat(i) : [i];
+      S.talk[v] = 1; love(v, 14); if (fest('red', 0)) { give('coin', fest('red')); UI.toast(`${V.name}給了你一個紅包`, 1); } exp('social', 2); const P = TOPIC[v].concat(FLIRT[v] || []), l = P.map((t, i) => i).filter(i => h >= P[i][0]), old = (S.tp = S.tp || {})[v] || [], fresh = l.filter(i => !old.includes(i)), i = pickOne(fresh.length ? fresh : l), t = P[i]; S.tp[v] = fresh.length > 1 ? old.concat(i) : [i];
       return UI.say(V.name, f, t[1], t.slice(2).map(([a, b, n]) => ({ t: a, wide: 1, fn: () => { love(v, n); SFX.ok(); UI.say(called('{n}'), 'face_hero', a, [{ t: '……', fn: () => NPC.menu(v, b) }]); } })), V.job);
     }
     const now = NOTE[v].filter(n => n[0]() && !(seaOf() === 3 && /雨/.test(n[1]))).map(n => typeof n[1] === 'function' ? n[1]() : n[1]), pool = NPC.pool(v), cs = chapSay(v); if (cs) now.push(cs, cs); let t = pickOne(now.length && Math.random() < .5 ? now : pool); if (t === NPC.last) t = pickOne(pool); NPC.last = t; NPC.menu(v, t);
   },
   /* 目前的關係可以說的話 */
-  pool(v) { const V = SAY[v], h = hearts(v); if (S.spouse === v) return V.w.d.concat(V.w[S.min < 720 ? 'm' : S.min >= OPEN_AT ? 'n' : 'd']); if (isLove(v)) return V.l.concat(V.s, V.c); return h >= 6 ? V.c.concat(V.b, taken(v) ? [] : V.s || []) : h >= 3 ? V.b.concat(V.a) : V.a; },
+  pool(v) { const V = SAY[v], h = hearts(v); if (S.spouse === v) return V.w.d.concat(V.w[S.min < 720 ? 'm' : S.min >= OPEN_AT ? 'n' : 'd']); if (isLove(v)) return V.l.concat(V.s, V.c); return h >= 6 ? V.c.concat(V.b, V.s || []) : h >= 3 ? V.b.concat(V.a) : V.a; },
   home(v) { const w = SAY[v].w; return pickOne(festOf(S.day) ? w.f : S.min < 720 ? w.m : S.min >= OPEN_AT ? w.n : w.d); },
   gift(v, k) { const V = VIL[v]; S.gift[v] = 1; take(k); exp('social', 3); const bd = NPC.born(v); const b = V.best.includes(k), l = V.like.includes(k); love(v, (b ? 80 : l ? 45 : 22) * (bd ? 5 : 1), bd); if (bd) { SFX.win(); return UI.say(V.name, 'face_' + v, HB[v][1], [{ t: '生日快樂！', main: 1, fn: () => NPC.menu(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)) }], '生日'); } SFX[b || l ? 'love' : 'ok'](); NPC.event(v, itm(SAY[v].g[b ? 0 : l ? 1 : 2], k)); },
   event(v, t) { NPC.menu(v, t); },
@@ -132,7 +132,7 @@ const NPC = {
   },
 /* 婚禮：誓言與最後一句每位伴侶不同 */
   wedding() {
-    const v = S.wed, V = VIL[v], W = SAY[v], sp = (t, b, fn) => UI.say(V.name, 'face_' + v, t, [{ t: b, main: 1, fn }], '婚禮'); S.spouse = S.lover = v; S.wed = null; S.f[v] = 1000; save(); SFX.wed();
+    const v = S.wed, V = VIL[v], W = SAY[v], sp = (t, b, fn) => UI.say(V.name, 'face_' + v, t, [{ t: b, main: 1, fn }], '婚禮'); addLove(v); S.spouse = v; S.wed = null; S.f[v] = 1000; save(); SFX.wed();
     UI.say('旁白', 'it_ring', S.sc.m7 ? '風鈴響了。全鎮的人都來到廣場，花瓣落得到處都是。' : '全鎮的人都來到廣場，花瓣落得到處都是。', [{ t: `看向${V.name}`, main: 1, fn: () => sp(W.vow, '牽起手', () => ME('我也是。往後的每一天，請多多指教。', '交換戒指', () => sp(W.end, '一起回家', () => UI.say('旁白', 'it_ring', `你和${V.name}結婚了！${V.name}搬進農場，每天早上會幫你準備東西。`, [{ t: '回農場', main: 1, fn: () => { UI.close(); WORLD.go('farm'); } }])), '婚禮')) }], '婚禮');
   },
 };

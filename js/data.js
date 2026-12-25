@@ -30,6 +30,9 @@ const GROW = { wild: .4, herb: .4, mush: .4, bush: .5, ftree: .5, stump: .65, ro
 const inSea = k => CROPS[k].se.includes(seaOf());
 /* cat：出荷箱分類；hp/rp：吃了恢復多少 */
 const ITEMS = {
+  /* 花店的花。flower：哪幾季有賣；圖片取自野外圖集（art.js 的 FLOWER_PIC） */
+  it_fdaisy: { name: '小雛菊', cat: '道具', price: 25, sell: 10, flower: [0, 1, 2, 3], from: '小小的白花，看著心情就變好' }, it_frose: { name: '玫瑰', cat: '道具', price: 120, sell: 48, flower: [0, 1, 2, 3], from: '送給喜歡的人' }, it_fpink: { name: '櫻草花', cat: '道具', price: 45, sell: 18, flower: [0], from: '春天第一個開的花' }, it_firis: { name: '鳶尾花', cat: '道具', price: 65, sell: 26, flower: [0, 1], from: '莉芙的外婆最喜歡的花' },
+  it_flav: { name: '薰衣草', cat: '道具', price: 60, sell: 24, flower: [1], from: '放在枕頭邊，會睡得很好' }, it_fsun: { name: '向日葵', cat: '道具', price: 70, sell: 28, flower: [1, 2], from: '跟著太陽轉的花' }, it_fgold: { name: '金盞花', cat: '道具', price: 45, sell: 18, flower: [2], from: '顏色像剛出爐的麵包' }, it_fblue: { name: '藍星花', cat: '道具', price: 55, sell: 22, flower: [3], from: '在冷冷的天氣裡開得最好' },
   it_potato: { name: '地瓜', cat: '作物', sell: 20, hp: 8, rp: 6 }, it_wheat: { name: '小麥', cat: '作物', sell: 10 }, it_tomato: { name: '蕃茄', cat: '作物', sell: 18, hp: 10, rp: 8 }, it_cucumber: { name: '小黃瓜', cat: '作物', sell: 13, hp: 9, rp: 9 }, it_berry: { name: '藍莓', cat: '作物', sell: 25, hp: 8, rp: 12 },
   it_strawberry: { name: '草莓', cat: '作物', sell: 22, hp: 8, rp: 12 }, it_corn: { name: '玉米', cat: '作物', sell: 26, hp: 14, rp: 8 }, it_pumpkin: { name: '南瓜', cat: '作物', sell: 95, hp: 18, rp: 12 }, it_radish: { name: '白蘿蔔', cat: '作物', sell: 28, hp: 12, rp: 6 },
   it_cherry: { name: '櫻桃', cat: '作物', sell: 24, hp: 8, rp: 14 }, it_peach: { name: '桃子', cat: '作物', sell: 28, hp: 16, rp: 14 }, it_apple: { name: '蘋果', cat: '作物', sell: 24, hp: 14, rp: 12 }, it_orange: { name: '橘子', cat: '作物', sell: 26, hp: 10, rp: 18 },

@@ -13,7 +13,7 @@ function validSave(j) { return !!(j && j.v === 2 && j.inv && j.plots && Array.is
 const GONE = { it_carp: 18, it_trout: 32, it_rainbow: 90, it_can: 1, dish_fish: 70 };
 function unfish(s) { for (const k in GONE) for (const o of [s.inv, s.box, s.ship]) if (o && o[k]) { if (o !== s.ship) s.coin += GONE[k] * o[k]; delete o[k]; } s.rq = (s.rq || []).filter(r => !(r.k in GONE)); return grown(s); }
 /* 新劇本以前的存檔：看過最後一段個人故事的，如果只有一位，就是戀人；開店天數用上菜數估 */
-function grown(s) { if (s.lover === undefined) { const l = ['leon', 'liv', 'vera', 'ceres', 'dune'].filter(v => (s.sc || {})[v + '3']); s.lover = s.spouse || s.wed || (l.length === 1 ? l[0] : null); } if (s.stat && s.stat.open == null) s.stat.open = Math.floor((s.stat.serve || 0) / 10); return s; }
+function grown(s) { if (!Array.isArray(s.lovers)) { const l = ['leon', 'liv', 'vera', 'ceres', 'dune', 'xilo', 'ewan'].filter(v => (s.sc || {})[v + '3']); s.lovers = [...new Set([...l, s.lover, s.wed, s.spouse].filter(Boolean))]; delete s.lover; } if (s.stat && s.stat.open == null) s.stat.open = Math.floor((s.stat.serve || 0) / 10); return s; }
 function readSave() { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); return validSave(j) ? unfish(Object.assign(newSave(), j)) : null; } catch (e) { return null; } }
 function save() { if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); saveOK = true; } catch (e) { saveOK = false; } }
 function saveCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
@@ -89,17 +89,32 @@ function petTake(p) { const b = p.bag || {}; for (const k in b) if (b[k]) { give
 const goPet = () => { const p = S.pets[S.go]; return p && p.job === 'go' ? MOBS[p.k].pet : ''; };
 /* 白天、沒下雨時，做農耕的魔物在田裡；其他時間都在小屋 */
 const petOut = p => p.job === 'farm' && p.f >= HELP[0][0] && S.min >= 6 * 60 && S.min < 18 * 60 && S.wx === 'sun';
-const PETMAX = 12, HELP = [[3, '澆水'], [5, '收成'], [7, '播種'], [9, '翻土除草']], helpOf = p => HELP.filter(h => p.f >= h[0]).map(h => h[1]), helpN = p => 2 + p.f;
-function petFarm(p, R) {
-  let n = helpN(p); const did = [], each = (word, test, fn) => { let c = 0; for (let y = FIELD.y; y < FIELD.y + FIELD.h; y++) for (let x = FIELD.x; x < FIELD.x + FIELD.w; x++) { const id = x + ',' + y; if (n > 0 && test(S.plots[id], id)) { fn(S.plots[id], id); n--; c++; } } if (c) { const o = did.findIndex(t => t.startsWith(word + ' ')); if (o < 0) did.push(`${word} ${c} 格`); else did[o] = `${word} ${parseInt(did[o].slice(word.length)) + c} 格`; } }, sd = q => 'seed_' + q.was;
-  if (p.f >= 5) { each('收成', q => q && q.c && !q.x && q.g >= CROPS[q.c].days, (q, id) => { const c = q.c; reap(id); if (R.ripe[c] && !--R.ripe[c]) delete R.ripe[c]; }); for (const id in S.trees) { const t = S.trees[id]; if (t.n > 0 && n > 0) { give('it_' + t.k, t.n); did.push(`摘了 ${t.n} 個${TREES[t.k].name}`); t.n = 0; n--; } } }
-  const wet = () => each('澆水', q => q && q.c && !q.x && !q.w && q.g < CROPS[q.c].days, q => { q.w = 1; if (q.s == null) q.s = S.min; });
-  wet();
-  if (p.f >= 9) each('除草翻土', (q, id) => !treeAt(id) && (S.junk[id] || (q && q.x)), (q, id) => { delete S.junk[id]; S.plots[id] = { c: null, g: 0, w: 0, was: q && q.c }; });
-  if (p.f >= 7) each('播種', q => q && !q.c && q.was && has(sd(q)), q => { take(sd(q)); Object.assign(q, { c: q.was, up: 0, g: 0, r: 0, d: 0, x: 0, s: q.w ? S.min : null }); });
-  if (p.f >= 7) wet();
-  if (did.length) R.pets.push(`${p.n}幫忙${did.join('、')}`);
+const PETMAX = 12, HELP = [[1, '澆水'], [3, '收成'], [5, '播種'], [7, '翻土除草']], helpOf = p => HELP.filter(h => p.f >= h[0]).map(h => h[1]), helpN = p => 4 + p.f * 2;
+/* 田裡的活，照順序找：[要幾顆心, 名稱, 這一格能不能做, 做]。做完回傳收到的東西 */
+const seedBack = q => 'seed_' + q.was, PET_DO = [
+  [3, '收成', id => { const q = S.plots[id]; return q && q.c && !q.x && q.g >= CROPS[q.c].days; }, id => reap(id)[0]],
+  [3, '摘果子', id => S.trees[id] && S.trees[id].n > 0, id => { const t = S.trees[id]; give('it_' + t.k, t.n); t.n = 0; return 'it_' + t.k; }],
+  [1, '澆水', id => { const q = S.plots[id]; return q && q.c && !q.x && !q.w && q.g < CROPS[q.c].days; }, id => { const q = S.plots[id]; q.w = 1; if (q.s == null) q.s = S.min; }],
+  [7, '除草翻土', id => !treeAt(id) && (S.junk[id] || (S.plots[id] && S.plots[id].x)), id => { const q = S.plots[id]; delete S.junk[id]; S.plots[id] = { c: null, g: 0, w: S.wx === 'sun' ? 0 : 1, was: q && q.c }; }],
+  [5, '播種', id => { const q = S.plots[id]; return q && !q.c && q.was && has(seedBack(q)); }, id => { const q = S.plots[id]; take(seedBack(q)); Object.assign(q, { c: q.was, up: 0, g: 0, r: 0, d: 0, x: 0, s: q.w ? S.min : null }); }]];
+/* 今天的工作紀錄：做了幾格、做到幾點、各做了什麼 */
+const petDay = p => p.dn && p.dn.day === S.day ? p.dn : p.dn = { day: S.day, n: 0, t: 6 * 60, log: {} }, petLeft = p => Math.max(0, helpN(p) - petDay(p).n), petCan = (p, t) => p.f >= PET_DO[t.i][0] && !!PET_DO[t.i][2](t.id);
+/* 離 (x, y) 最近、還沒有別隻在做的一格 */
+function petTask(p, x, y, busy = []) {
+  for (let i = 0; i < PET_DO.length; i++) {
+    const [need, w, ok] = PET_DO[i]; if (p.f < need) continue; let best = null; const see = (id, tx, ty) => { if (busy.includes(id) || !ok(id)) return; const d = x == null ? 0 : Math.hypot(tx - x, ty - y); if (!best || d < best.d) best = { i, w, id, x: tx, y: ty, d }; };
+    if (w === '摘果子') for (const id in S.trees) { const [a, b] = id.split(',').map(Number); see(id, a + 1, b + 2.15); } else for (let b = FIELD.y; b < FIELD.y + FIELD.h; b++) for (let a = FIELD.x; a < FIELD.x + FIELD.w; a++) see(a + ',' + b, a + .5, b + .5);
+    if (best) return best;
+  } return null;
 }
+function petDo(p, t) { const D = petDay(p), it = PET_DO[t.i][3](t.id); D.n++; D.log[t.w] = (D.log[t.w] || 0) + 1; return it; }
+/* 你不在農場的時候，每 10 分鐘做一格；回來時補上。睡覺前（all）把今天的份做完 */
+function petCatch(p, all) {
+  const D = petDay(p), end = Math.min(S.min, 18 * 60); let n = all ? 99 : S.wx === 'sun' ? Math.floor((end - D.t) / 10) : 0; if (p.job !== 'farm') return; if (!all && end > D.t) D.t = end;
+  for (let t; n > 0 && petLeft(p) && (t = petTask(p)); n--) petDo(p, t);
+}
+const petLog = p => Object.entries(petDay(p).log).map(([w, n]) => `${w} ${n} ${w === '摘果子' ? '棵' : '格'}`).join('、');
+const petNote = p => { const D = petDay(p), a = D.n ? `今天${petLog(p)}（${D.n}/${helpN(p)}）` : ''; return S.wx !== 'sun' ? a || '今天下雨，待在小屋。田裡的事睡覺前會做完' : !petLeft(p) ? a + '，做完了' : !petTask(p) ? (a ? a + '。' : '') + '田裡現在沒有牠會做的事' : S.min >= 18 * 60 ? (a ? a + '。' : '') + '剩下的睡覺前會做完' : a || '正要去田裡'; };
 /* 舊存檔：以前就在澆水的魔物，好感補到可以下田 */
 function petFix() { if (S.pv) return; S.pv = 1; S.trees = S.trees || {}; S.pets.forEach(p => { p.f = Math.max(3, p.f); }); }
 
@@ -110,6 +125,8 @@ function nextDay(faint) {
   const R = { ripe: {}, dead: 0, dry: 0, lost: 0, pay: 0, pets: [], notes: [] };
   // 出荷箱結帳
   for (const k in S.box) { R.pay += Math.round(sellOf(k) * S.box[k] * fest('ship')); S.ship[k] = (S.ship[k] || 0) + S.box[k]; } S.box = {}; S.coin += R.pay;
+  // 下田的魔物把今天的份做完，再換日
+  S.pets.forEach(p => { if (p.job !== 'farm') return; petCatch(p, 1); const l = petLog(p); if (l) R.pets.push(`${p.n}昨天幫忙${l}`); });
   // 作物成長
   for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x) { const d = CROPS[p.c].days; if (p.g < d) { if (p.w) { p.d = 0; p.g++; if (p.g >= d) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } else { p.d = (p.d || 0) + 1; if (p.d >= 2) { p.x = 1; R.dead++; } else R.dry++; } } } p.w = 0; }
   S.day++; S.min = DAY_START; S.wx = S.wn; S.wn = rollWx(S.day + 1); S.buff = null; S.full = 0; S.rest = restOf(); S.opened = 0; S.talk = {}; S.gift = {};
@@ -122,7 +139,7 @@ function nextDay(faint) {
   // 魔物夥伴：好感夠高的會下田，沒去冒險的每天會產東西
   let outs = 0; const more = (k, w) => S.pets.reduce((a, p) => a + (p.k === k && p.job !== 'go' ? p.f * w : 0), 0), crow = Math.min(.3, more('hen', .02));
   if (crow) { let c = 0; for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x && p.g < CROPS[p.c].days && Math.random() < crow) { p.g++; c++; if (p.g >= CROPS[p.c].days) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } } if (c) R.pets.push(`咕咕雞的啼叫讓 ${c} 格作物多長了一天`); }
-  S.pets.forEach(p => { const fed = p.fed; p.day = 0; p.fed = 0; if (p.job === 'farm' && p.f >= HELP[0][0]) petFarm(p, R); if (p.job !== 'go') { petMake(p, fed); if (bagN(p)) outs++; } });
+  S.pets.forEach(p => { const fed = p.fed; p.day = 0; p.fed = 0; if (p.job !== 'go') { petMake(p, fed); if (bagN(p)) outs++; } });
   if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去魔物小屋收`);
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
