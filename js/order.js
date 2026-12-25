@@ -8,7 +8,7 @@ const ORD_TX = {
   g_1: ['明天要去探險！冒險隊需要很多補給！'], g_2: ['……想帶去學校，跟大家一起吃。'], g_3: ['讀書會的點心，就拜託您了。'], g_4: ['老朋友要來下棋。……普通的就好。'], g_5: ['鄰居的孩子們要來玩，總要有點好吃的。'],
 };
 const ORD = (() => {
-  const MAX = 3, list = () => S.ord = S.ord || [], hold = k => list().reduce((a, o) => a + (o.k === k ? o.n : 0), 0), free = k => Math.max(0, has(k) - hold(k));
+  const MAX = 3, list = () => S.ord = S.ord || [], hold = k => list().reduce((a, o) => a + (o.k === k ? o.n : 0), 0), free = k => Math.max(0, has(k) - hold(k) - VIP.hold(k));
   /* 今天的新訂單：照日子決定，重開遊戲不會變 */
   function offers() {
     const R = rng(S.day * 131 + 17), pick = l => l[Math.floor(R() * l.length)], out = []; R(); R(); let D = DISHES.filter(d => COOK.known(d.id)); if (D.length < 4) D = D.concat(DISHES.filter(d => d.lv < 1 && !D.includes(d))); const st = starOf(), who = Object.keys(ORD_TX).filter(v => !VIL[v] || S.met[v]), used = [];

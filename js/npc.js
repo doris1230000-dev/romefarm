@@ -67,7 +67,7 @@ const ME = (t, btn, fn, sub) => UI.say(called('{n}'), 'face_hero', t, [{ t: btn,
 
 /* 對話主流程 */
 const NPC = {
-  mark(v) { if (FAIR.is(v)) return '祭'; if (DATING.now(v) && WORLD && WORLD.npcs.some(o => o.v === v && o.date)) return '♥'; const e = erNow(); if (e && e.v === v && (!erOn(e) || erReady(e)) || heard(v)) return '!'; if (v === 'ge') return ''; const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; if (S.met[v] && NPC.born(v) && !S.gift[v]) return '禮'; return STORY.nextOf(v) ? '♥' : !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
+  mark(v) { if (FAIR.is(v)) return '祭'; if (CON.is(v)) return S.ct.r == null ? '賽' : ''; if (DATING.now(v) && WORLD && WORLD.npcs.some(o => o.v === v && o.date)) return '♥'; const e = erNow(); if (e && e.v === v && (!erOn(e) || erReady(e)) || heard(v)) return '!'; if (v === 'ge') return ''; const r = S.rq.find(q => q.v === v); if (r && reqReady(r)) return '!'; if (S.met[v] && NPC.born(v) && !S.gift[v]) return '禮'; return STORY.nextOf(v) ? '♥' : !S.met[v] || (!r && (S.rd[v] || 0) < 3) ? '?' : ''; },
   /* 葛爺爺：短暫回來的那幾天，站在餐廳門口 */
   ge(t) { const i = S.er.ge == null ? -1 : S.er.ge; if (!t) S.er.ge = (i + 1) % GESAY.length; const c = [{ t: '再聊一下', fn: () => NPC.ge() }, { t: '離開', fn: UI.close }]; NPC.errand('ge', c, NPC.ge); UI.say('葛爺爺', 'face_ge', t || GESAY[S.er.ge], c, '以前的農場主人'); },
   /* 章間的拜託：放在對話選單最上面 */
@@ -77,7 +77,7 @@ const NPC = {
     if (e.v !== v) return; if (!erOn(e)) top(`有事想拜託你：${e.t}`, () => { UI.close(); STORY.play(e.ask); }); else if (erReady(e)) top(`交付：${e.t}`, () => { UI.close(); STORY.play(e.end); }); else c.unshift({ t: `${e.t}：${erText(e)}`, wide: 1, off: 1 });
   },
   open(v, plain) {
-    if (v === 'ge') return NPC.ge(); if (v === 'kid') return KID.open(); if (v === 'snow') return WOLF.open(); if (S.met[v] && (DATING.meet(v) || (!plain && FAIR.open(v)) || DATING.sorry(v))) return; const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
+    if (v === 'ge') return NPC.ge(); if (v === 'kid') return KID.open(); if (v === 'snow') return WOLF.open(); if (S.met[v] && (DATING.meet(v) || (!plain && (FAIR.open(v) || CON.open(v))) || DATING.sorry(v))) return; const V = VIL[v], say = (t, c, after) => UI.say(V.name, 'face_' + v, t, c, after), menu = t => NPC.menu(v, t);
     if (!S.met[v]) {
       S.met[v] = 1; love(v, 20); count('meet');
       if (v === 'leon') return say(V.hi, [{ t: '收下鐵劍', fn: () => { S.own.push('gear_sword'); S.w = 'gear_sword'; WORLD.look(); count('weapon'); SFX.win(); say('這把鐵劍給你。點魔物就會自動走過去攻擊，右下角是劍士的招式。', [{ t: '謝謝！', fn: () => menu('還有什麼想問的嗎？') }]); } }]);

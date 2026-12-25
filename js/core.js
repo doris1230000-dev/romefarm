@@ -126,7 +126,7 @@ function nextDay(faint) {
   // 出荷箱結帳
   for (const k in S.box) { R.pay += Math.round(sellOf(k) * S.box[k] * fest('ship')); S.ship[k] = (S.ship[k] || 0) + S.box[k]; } S.box = {}; S.coin += R.pay;
   // 下田的魔物把今天的份做完，再換日
-  S.pets.forEach(p => { if (p.job !== 'farm') return; petCatch(p, 1); const l = petLog(p); if (l) R.pets.push(`${p.n}昨天幫忙${l}`); });
+  S.pets.forEach(p => { if (p.job !== 'farm') return; petCatch(p, 1); const l = petLog(p); if (l) R.pets.push(`${p.n}昨天幫忙${l}`); }); KID.care(R);
   // 作物成長
   for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x) { const d = CROPS[p.c].days; if (p.g < d) { if (p.w) { p.d = 0; p.g++; if (p.g >= d) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } else { p.d = (p.d || 0) + 1; if (p.d >= 2) { p.x = 1; R.dead++; } else R.dry++; } } } p.w = 0; }
   S.day++; S.min = DAY_START; S.wx = S.wn; S.wn = rollWx(S.day + 1); S.buff = null; S.full = 0; S.rest = restOf(); S.opened = 0; S.talk = {}; S.gift = {};
@@ -143,7 +143,7 @@ function nextDay(faint) {
   if (outs) R.pets.push(`${outs} 隻魔物夥伴有東西要給你，去魔物小屋收`);
   if (S.mate) { love(S.mate, 20); R.notes.push(`${VIL[S.mate].name}陪你冒險了一天，好感變好了`); S.mate = null; }
   if (S.spouse) { const g = pickOne(['dish_bakedpotato', 'dish_soup', 'dish_tomatoegg', 'it_red']); give(g); R.notes.push(`${VIL[S.spouse].name}準備了${itemName(g)}`); }
-  DATING.night(R); ORD.night(R); ALB.check();
+  DATING.night(R); ORD.night(R); CON.night(R); VIP.night(R); ALB.check();
   if (kidBday()) R.notes.unshift(`今天是${kidName()}的生日，${kidAge()} 歲了`);
   if (S.day % 30 === 1) R.notes.unshift(['春天到了，櫻花開了。草莓、小麥、小黃瓜正當季', '夏天到了，天氣變熱了。玉米、蕃茄、藍莓正當季', '秋天到了，葉子都變色了。南瓜、地瓜、藍莓正當季', '冬天到了，風鈴鎮下雪了。白蘿蔔、地瓜、小麥正當季'][seaOf()]);
   // 日曆：節日、生日

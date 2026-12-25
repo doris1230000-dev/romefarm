@@ -9,7 +9,7 @@ const kidPar = () => S.kid && S.kid.p || '爸爸', kidSp = () => { const w = KID
 const kidBorn = () => { const y = (S.kid.d - 1) % 120; return [Math.floor(y / 30), y % 30 + 1]; }, kidBday = () => kidNamed() && S.day > S.kid.d && onDay(kidBorn()), kidAge = () => Math.floor((S.day - S.kid.d) / 120), kidHearts = () => Math.min(10, Math.floor((S.kid.f || 0) / 100));
 const kidLove = n => { S.kid.f = Math.min(1000, (S.kid.f || 0) + n); }, kidText = t => String(t).replace(/\{kid\}/g, kidName()).replace(/\{par\}/g, kidPar()).replace(/\{sp\}/g, kidSp()).replace(/(里昂|杜恩)叔叔|(莉芙)姐姐/g, (m, a, b) => S.spouse && VIL[S.spouse].name === (a || b) ? kidSp() : m);
 /* 現在該在哪張地圖：早上和傍晚以後在家，天氣好的白天在農場玩 */
-const kidAt = () => !kidBig() ? '' : S.wx === 'sun' && S.min >= 510 && S.min < 1080 ? 'farm' : 'home';
+const kidAt = () => !kidBig() ? '' : kidJob() === 'barn' && S.min >= 510 && S.min < 1080 ? 'barn' : S.wx === 'sun' && S.min >= 510 && S.min < 1080 ? 'farm' : 'home';
 
 const sp7 = (o, e = '') => () => S.spouse && o[S.spouse] ? S.spouse + e + ': ' + o[S.spouse] : 0, KID_CAST = (a, b) => () => ({ ...(S.spouse && { [S.spouse]: a }), ...b }), KID_ONLY = { kid: 1, who: () => S.spouse };
 const kidSay = f => () => { if (!WORLD || !WORLD.cine || WORLD.cine.re) return; f(); };
@@ -71,10 +71,10 @@ const KID = (() => {
   const FAV = { b: ['dish_bakedpotato', 'dish_corn', 'dish_pancake', 'it_strawberry', 'dish_applepie', 'dish_pizza', 'dish_cookie'], g: ['dish_strawmilk', 'dish_bakedpotato', 'dish_pancake', 'dish_orange', 'it_cherry', 'dish_icecream', 'dish_strawcake'] };
   const FIND = [['it_fdaisy', 'it_herb', 'it_berry'], ['it_herb', 'it_berry', 'it_fdaisy'], ['it_mushroom', 'it_potato', 'it_herb'], ['it_wood', 'it_mushroom', 'it_herb']], last = {};
   const one = (l, k) => { let t = pickOne(l); if (l.length > 1) while (t === last[k]) t = pickOne(l); last[k] = t; return t; };
-  const talk = () => { const n = NOW.filter(q => q[0]()).flatMap(q => q[1]); if (kidBday()) return '我今天生日！我大一歲了，你看，有沒有變高？'; return one(n.length && Math.random() < .4 ? n : [...LINES, ...SEA[seaOf()], ...(BYSP[S.spouse] || []), ...(kidHearts() >= 5 ? [...HI, ...HI] : [])], 'k'); };
+  const talk = () => { const jt = KID.jobTalk(); if (jt && !kidBday()) return jt; const n = NOW.filter(q => q[0]()).flatMap(q => q[1]); if (kidBday()) return '我今天生日！我大一歲了，你看，有沒有變高？'; return one(n.length && Math.random() < .4 ? n : [...LINES, ...SEA[seaOf()], ...(BYSP[S.spouse] || []), ...(kidHearts() >= 5 ? [...HI, ...HI] : [])], 'k'); };
   const say = (t, c, sub) => UI.say(kidName(), 'face_' + kidArt(), kidText(t), c.map(q => ({ ...q, t: kidText(q.t) })), sub || `${'♥'.repeat(kidHearts())}${'♡'.repeat(10 - kidHearts())}`);
   function menu(t) {
-    const k = S.kid; say(t, [{ t: '聊天', main: 1, fn: () => menu(talk()) }, { t: k.y === S.day ? '一起玩（今天玩過了）' : '一起玩', off: k.y === S.day, fn: play }, { t: k.e === S.day ? '給點心（今天吃過了）' : '給點心', off: k.e === S.day, fn: () => UI.kidSnack() }, { t: '離開', fn: UI.close }]);
+    const k = S.kid; say(t, [{ t: '聊天', main: 1, fn: () => menu(talk()) }, { t: k.y === S.day ? '一起玩（今天玩過了）' : '一起玩', off: k.y === S.day, fn: play }, { t: k.e === S.day ? '給點心（今天吃過了）' : '給點心', off: k.e === S.day, fn: () => UI.kidSnack() }, ...(KID.able() ? [{ t: '幫什麼忙', fn: KID.job }] : []), { t: '離開', fn: UI.close }]);
   }
   /* 每天第一次聊天：在農場會幫忙澆幾格水，不然會拿出今天撿到的東西 */
   function open() {
@@ -106,7 +106,8 @@ const KID = (() => {
     },
     kidOn() {
       this.kid = null; this.crib(); if (S.kid && !S.kid.n) this.time.delayedCall(1100, function f() { const W = WORLD; if (!S.kid || S.kid.n || W.leaving || W.cine) return; if (UI.busy()) return W.time.delayedCall(800, f); UI.kidForm(); });
-      if (kidAt() !== this.mapId) return; const q = this.kidSpot(this.mapId === 'home' ? XY(5, 7) : { x: 12.8 * T, y: 9.4 * T }, 3) || { x: this.p.x, y: this.p.y }, k = 'n_' + kidArt(), o = this.kid = { v: 'kid', x: q.x, y: q.y, f: 0, fl: false, w: 0, t: 1.5, path: null }; o.sh = this.add.image(o.x, o.y - 2, 'shade_').setDepth(-500).setScale(.68); o.spr = this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc * .72).setOrigin(.5, .955).setDepth(o.y);
+      if (['farm', 'barn'].includes(this.mapId) && S.min >= 720 && !this.cine && !this.pend) this.time.delayedCall(900, () => { if (WORLD === this && !this.leaving) KID.care(); });
+      if (kidAt() !== this.mapId) return; const q = this.kidSpot(this.mapId === 'home' ? XY(5, 7) : this.mapId === 'barn' ? { x: 5.5 * T, y: 7.4 * T } : { x: 12.8 * T, y: 9.4 * T }, 3) || { x: this.p.x, y: this.p.y }, k = 'n_' + kidArt(), o = this.kid = { v: 'kid', x: q.x, y: q.y, f: 0, fl: false, w: 0, t: 1.5, path: null }; o.sh = this.add.image(o.x, o.y - 2, 'shade_').setDepth(-500).setScale(.68); o.spr = this.add.sprite(o.x, o.y, k, 0).setScale(HV.npc * kidZ()).setOrigin(.5, .955).setDepth(o.y);
       o.mk = this.add.text(o.x, o.y - 92, '', { resolution: 2, fontFamily: FONT, fontStyle: 'bold', fontSize: '30px', color: '#ffd84a', stroke: '#4a2f1d', strokeThickness: 7 }).setOrigin(.5).setDepth(79001);
     },
     kidSpot(c, r) { for (let i = 0; i < 24; i++) { const a = rnd(0, 6.283), d = rnd(.4, r) * T, x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d * .8; if (!this.bad(x, y) && (!this.M.room || this.canReach(x, y)) && x > T && y > T && x < (this.M.w - 1) * T && y < (this.M.h - 1) * T) return { x, y }; } return null; },
