@@ -146,3 +146,6 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 .endcard{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff6df;background:radial-gradient(circle at 50% 45%,rgba(44,34,66,.86),rgba(12,10,28,.96));animation:endin .9s ease both;cursor:pointer}
 .endcard small{font-size:15px;letter-spacing:.3em;color:#e8c987}.endcard b{font-size:28px;line-height:1.4;letter-spacing:.06em}.endcard p{margin:6px 0 0;font-size:14px;line-height:1.7;max-width:17em;color:#d9d0c4}.endcard i{font-style:normal;font-size:12px;opacity:.6;margin-top:18px}
 @keyframes endin{from{opacity:0}to{opacity:1}}
+
+/* 標題畫面的存檔欄位 */
+#tb .svs{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;padding:9px 12px;line-height:1.35}#tb .svs small{font-size:14px;font-weight:400}#tb .svs:disabled{opacity:.6}

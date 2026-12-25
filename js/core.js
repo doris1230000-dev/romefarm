@@ -16,6 +16,10 @@ function unfish(s) { for (const k in GONE) for (const o of [s.inv, s.box, s.ship
 function grown(s) { if (!Array.isArray(s.lovers)) { const l = ['leon', 'liv', 'vera', 'ceres', 'dune', 'xilo', 'ewan'].filter(v => (s.sc || {})[v + '3']); s.lovers = [...new Set([...l, s.lover, s.wed, s.spouse].filter(Boolean))]; delete s.lover; } if (s.stat && s.stat.open == null) s.stat.open = Math.floor((s.stat.serve || 0) / 10); return s; }
 function readSave() { try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); return validSave(j) ? unfish(Object.assign(newSave(), j)) : null; } catch (e) { return null; } }
 function save() { if (!S) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); saveOK = true; } catch (e) { saveOK = false; } }
+/* 手動存檔：三個欄位，跟自動存檔分開放 */
+const SLOTS = 3, slotKey = i => SAVE_KEY + '_slot' + i;
+function readSlot(i) { try { const j = JSON.parse(localStorage.getItem(slotKey(i))); return j && validSave(j.s) ? { t: j.t, s: unfish(Object.assign(newSave(), j.s)) } : null; } catch (e) { return null; } }
+function writeSlot(i) { try { localStorage.setItem(slotKey(i), JSON.stringify({ t: Date.now(), s: S })); return true; } catch (e) { return false; } }
 function saveCode() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
 function readCode(t) { try { const j = JSON.parse(decodeURIComponent(escape(atob(t.trim())))); return validSave(j) ? unfish(Object.assign(newSave(), j)) : null; } catch (e) { return null; } }
 
