@@ -51,6 +51,11 @@ const ITEMS = {
 Object.keys(CROPS).forEach(k => { ITEMS['seed_' + k] = { name: CROPS[k].name + '種子', cat: '種子', seed: k, sell: Math.floor(CROPS[k].seed / 2) }; });
 Object.keys(TREES).forEach(k => { ITEMS['tree_' + k] = { name: TREES[k].name + '樹苗', cat: '種子', tree: k, sell: Math.floor(TREES[k].price / 2) }; });
 const isDish = k => ITEMS[k].cat === '料理', sellOf = k => ITEMS[k].sell == null ? Math.round(ITEMS[k].price * .6) : ITEMS[k].cat === '作物' ? Math.round(ITEMS[k].sell * (1 + (cropLv(k.slice(3)) - 1) * .15)) : ITEMS[k].sell;
+/* 背包分類。食材：素材裡能下鍋或能直接吃的 */
+const BAGS = { all: '全部', crop: '作物', food: '食材', dish: '料理', tool: '道具', seed: '種子', mat: '素材' };
+const bagOf = k => { const c = ITEMS[k].cat; return { 作物: 'crop', 種子: 'seed', 料理: 'dish', 失敗品: 'dish', 道具: 'tool' }[c] || (ITEMS[k].hp || ITEMS[k].rp || Object.values(FOOD).includes(k) ? 'food' : 'mat'); };
+/* 可以放進快捷列的東西：吃的、喝的、回家地圖、寵物零食。S.hk 是自訂的格子，沒設定過就是自動 */
+const HOTS = 5, canHot = k => !!ITEMS[k] && (ITEMS[k].hp > 0 || ITEMS[k].rp > 0 || !!ITEMS[k].home || k === 'it_snack'), hotKeys = () => (S.hk || []).filter(k => k && canHot(k));
 /* 用鐮刀留種會提升作物等級，等級越高賣得越貴。農具等級決定蓄力能做多大範圍 */
 const cropLv = c => Math.min(10, 1 + Math.floor(((S && S.cl && S.cl[c]) || 0) / 3));
 const TOOLS = { hoe: { name: '鋤頭' }, can: { name: '澆水壺' }, sic: { name: '鐮刀' }, seed: { name: '種子' } };
