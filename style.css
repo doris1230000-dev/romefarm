@@ -149,3 +149,6 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 
 /* 標題畫面的存檔欄位 */
 #tb .svs{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;padding:9px 12px;line-height:1.35}#tb .svs small{font-size:14px;font-weight:400}#tb .svs:disabled{opacity:.6}
+
+/* 鐵匠鋪的新裝備標籤 */
+.li em.new{font-style:normal;font-size:12px;line-height:1;color:#fff;background:var(--red,#c8503f);border-radius:4px;padding:3px 6px;margin-left:8px;vertical-align:2px}

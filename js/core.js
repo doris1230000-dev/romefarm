@@ -41,10 +41,10 @@ function exp(k, n) {
 /* 行動耗 RP；RP 不夠時改扣 HP（雙倍）。回傳是否成功執行 */
 let warned = 0;
 function spend(n, k) {
-  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : S.a === 'gear_scarf' ? .92 : S.a === 'gear_rain' && S.wx !== 'sun' ? .8 : 1) * (S.hat === 'hat_cloth' ? .94 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
+  n = Math.max(.5, n * (1 - (lv(k) - 1) * .03) * (S.a === 'gear_charm' ? .85 : S.a === 'gear_scarf' ? .92 : S.a === 'gear_rain' && S.wx !== 'sun' ? .8 : 1) * (S.hat === 'hat_cloth' ? .94 : S.hat === 'hat_straw' && k === 'farm' ? .8 : S.hat === 'hat_chef' && k === 'cook' ? .75 : 1) * (S.full > 0 ? .9 : 1) * (1 - (S.rest || 0) / 100) * fest('rp')); if (S.rp >= n) { S.rp -= n; if (S.rp < 1 && warned !== S.day) { warned = S.day; UI.toast('RP 用完了，再做下去會扣 HP！', 1); } UI.hud(); return true; }
   const lack = (n - S.rp) * 2; S.rp = 0; S.hp -= lack; UI.hud(); UI.flash(); if (S.hp <= 0) { S.hp = 0; WORLD.down('太勞累昏倒了'); return false; } return true;
 }
-const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07 + (k === 'forge' ? fest('forge', 0) : 0), .25, .99);           // 製作成功率
+const rate = (k, hard) => clamp(.62 + lv(k) * .04 - hard * .07 + (k === 'forge' ? fest('forge', 0) : k === 'cook' ? (S.a === 'gear_apron' ? .08 : 0) + (S.hat === 'hat_chef' ? .05 : 0) : 0), .25, .99);           // 製作成功率
 
 /* 回家地圖：從鎮上或野外直接回到家門口。人已經在農場（和農場的屋子裡）就不用 */
 const atHome = m => ['farm', 'home', 'shop', 'barn'].includes(m);
@@ -61,7 +61,7 @@ function eat(k) {
 const buffed = k => S.buff && (S.buff.k === k || (S.buff.k === 'all' && k !== 'regen'));
 const weapon = () => GEAR[S.w] || FIST;
 const cards = () => Object.keys(S.cards).length;
-const power = () => weapon().atk * (1 + (S.up[S.w] || 0) * .2) * (1 + (lv('fight') - 1) * .06) * (1 + cards() * .03) * (buffed('atk') ? 1.3 : 1);
+const power = () => weapon().atk * (1 + (S.up[S.w] || 0) * .2) * (1 + (lv('fight') - 1) * .06) * (1 + cards() * .03) * (buffed('atk') ? 1.3 : 1) * (weapon().night && (S.min >= 1080 || WORLD && WORLD.M && WORLD.M.dark) ? weapon().night : 1);
 
 /* ---------- 主線目標 ---------- */
 function count(k, n = 1) { S.stat[k] = (S.stat[k] || 0) + n; checkQuest(); ALB.check(); }
@@ -81,7 +81,8 @@ function treeFit(id) { const [x, y] = id.split(',').map(Number), F = FIELD, u = 
 const bagN = p => Object.values(p.bag || {}).reduce((a, n) => a + n, 0), shorn = p => p.k === 'sheep' && p.sh != null && S.day - p.sh < 3, rareP = p => p.f < 4 ? 0 : .15 + .04 * (p.f - 4);
 /* 三種飼料，由便宜到貴。一隻一天餵一次 */
 const FEEDS = Object.keys(ITEMS).filter(k => ITEMS[k].feed);
-function petFeed(p, k) { if (p.fed || !has(k)) return false; take(k); p.fed = k; PETM.up(p, ITEMS[k].feed); exp('tame', 2); return true; }
+const catUp = () => S.hat === 'hat_cat' && Math.random() < .3 ? 1 : 0;
+function petFeed(p, k) { if (p.fed || !has(k)) return false; take(k); p.fed = k; PETM.up(p, ITEMS[k].feed + catUp()); exp('tame', 2); return true; }
 function petMake(p, k) {
   const more = k && ITEMS[k] && ITEMS[k].more ? 1 : 0;
   const D = MOBS[p.k], b = p.bag = p.bag || {}, add = (k, n, m = 4) => { b[k] = Math.min(m, (b[k] || 0) + n); }; if (p.k === 'sheep') { if (!shorn(p) && !bagN(p)) { add('it_wool', 2 + more + (p.job === 'rest' ? 1 : 0) + (p.f >= 6 ? 1 : 0)); if (Math.random() < rareP(p) * (1.8 + more * .7)) add(D.rare, 1); } return; }

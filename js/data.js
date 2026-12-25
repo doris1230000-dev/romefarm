@@ -124,6 +124,19 @@ const GEAR = {
   gear_shield: { name: '圓木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
   gear_jelly: { name: '膠質緩衝圓盾', def: .3, kb: 0, safe: 1.5, desc: '減傷 30%，不會被撞飛，受傷後的無敵時間更長', need: { it_gel: 12, it_ore: 4 }, coin: 380 },
   gear_tower: { name: '鐵邊塔盾', def: .48, kb: .35, spd: .93, desc: '減傷 48%，幾乎撞不動，但走路慢 7%', need: { it_ore: 10, it_wood: 6, it_bristle: 4 }, coin: 520 },
+  /* 看完第一部終章（m7）以後，杜恩才會做的裝備。圖示由 tools/draw_gear2.js 畫的，之後可以換成正式圖片 */
+  gear_vine: { at: 'm7', name: '花藤弓', look: 'bow', job: '弓箭手', atk: 13, reach: 4.9, cd: .46, kb: 110, leech: .2, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '射得很快，打中時偶爾會補一點 HP', need: { it_wood: 8, it_herb: 6, it_tail: 3 }, coin: 800 },
+  gear_moon: { at: 'm7', name: '月光法杖', look: 'staff', job: '法師', atk: 14, reach: 4.5, cd: .74, kb: 90, night: 1.3, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt', 'sk_nova', 'sk_gale', 'sk_meteor'], desc: '晚上 18:00 以後和昏暗的地方，威力多 30%', need: { it_wood: 6, it_ore: 5, it_gel: 8, it_bless: 1 }, coin: 900 },
+  gear_lamp: { at: 'm7', name: '暖爐權杖', look: 'mace', job: '服事', atk: 14, reach: 1.35, cd: .54, kb: 250, el: 'fire', heal: 1.5, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '火屬性，治癒術多補 50% HP', need: { it_ore: 8, it_wood: 4, it_tusk: 4 }, coin: 900 },
+  gear_chime: { at: 'm7', name: '風鈴短劍', look: 'sword', job: '劍士', atk: 11.5, reach: 1.2, cd: .3, kb: 160, crit: .15, fr: [1, 2, 3], sk: ['sk_slash', 'sk_rush'], desc: '出手最快，會心一擊機率 +15%', need: { it_ore: 8, it_tail: 3, it_bless: 1 }, coin: 900 },
+  gear_sunny: { at: 'm7', name: '向日葵盾', def: .36, desc: '減傷 36%，白天會慢慢補 HP', need: { it_fsun: 2, it_wood: 6, it_ore: 5 }, coin: 500 },
+  gear_compass: { at: 'm7', name: '指南針', acc: 1, desc: '野外的小地圖會標出所有採集點，沒走過的地方也看得到', need: { it_ore: 6, it_gel: 4 }, coin: 420 },
+  gear_clover: { at: 'm7', name: '幸運草胸針', acc: 1, desc: '採集時有三成機會多拿 1 個', need: { it_herb: 8, it_ore: 3 }, coin: 420 },
+  gear_apron: { at: 'm7', name: '主廚圍裙', acc: 1, desc: '料理成功率 +8%', need: { it_tail: 4, it_herb: 4 }, coin: 420 },
+  gear_boots: { at: 'm7', name: '防水長靴', acc: 1, desc: '跑速加快 10%，下雨、下雪時加快 20%', need: { it_tail: 5, it_gel: 6 }, coin: 420 },
+  hat_straw: { at: 'm7', name: '農夫草帽', hat: 1, desc: '翻土、澆水、收割少耗 20% RP', need: { it_wheat: 6, it_wood: 2 }, coin: 260 },
+  hat_chef: { at: 'm7', name: '廚師帽', hat: 1, desc: '料理成功率 +5%，做菜少耗 25% RP', need: { it_tail: 4, it_egg: 3 }, coin: 260 },
+  hat_cat: { at: 'm7', name: '貓耳帽', hat: 1, desc: '摸魔物或餵飼料時，有三成機會好感多 +1', need: { it_tail: 5, it_mushroom: 3 }, coin: 300 },
 };
 const FIST = { name: '空手', look: 'novice', job: '初心者', atk: 3, reach: 1.05, cd: .5, kb: 200, fr: null, sk: [] };
 const SKILLS = {

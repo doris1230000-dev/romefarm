@@ -8,11 +8,11 @@ const HERO = (() => {
     d(74, 137, 26, 107, { old: 1 }), d(68, 134, 21, 104), d(77, 137, 27, 106, { old: 1 }), d(80, 140, 32, 110),
     d(126, 135, 174, 104, { old: 1 }), d(80, 77, 31, 47, { old: 1 }), d(138, 119, 191, 115, { old: 1 }), d(123, 137, 174, 110, { old: 1 })];
   /* 每把劍的圖：護手在圖上的比例位置、放大倍率 */
-  const PIC = { gear_sword: [.37, .64, 1], gear_short: [.37, .655, .9], gear_knight: [.355, .655, 1.14], gear_dew: [.355, .655, 1.18], gear_fang: [.345, .65, 1.1], gear_magma: [.33, .665, 1.3] };
+  const PIC = { gear_sword: [.37, .64, 1], gear_short: [.37, .655, .9], gear_knight: [.355, .655, 1.14], gear_dew: [.355, .655, 1.18], gear_chime: [.35, .665, .98], gear_fang: [.345, .65, 1.1], gear_magma: [.33, .665, 1.3] };
   /* 盾牌：[x, y, 寬, 壓扁, 在身體前面] */
   const F = [131, 134, 46, 1, 1], B = [62, 134, 44, .8, 0], ARM = [...[0, 1, 1, 0].map(q => [F[0], F[1] + q, F[2], F[3], 1]), ...[0, 1, 1, 0].map(q => [B[0], B[1] + q, B[2], B[3], 0]), [102, 130, 42, .78, 1], [111, 134, 42, .78, 1], [102, 130, 42, .78, 1], [100, 131, 42, .78, 1], [120, 128, 42, .78, 0], [121, 134, 42, .78, 1], [116, 134, 42, .78, 0], [120, 128, 42, .78, 0]];
   const BACK = Array.from({ length: 16 }, (_, i) => i < 4 ? [100, 112, 66, 1, 0] : i < 8 ? [100, 128, 46, 1, 1] : i < 12 ? [122, 122, 44, .6, 0] : [74, 122, 44, .6, 0]);
-  const wide = { gear_tower: .82, gear_tusk: .98 }; let bare = null, key = '', cv = null;
+  const wide = { gear_tower: .82, gear_tusk: .98, gear_sunny: 1.08 }; let bare = null, key = '', cv = null;
   /* 擦掉原圖的劍 */
   function strip() {
     if (bare) return bare; const s = SHEET.c_sword, c = canvas(s.width, s.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(s, 0, 0); const m = x.getImageData(0, 0, c.width, c.height), p = m.data;
