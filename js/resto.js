@@ -22,9 +22,9 @@ const RV = {
 /* 今晚目標：每天抽三個。if 今天能不能抽到、n 要多少、v 目前多少 */
 const lvN = (a, b) => a + Math.min(9, starOf()) * b, soldN = (v, at) => Object.keys(v.sold).filter(k => atOf(k) === at).reduce((a, k) => a + v.sold[k], 0);
 const GOALS = {
-  ok: { t: n => `送出 ${n} 份料理`, n: () => lvN(4, 1), v: v => v.ok }, perf: { t: n => `端出 ${n} 份完美料理`, n: () => 2 + Math.ceil(starOf() / 3), v: v => v.pf }, miss: { t: () => '至少送出 5 份，而且沒有客人等不及離開', n: () => 5, v: v => v.miss ? 0 : v.ok, end: 1 },
-  kind: { t: n => `賣出 ${n} 種不同的料理`, n: () => starOf() > 4 ? 4 : 3, v: v => Object.keys(v.sold).length, if: L => L.length >= 3 }, money: { t: n => `營業額達到 ${n} 元`, n: () => lvN(250, 110), v: v => v.money + v.tip }, five: { t: n => `得到 ${n} 個五星評價`, n: () => 2 + Math.floor(starOf() / 3), v: v => v.rv.filter(r => r.s === 5).length },
-  oven: { t: n => `賣出 ${n} 份烤箱料理`, n: () => 2, v: v => soldN(v, 'oven'), if: L => L.some(k => atOf(k) === 'oven') }, cold: { t: n => `賣出 ${n} 份冰涼料理`, n: () => 2, v: v => soldN(v, 'cold'), if: L => L.some(k => atOf(k) === 'cold') }, tip: { t: n => `收到 ${n} 元小費`, n: () => lvN(60, 30), v: v => v.tip },
+  ok: { s: '送出料理', t: n => `送出 ${n} 份料理`, n: () => lvN(4, 1), v: v => v.ok }, perf: { s: '完美料理', t: n => `端出 ${n} 份完美料理`, n: () => 2 + Math.ceil(starOf() / 3), v: v => v.pf }, miss: { s: '沒有客人離開', t: () => '至少送出 5 份，而且沒有客人等不及離開', n: () => 5, v: v => v.miss ? 0 : v.ok, end: 1 },
+  kind: { s: '不同料理', t: n => `賣出 ${n} 種不同的料理`, n: () => starOf() > 4 ? 4 : 3, v: v => Object.keys(v.sold).length, if: L => L.length >= 3 }, money: { s: '營業額', t: n => `營業額達到 ${n} 元`, n: () => lvN(250, 110), v: v => v.money + v.tip }, five: { s: '五星評價', t: n => `得到 ${n} 個五星評價`, n: () => 2 + Math.floor(starOf() / 3), v: v => v.rv.filter(r => r.s === 5).length },
+  oven: { s: '烤箱料理', t: n => `賣出 ${n} 份烤箱料理`, n: () => 2, v: v => soldN(v, 'oven'), if: L => L.some(k => atOf(k) === 'oven') }, cold: { s: '冰涼料理', t: n => `賣出 ${n} 份冰涼料理`, n: () => 2, v: v => soldN(v, 'cold'), if: L => L.some(k => atOf(k) === 'cold') }, tip: { s: '小費', t: n => `收到 ${n} 元小費`, n: () => lvN(60, 30), v: v => v.tip },
 };
 /* 里程碑：做到就會在打烊時收到獎勵 */
 const MILE = {
@@ -34,13 +34,15 @@ const MILE = {
 };
 const RESTO = {
   goalCoin: () => 60 + starOf() * 40,
-  goals(W) { if (S.gl && S.gl.d === S.day) return S.gl.l; const L = W.avail(), ks = Object.keys(GOALS).filter(k => !GOALS[k].if || GOALS[k].if(L)), l = []; while (l.length < 3) l.push(ks.splice(rint(0, ks.length - 1), 1)[0]); const g = l.map(k => [k, GOALS[k].n()]); if (W.sv) S.gl = { d: S.day, l: g }; else if (S.min >= OPEN_AT && L.length) S.gl = { d: S.day, l: g }; else return null; return g; },
+  goals(W) { if (S.gl && S.gl.d === S.day) return S.gl.l; const L = W.avail(), ks = Object.keys(GOALS).filter(k => !GOALS[k].if || GOALS[k].if(L)), l = []; while (l.length < 3) l.push(ks.splice(rint(0, ks.length - 1), 1)[0]); const g = l.map(k => [k, GOALS[k].n()]); if (!W.sv && !L.length) return null; S.gl = { d: S.day, l: g }; return g; },
+  /* 營業中左上角的進度 */
+  live: sv => sv.gls.map(o => { const G = GOALS[o.k], bad = G.end && sv.miss, v = Math.min(o.n, G.v(sv)); return `<p class="${o.ok ? 'ok' : bad ? 'no' : ''}"><i>${o.ok ? '✓' : bad ? '✗' : '☆'}</i>${G.s}<b>${o.ok ? '完成' : bad ? '失敗' : `${v} / ${o.n}`}</b></p>`; }).join(''),
   /* 評價：依照等了多久、有沒有完美、是不是貴客，給 1～5 顆星 */
   review(sv, g, gone) {
     const f = gone ? 0 : g.sat.reduce((a, b) => a + b, 0) / g.sat.length, s = gone ? 1 : clamp(Math.round(1.1 + f * 3.4 + (g.perf ? .7 : 0) + Math.min(.4, charm() / 100)), 2, 5), P = []; if (gone) P.push('gone'); else { if (g.vip) P.push('vip', 'vip'); if ((VIL[g.v] || GUEST.known(g.v)) && s > 2) P.push(g.v, g.v); if (GUEST.known(g.v) && s > 2 && g.want === GUESTS[g.v].like) P.push('fav', 'fav', 'fav'); if (g.perf) P.push('best'); if (s >= 5) P.push('fast', 'best'); if (s >= 4) P.push('good', atOf(g.want)); if (s >= 4 && charm() >= 20) P.push('deco'); if (s === 3) P.push('ok'); if (s === 2) P.push('slow'); }
     const L = RV[pickOne(P)].filter(t => !sv.rv.slice(-6).some(r => r.t === t)), t = pickOne(L.length ? L : RV[gone ? 'gone' : s >= 4 ? 'good' : s === 3 ? 'ok' : 'slow']), r = { v: g.v, k: gone && !g.want ? '' : g.want || '', s, t, d: S.day }; sv.rv.push(r); (S.rvs = S.rvs || []).unshift(r); S.rvs.length = Math.min(30, S.rvs.length); if (s === 5) count('five'); return r;
   },
-  check(sv, end) { sv.gls.forEach(o => { const G = GOALS[o.k]; if (o.ok || (G.end && !end) || G.v(sv) < o.n) return; o.ok = 1; const c = RESTO.goalCoin(); S.coin += c; sv.gc += c; count('goal'); if (!end) { SFX.win(); UI.toast(`完成目標：${G.t(o.n)}，得到 ${c} 元`, 1); UI.hud(); } }); if (sv.gls.length === 3 && sv.gls.every(o => o.ok) && !sv.ga) { sv.ga = 1; give('it_bless', 1); sv.rep += 3; } },
+  check(sv, end) { sv.gls.forEach(o => { const G = GOALS[o.k]; if (o.ok || (G.end && !end) || G.v(sv) < o.n) return; o.ok = 1; const c = RESTO.goalCoin(); S.coin += c; sv.gc += c; count('goal'); if (!end) { SFX.win(); UI.toast(`完成目標：${G.t(o.n)}，得到 ${c} 元`, 1); UI.hud(); } }); if (S.gl) S.gl.ok = sv.gls.map(o => !!o.ok); if (sv.gls.length === 3 && sv.gls.every(o => o.ok) && !sv.ga) { sv.ga = 1; give('it_bless', 1); sv.rep += 3; } },
   miles() { const out = []; S.ms = S.ms || {}; for (const k in MILE) { const M = MILE[k]; while (M.l[S.ms[k] || 0] && M.v() >= M.l[S.ms[k] || 0][0]) { const [n, g] = M.l[S.ms[k] || 0]; S.ms[k] = (S.ms[k] || 0) + 1; for (const i in g) give(i, g[i]); out.push(`${M.n} ${n} ${M.u}，收到${giftText(g)}`); } } return out; },
   avg: () => { const l = S.rvs || []; return l.length ? (l.reduce((a, r) => a + r.s, 0) / l.length).toFixed(1) : ''; }, who: v => VIL[v] ? VIL[v].name : GUEST.name(v), face: v => VIL[v] ? 'face_' + v : v,
 };
@@ -49,7 +51,7 @@ const SAYC = [['#fffaf0', '#b9794a', '#f6d9b4'], ['#fffdf6', '#a08a72', '#e8dccb
 RESTO.world = {
   /* 爐灶、烤箱、甜點櫃提示要放在哪裡：在畫面外就貼著邊緣，彼此不重疊 */
   stAt(i) {
-    const v = this.cameras.main.worldView, z = this.cameras.main.zoom / GAME.dpr, h = v.height * z, S0 = this.M.stove, P = S0.map(s => ({ x: clamp(s.bx, v.x + 64, v.right - 64), y: clamp(s.by, v.y + Math.min(150, h * .26) / z, v.bottom - Math.min(190, h * .42) / z) })), hit = (a, b) => Math.abs(a.y - b.y) < 112, N = P.length;
+    const v = this.cameras.main.worldView, z = this.cameras.main.zoom / GAME.dpr, h = v.height * z, S0 = this.M.stove, P = S0.map(s => ({ x: clamp(s.bx, v.x + 64, v.right - 64), y: clamp(s.by, v.y + Math.min(182, h * .3) / z, v.bottom - Math.min(190, h * .42) / z) })), hit = (a, b) => Math.abs(a.y - b.y) < 112, N = P.length;
     for (let a = 1; a < N; a++) for (let b = 0; b < a; b++) if (hit(P[a], P[b])) P[a].x = Math.max(P[a].x, P[b].x + 124); for (let a = N - 1; a >= 0; a--) { P[a].x = Math.min(P[a].x, v.right - 64); for (let b = a + 1; b < N; b++) if (hit(P[a], P[b])) P[a].x = Math.min(P[a].x, P[b].x - 124); }
     const s = S0[i], q = P[i]; q.ar = Math.hypot(q.x - s.bx, q.y - s.by) < 90 ? '' : Math.abs(q.y - s.by) > Math.abs(q.x - s.bx) ? (q.y > s.by ? '↑' : '↓') : q.x > s.bx ? '←' : '→'; return q;
   },
