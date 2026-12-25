@@ -80,7 +80,7 @@ const TALE = {
     { h: 8, t: '小布休息一天', at: 'town', hero: [10.8, 16.4], cast: { dolly: [13, 16.2] }, s: ['*: 長椅上鋪了一塊小毯子。小布躺在上面，朵莉今天沒有把它抱起來。', 'me?: 小布今天休息嗎？', 'dolly: 嗯。今天，想自己說話。', 'dolly…: 我做了一個小布偶。不是小布……是你。', 'me!: 是送給我的嗎？', 'dolly: ……如果，你願意收下。', '*: 小小的布偶，手上拿著一把小小的澆水壺。針腳一點都沒有歪。', { q: [['我會好好珍惜', 25, ['dolly♪: 謝謝。這次，不用小布替我說。']], ['那我們一起做下一隻', 25, ['dolly♪: 好！這次，我想自己選布料。']]] }, 'dolly: 小布，你可以多睡一下。……我一個人，也可以的。'], gift: { it_doll: 1 } },
   ],
 };
-TALE.xilo = XILO.tale();
+TALE.xilo = XILO.tale(); TALE.ewan = EWAN.tale();
 /* 沒寫的補上：舊的四段是 1、3、5、7 顆心；編號一旦用過就不要改，存檔靠它記住看過哪些 */
 Object.keys(TALE).forEach(v => TALE[v].forEach((s, i) => { s.v = v; if (s.h == null) s.h = [1, 3, 5, 7][i]; if (!s.id) s.id = v + (i < 3 || !VIL[v].love && i < 4 ? i : 'abcdefg'[i]); if (s.conf || s.prop) s.rom = 1; }));
 const SCENES = [...MAIN, ...Object.values(TALE).flat(), ...SIDE, ...ERRAND.flatMap(e => [e.ask, e.end])], seenS = id => !!S.sc[id];

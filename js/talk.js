@@ -124,3 +124,4 @@ Object.assign(NOTE, {
   dolly: [[() => S.hat === 'hat_wreath', '……花冠，好可愛。我可以畫下來嗎？'], [() => S.hat === 'hat_slime', '「那是布偶嗎！是布偶嗎！」……好像不是。它剛剛眨眼了。'], [() => has('it_wool') > 0, '你身上……有羊毛的味道。'], [() => seaOf() === 0, '櫻花掉在小布頭上了。……先不要拿掉。'], [() => seaOf() === 3, '下雪的時候，全世界都好安靜。……我喜歡。'], [() => S.met.barton, '巴頓叔叔的手很大，可是摸小羊的時候，很輕。']],
 });
 SAY.xilo = XILO.say; FLIRT.xilo = XILO.flirt; TOPIC.xilo = XILO.topic; NOTE.xilo = XILO.note;
+SAY.ewan = EWAN.say; FLIRT.ewan = EWAN.flirt; TOPIC.ewan = EWAN.topic; NOTE.ewan = EWAN.note;

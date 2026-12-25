@@ -3,7 +3,7 @@
 "use strict";
 const STORY = (() => {
   const val = f => typeof f === 'function' ? f() : f, SEE = { '!': '！', '?': '？', '…': '…', '♥': '♥', '♪': '♪' }, GAP = 28, SPD = 190;
-  const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: '史萊姆', cow: S => S.sc.barton1 ? '花花' : '蜜露乳牛', sheep: '雲絮綿羊', hen: '晨曦咕咕雞', ge: '葛爺爺', old: '老人的聲音', dawn: '小晨', mushking: '回音菇王', ironking: '吞鐵野豬王' }, PIT = { leon: 210, xilo: 235, dune: 170, barton: 150, dolly: 470, cow: 140, sheep: 330, hen: 620, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600, ge: 150, old: 110, dawn: 470 }, KIND = k => /^g_/.test(k) ? k : k.replace(/\d$/, '');   // boar1、boar2 都是小野豬
+  const NAME = { me: () => called('{n}'), snow: '小夜', shade: '黑影', slime: '史萊姆', cow: S => S.sc.barton1 ? '花花' : '蜜露乳牛', sheep: '雲絮綿羊', hen: '晨曦咕咕雞', ge: '葛爺爺', old: '老人的聲音', dawn: '小晨', mushking: '回音菇王', ironking: '吞鐵野豬王' }, PIT = { leon: 210, xilo: 235, ewan: 225, dune: 170, barton: 150, dolly: 470, cow: 140, sheep: 330, hen: 620, popo: 190, liv: 430, vera: 330, ceres: 390, me: 360, mia: 410, noa: 250, erin: 440, emma: 460, ruby: 350, snow: 520, shade: 110, slime: 600, ge: 150, old: 110, dawn: 470 }, KIND = k => /^g_/.test(k) ? k : k.replace(/\d$/, '');   // boar1、boar2 都是小野豬
   const nameOf = k => /^g_/.test(k) ? '客人' : VIL[k] ? VIL[k].name : STAFF[k] ? STAFF[k].name : val(typeof NAME[k] === 'function' ? NAME[k](S) : NAME[k]), faceOf = k => k === 'ge' ? 'por_ge' : k === 'old' ? 'it_cap' : k === 'me' ? 'por_hero' : VIL[k] ? 'por_' + k : STAFF[k] ? (ART['por_' + k] ? 'por_' : 'face_w_') + k : /^g_/.test(k) ? 'face_' + k : 'mob_' + k;
   let C = null, el = null, typing = null;
 

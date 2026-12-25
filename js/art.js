@@ -236,6 +236,7 @@ async function buildArt(onStep) {
   Object.keys(PACK.sheets).forEach(k => { SHEET[k] = pics['#' + k]; }); for (const k in PACK.tiles) TILE[k] = cut(pics['@tiles'], PACK.tiles[k]);
   ['room', 'counter', 'island', 'hatch', 'home', 'hp1', 'hp2', 'hp3'].forEach(k => { const p = pics['@r_' + k]; ART['r_' + k] = cut(p, [0, 0, p.width, p.height]); DEFS['r_' + k] = { s: 1, res: 1 }; });
   for (const at of ['furn', 'home', 'home2']) for (const k in PACK[at]) { const a = ART['u_' + k] = cut(pics['@' + at], PACK[at][k]), b = ART['u_' + k + '_f'] = canvas(a.width, a.height), x = b.getContext('2d'); x.translate(a.width, 0); x.scale(-1, 1); x.drawImage(a, 0, 0); DEFS['u_' + k] = DEFS['u_' + k + '_f'] = { s: (FURN[k] || { s: 1 }).s, res: 1 }; }   // 家具：正反兩面
+  for (const f of ['', '_f']) { ART['u_e_chair' + f] = ART['u_h_chair' + f]; DEFS['u_e_chair' + f] = DEFS['u_h_chair' + f]; }   // 尤安十二歲做的椅子，跟木椅同一張圖
   for (const k in PACK.hats) PACK.hats[k].forEach((r, i) => { ART['w_' + k + '_' + i] = cut(pics['@hats'], r); DEFS['w_' + k + '_' + i] = { s: 1, res: 1 }; });   // 頭飾：正面、背面、側面
   for (const g in PACK_ICON) for (const k in PACK_ICON[g]) { ART[k] = cut(pics['@' + g], PACK[g][PACK_ICON[g][k]]); DEFS[k] = { s: .38, res: 1 }; }
   for (const k in PACK.objs) { ART['p_' + k] = cut(pics['@objs'], PACK.objs[k]); DEFS['p_' + k] = { s: /^(樹|灌木|蕨類|草叢|小草)/.test(k) ? .72 : 1, res: 1 }; }
