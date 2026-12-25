@@ -120,3 +120,5 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 .info.pin{position:sticky;bottom:-18px;z-index:2;box-shadow:0 -8px 10px var(--paper)}
 #hot2{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(76px + env(safe-area-inset-bottom));display:flex;gap:8px}#hot2[hidden]{display:none}#hot2 button{position:relative;width:46px;height:46px;padding:0;border-radius:6px;background:var(--paper);border:2px solid var(--ink);box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center}#hot2 .ico{width:35px;height:35px}#hot2 b{position:absolute;right:-5px;bottom:-5px;min-width:20px;padding:0 4px;border-radius:5px;background:var(--ink);color:#fff;font-size:13px;line-height:18px;text-align:center}
 .li.pet .wk{color:var(--greend)}
+
+.gls{margin:0 0 8px;padding:0;list-style:none}.gls li{margin:4px 0;padding:8px 12px;border-radius:8px;background:#efe0b6}.mil{margin:0 0 12px}.mil p{margin:0;display:flex;justify-content:space-between}.rs{font-style:normal;color:#c98a1e;margin-left:8px;font-size:15px;white-space:nowrap}.dawn .list{text-align:left}

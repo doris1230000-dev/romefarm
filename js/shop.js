@@ -83,12 +83,13 @@ MAPS.shop = {
     if (KITCHEN.some(r => inn(r, .12)) || inn([0, 6.7, 2, 2.1], .1) || inn([11.4, 0, 1.3, 1.6], .1)) return true;
     return S.room.some(f => FURN[f.k].t !== 'rug' && inn([f.u, f.v, ...foot(f)], p));
   },
-  stove: [[1.62, 2.75, 588, 128], [2.9, 1.42, 748, 128]].map(([u, v, x, y]) => ({ u, v, ...XY(u, v), bx: (x - 110) * RM.k + RM.ox, by: (y - 25) * RM.k + RM.oy })),
+  /* 三個爐口、烤箱、甜點櫃：站的位置 u v、提示的位置 x y、做哪一類料理 */
+  stove: [[1.45, 3.25, 533, 146, 'fire'], [1.5, 2.25, 617, 118, 'fire'], [2.9, 1.42, 701, 122, 'fire'], [4.7, 1.3, 790, 142, 'oven'], [7.45, 1.7, 920, 252, 'cold']].map(([u, v, x, y, at]) => ({ u, v, at, ...XY(u, v), bx: (x - 110) * RM.k + RM.ox, by: (y - 25) * RM.k + RM.oy })),
   pass: [4.25, 5.05, 5.85, 6.65].map(u => { const p = XY(u, 5.5); return { x: p.x, y: p.y - 52 }; }),
 };
 {
   const M = MAPS.shop, c = XY(5.3, 5.4), busy = f => () => WORLD.sv ? f() : UI.openShop();
-  M.acts = M.stove.map((s, i) => ({ x: s.x / T, y: s.y / T, r: .75, hitf: w => Math.abs(w.x - s.bx) < 84 && w.y > s.by - 50 && w.y < s.by + 160, fn: busy(() => WORLD.useStove(i)) }));
+  M.acts = M.stove.map((s, i) => ({ x: s.x / T, y: s.y / T, r: .6, hitf: w => Math.abs(w.x - s.bx) < 63 && w.y > s.by - 50 && w.y < s.by + (s.at === 'cold' ? 190 : 160), fn: busy(() => WORLD.useStove(i)) }));
   M.acts.push({ x: c.x / T, y: c.y / T, r: 1.7, hitf: w => { const { u, v } = UV(w.x, w.y + 30); return u > .2 && u < 8.9 && v > 4.3 && v < 6; }, fn: busy(() => WORLD.pickup()) });
 }
 
