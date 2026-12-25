@@ -141,3 +141,8 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 .tg i{display:inline-block;font-style:normal;font-size:14px;margin:2px 4px 0 0;padding:1px 7px;border-radius:10px;background:#e6d4ac}.tg i.ok{background:#d3e7b4}
 .vs{display:flex;align-items:center;justify-content:center;gap:10px}.vs>em{font-style:normal;color:#8a6b45}.cs{flex:1;max-width:150px;padding:8px;border-radius:12px;background:#efe0b6;display:flex;flex-direction:column;align-items:center}.cs.win{background:#f7dd86;box-shadow:0 0 0 3px #e0a93a}.cs .ico{width:46px;height:46px;object-fit:contain}.cs small{font-size:14px}.cs strong{font-size:30px;line-height:1.2;color:var(--red)}
 .dawn .bars{display:block;margin:10px 0}.dawn .bars li{gap:6px;min-height:26px}.bars i{font-style:normal;width:22px;text-align:center}.bars b{width:66px;text-align:center;font-size:14px;font-weight:400}.bars span{flex:1;height:12px;border-radius:6px;background:#e6d4ac;display:flex;overflow:hidden}.bars .l{justify-content:flex-end}.bars u{background:#5fa84a;border-radius:6px}.bars .r u{background:#d88a4a}.con .q{margin:6px 0}
+
+/* 一部結束的卡片 */
+.endcard{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff6df;background:radial-gradient(circle at 50% 45%,rgba(44,34,66,.86),rgba(12,10,28,.96));animation:endin .9s ease both;cursor:pointer}
+.endcard small{font-size:15px;letter-spacing:.3em;color:#e8c987}.endcard b{font-size:28px;line-height:1.4;letter-spacing:.06em}.endcard p{margin:6px 0 0;font-size:14px;line-height:1.7;max-width:17em;color:#d9d0c4}.endcard i{font-style:normal;font-size:12px;opacity:.6;margin-top:18px}
+@keyframes endin{from{opacity:0}to{opacity:1}}

@@ -15,7 +15,7 @@ const STORY = (() => {
   const lack = (v, s) => hearts(v) < s.h ? `好感到 ${s.h} 顆心，會有新的故事` : s.need && !s.need() ? s.wait + '，再來找本人' : s.prop && !S.sc.m7 ? '先看完主線終章，才能求婚' : s.prop && !has('it_ring') ? '請杜恩打一枚訂婚戒指，帶著戒指來找本人' : '';
   const nextOf = v => { if (!S || !TALE[v] || !S.met[v] || S.spouse === v || S.wed || (S.vd || {})[v] === S.day) return null; const s = tale1(v); return s && !lack(v, s) ? s : null; };
   function enter(map) {
-    if (!api.auto || S.wed) return; const m = nextMain(), hit = sc => (sc.on === map || sc.on === '*') && ready(sc); if (m && !m.near && hit(m)) return play(m); const s = SIDE.find(x => x.now && !S.sc[x.id] && hit(x)) || (S.sd !== S.day && SIDE.find(x => !S.sc[x.id] && hit(x))) || (S.sd !== S.day && map === 'shop' && GUEST.ready()); if (s) play(s);
+    if (!api.auto || S.wed) return; const m = nextMain(), hit = sc => (sc.on === map || sc.on === '*') && ready(sc); if (m && !m.near && !m.tap && hit(m)) return play(m); const s = SIDE.find(x => x.now && !S.sc[x.id] && hit(x)) || (S.sd !== S.day && SIDE.find(x => !S.sc[x.id] && hit(x))) || (S.sd !== S.day && map === 'shop' && GUEST.ready()); if (s) play(s);
   }
   /* 站在原地時間到了也要演（傍晚的主線、晚上的節日）：每半小時看一次，手邊有事、被魔物追的時候先等等 */
   let half = -1, due = false;
@@ -24,7 +24,11 @@ const STORY = (() => {
     const m = nextMain(); if (!m || !m.near || m.on !== W.mapId || !api.auto || W.sv || W.ed || W.p.act > 0 || !ready(m)) return false;
     if (m.near === 1 ? W.picks.length || W.mobs.some(q => q.st === 'die') || performance.now() < (W.hush || 0) : Math.hypot(W.p.x / T - m.near[0], W.p.y / T - m.near[1]) > m.near[2]) return false; return play(m);
   }
-  function tick(W) { if (near(W)) return; const h = Math.floor(S.min / 30); if (h !== half) { due = half >= 0; half = h; UI.quest(); } if (!due || W.sv || W.ed || W.cmd || W.queue && W.queue.length || W.p.path || W.p.act > 0 || W.mobs.some(m => m.st !== 'idle' && Math.hypot(m.x - W.p.x, m.y - W.p.y) < 420)) return; due = false; enter(W.mapId); }
+  let lm = -1;
+  function tick(W) {
+    /* 終章之後，每天傍晚 17:30 風鈴會響 */
+    if (S.sc.m7 && lm >= 0 && lm < 1050 && S.min >= 1050 && S.min < 1062 && !C && !W.pend && !W.sv && !W.M.dungeon) { SFX.windbell(); sway(); UI.toast('傍晚的風鈴響了。天黑了，回家吧。'); } lm = S.min;
+    if (near(W)) return; const h = Math.floor(S.min / 30); if (h !== half) { due = half >= 0; half = h; UI.quest(); } if (!due || W.sv || W.ed || W.cmd || W.queue && W.queue.length || W.p.path || W.p.act > 0 || W.mobs.some(m => m.st !== 'idle' && Math.hypot(m.x - W.p.x, m.y - W.p.y) < 420)) return; due = false; enter(W.mapId); }
   function play(sc, re) { const W = WORLD; if (!W || W.leaving || W.sv || W.ed || UI.busy()) return false; W.pend = { sc, re, back: !re && sc.land ? { map: sc.at, x: sc.land[0] * T, y: sc.land[1] * T, face: 2, flip: false } : { map: W.mapId, x: W.p.x, y: W.p.y, face: W.p.face, flip: W.p.flip } }; W.go(sc.at); return true; }
 
   /* ---------- 舞台 ---------- */
@@ -43,7 +47,7 @@ const STORY = (() => {
     Object.values(C.act).forEach(o => drawA(W, o)); el = UI.cine(sc.t); $('#app').classList.add('cine'); cam(W, 1); run(C);
   }
   function cam(W, now) {
-    const c = W.cameras.main, M = W.M, w = c.width / c.zoom, h = c.height / c.zoom, l = Object.values(C.act).filter(o => o.al), x = l.reduce((s, o) => s + o.x, 0) / l.length, y = l.reduce((s, o) => s + o.y, 0) / l.length, tx = w >= M.w * T ? M.w * T / 2 : clamp(x, w / 2, M.w * T - w / 2), ty = y - 50 + h * .2; if (now) { C.cx = tx; C.cy = ty; } C.cx += (tx - C.cx) * .06; C.cy += (ty - C.cy) * .06; c.centerOn(C.cx, C.cy);
+    const c = W.cameras.main, M = W.M, w = c.width / c.zoom, h = c.height / c.zoom, l = Object.values(C.act).filter(o => o.al), x = l.reduce((s, o) => s + o.x, 0) / l.length, y = l.reduce((s, o) => s + o.y, 0) / l.length, E = C.sc.eye, tx = E ? E[0] * T : w >= M.w * T ? M.w * T / 2 : clamp(x, w / 2, M.w * T - w / 2), ty = (E ? E[1] * T : y) - 50 + h * .2; if (now) { C.cx = tx; C.cy = ty; } C.cx += (tx - C.cx) * .06; C.cy += (ty - C.cy) * .06; c.centerOn(C.cx, C.cy);
   }
   function up(W, dt) {
     for (const k in C.act) { const o = C.act[k]; if (o.to) { const dx = o.to.x - o.x, dy = o.to.y - o.y, d = Math.hypot(dx, dy), s = SPD * dt; if (d <= s) { o.x = o.to.x; o.y = o.to.y; o.to = null; o.w = 0; if (k !== 'me') look(o, C.act.me); } else { o.x += dx / d * s; o.y += dy / d * s; o.w += dt * 9; if (o.mob || Math.abs(dx) > Math.abs(dy) * .9) { o.f = 8; o.fl = dx > 0; } else { o.f = dy > 0 ? 0 : 4; o.fl = false; } } } o.a += clamp(o.al - o.a, -dt * 1.6, dt * 1.6); drawA(W, o); if (o.em) { o.em.setPosition(o.x + 22, o.y - (o.mob ? 70 : 122)); if ((o.et -= dt) <= 0) { o.em.destroy(); o.em = null; } } }
@@ -67,17 +71,22 @@ const STORY = (() => {
     const m = /^(\w+|\*)([!?…♥♪]?):\s*([\s\S]*)$/.exec(t); if (!m) return; const [, k, e, x] = m, o = C.act[k]; el.box.classList.remove('mute'); el.ch.innerHTML = ''; portrait(k); if (o) { for (const q in C.act) if (q !== k && !C.act[q].to) look(C.act[q], o); if (k !== 'me') look(o, C.act.me); emote(k, e); }
     if (k !== '*') SFX.talk(PIT[k] || (GUESTS[k] ? GUESTS[k].pit : 300)); type(called(k === 'ewan' && formal(C.sc, e) ? nin(x) : x)); await hold({ k: 'line' });
   }
+  /* 廣場的風鈴晃一晃 */
+  const sway = () => { const W = WORLD, q = W && W.mapId === 'town' && W.deco.bell; if (!q || q.sw || !q.alpha) return; q.sw = 1; W.tweens.chain({ targets: q, tweens: [9, -8, 6, -5, 3, 0].map(a => ({ angle: a, duration: 340, ease: 'Sine.easeInOut' })), onComplete: () => { q.sw = 0; } }); };
   const OPS = {
     mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); return hold({ k: 'mv', o }); },
     show: ([, k]) => { C.act[k].al = 1; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); }, hide: ([, k]) => { C.act[k].al = 0; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); },
-    fade: async ([, t]) => { const c = WORLD.cameras.main; el.box.classList.add('mute'); c.fadeOut(420, 20, 18, 30); await hold({ k: 't', t: .5 }); if (!C || C.off || C.jump) return c.fadeIn(200, 20, 18, 30); await line('*: ' + t); c.fadeIn(420, 20, 18, 30); },
-    shake: () => { WORLD.cameras.main.shake(380, .007); return hold({ k: 't', t: .4 }); }, howl: () => { SFX.howl(); el.box.classList.add('mute'); return hold({ k: 't', t: 1 }); }, chime: () => { SFX.windbell(); el.box.classList.add('mute'); return hold({ k: 't', t: 2 }); },
+    fade: async ([, t, m]) => { const c = WORLD.cameras.main; el.box.classList.add('mute'); c.fadeOut(420, 20, 18, 30); await hold({ k: 't', t: .5 }); if (C && m) C.min = m; if (!C || C.off || C.jump) return c.fadeIn(200, 20, 18, 30); await line('*: ' + t); c.fadeIn(420, 20, 18, 30); },
+    shake: () => { WORLD.cameras.main.shake(380, .007); return hold({ k: 't', t: .4 }); }, howl: () => { SFX.howl(); el.box.classList.add('mute'); return hold({ k: 't', t: 1 }); }, chime: () => { SFX.windbell(); sway(); el.box.classList.add('mute'); return hold({ k: 't', t: 2 }); },
   };
   Object.assign(OPS, {
     toll: ([, far]) => { SFX.toll(far); el.box.classList.add('mute'); return hold({ k: 't', t: far ? 3 : 2.2 }); }, ting: () => { SFX.ting(); return hold({ k: 't', t: .5 }); },
     lie: ([, k]) => { const o = C.act[k]; if (o) { o.lie = 1; el.box.classList.add('mute'); return hold({ k: 't', t: .7 }); } },
     grow: ([, k, s]) => { const o = C.act[k]; el.box.classList.add('mute'); WORLD.tweens.add({ targets: o.spr, scale: s, duration: 900, ease: 'Back.easeOut' }); WORLD.cameras.main.shake(500, .004); return hold({ k: 't', t: 1 }); },
     go: ([, l]) => { let o; el.box.classList.add('mute'); l.forEach(([k, x, y]) => { const a = C.act[k]; if (a) { a.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); o = a; } }); return hold({ k: 'mv', o }); },
+    lift: ([, n]) => { const q = WORLD.deco[n]; if (!q) return; el.box.classList.add('mute'); WORLD.tweens.add({ targets: q, y: q.y - 62, duration: 1500, ease: 'Sine.easeInOut', onComplete: () => SFX.ting() }); return hold({ k: 't', t: 1.9 }); },
+    bye: ([, l]) => { el.box.classList.add('mute'); l.forEach(k => { if (C.act[k]) C.act[k].al = 0; }); return hold({ k: 't', t: 1 }); },
+    card: async ([, a, b, t]) => { const d = document.createElement('div'); d.className = 'endcard'; d.innerHTML = `<small>${a}</small><b>${b}</b><p>${t}</p><i>點一下繼續</i>`; d.onclick = () => api.next(); $('#app').append(d); el.box.classList.add('mute'); await hold({ k: 'card' }); d.remove(); },
     dim: () => { const W = WORLD, c = W.cameras.main; W.add.rectangle(W.M.w * T / 2, W.M.h * T / 2, W.M.w * T + 2000, W.M.h * T + 2000, 0x0c1230, .3).setDepth(94000); SFX.step(); return hold({ k: 't', t: .6 }); },
     deco: ([, n, a]) => { const q = WORLD.deco[n], W = WORLD; if (!q) return; el.box.classList.add('mute'); if (a === 'show' || a === 'hide') W.tweens.add({ targets: q, alpha: a === 'show' ? 1 : 0, duration: 700 }); else if (a === 'stand') { W.tweens.add({ targets: q, angle: 0, duration: 1300, ease: 'Bounce.easeOut' }); SFX.chop(); } else { q.setTexture(W.tex(a)); SFX.ok(); } return hold({ k: 't', t: a === 'stand' ? 1.5 : .8 }); },
     ripple: ([, n]) => { const q = WORLD.deco[n]; if (!q) return; el.box.classList.add('mute'); SFX.drip(); WORLD.tweens.add({ targets: q, x: q.x + 9, scaleX: q.scaleX * 1.08, duration: 150, yoyo: true, repeat: 5, ease: 'Sine.easeInOut' }); return hold({ k: 't', t: 1.6 }); },
@@ -111,9 +120,16 @@ const STORY = (() => {
   }
   /* 主線現在能不能演（上方的目標列用） */
   const api = {
+    bellDay: () => { const m = nextMain(); return !!m && m.id === 'm7' && ready(m); },
+    /* 點廣場的風鈴木架：終章從這裡開始 */
+    bell() {
+      const m = nextMain(); if (S.sc.m7) { SFX.windbell(); sway(); return UI.toast('風鈴輕輕地響了。'); } if (!m || m.id !== 'm7') return UI.toast('空空的木架。十年前，風鈴就掛在這裡。');
+      if (S.day <= (S.sc.m6c || 0)) return UI.toast('杜恩還在敲新的風鈴。明天傍晚，再到這裡來。'); if (!ready(m)) return UI.toast('傍晚 17:00 以後，大家會來這裡掛風鈴。');
+      UI.say('米亞', 'por_mia', '老闆，大家都到齊了。要開始掛風鈴了嗎？', [{ t: '開始吧', main: 1, fn: () => { UI.close(); play(m); } }, { t: '再等一下', fn: () => UI.close() }]);
+    },
     letter(i) { setTimeout(() => { if (!UI.busy()) UI.letter(i); }, 500); }, goal() { const e = erNow(), m = nextMain(); if (e && erOn(e)) return `<b>拜託</b>${erReady(e) ? `回去找${e.to}` : erText(e)}`; if (e) return `<b>拜託</b>去找${e.to}`; return m && m.go && ready(m) ? `<b>故事</b>${m.go}` : xiHere() && !S.met.xilo ? '<b>聽說</b>雪山頂的驛站亮了燈，上去看看' : ''; },
     auto: true, play, stage, enter, tick, up, lack, tale1, talesOf, nextOf, nextMain, tab, on: () => !!C, list: SCENES,
-    next() { if (!C || !C.wait) return; if (typing) return el.fin(); if (C.wait.k === 'line') { SFX.step(); done(); } }, choose(i) { if (C && C.wait && C.wait.k === 'pick') { const q = C.wait; C.wait = null; q.r(+i); } },
+    next() { if (!C || !C.wait) return; if (typing) return el.fin(); if (C.wait.k === 'line' || C.wait.k === 'card') { SFX.step(); done(); } }, choose(i) { if (C && C.wait && C.wait.k === 'pick') { const q = C.wait; C.wait = null; q.r(+i); } },
     /* 告白和求婚一定要自己選，跳過只會跳到選項 */
     skip() { if (!C) return; const q = C.wait, key = (C.sc.conf || C.sc.prop) && !C.re && !C.said; if (key) { if (!q || q.k === 'pick') return UI.toast('這一句要自己選'); C.jump = 1; C.wait = null; return q.r(0); } C.off = true; C.wait = null; if (q) q.r(0); }, replay(id) { const sc = SCENES.find(s => s.id === id); if (!sc) return; if (WORLD.M.dungeon) return UI.toast('先離開這裡，再重看故事'); UI.close(); play(sc, 1); },
   };
