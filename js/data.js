@@ -124,7 +124,7 @@ const GEAR = {
   gear_shield: { name: '圓木盾', def: .25, desc: '受到的傷害減少 25%', need: { it_wood: 5, it_ore: 3 }, coin: 100 },
   gear_jelly: { name: '膠質緩衝圓盾', def: .3, kb: 0, safe: 1.5, desc: '減傷 30%，不會被撞飛，受傷後的無敵時間更長', need: { it_gel: 12, it_ore: 4 }, coin: 380 },
   gear_tower: { name: '鐵邊塔盾', def: .48, kb: .35, spd: .93, desc: '減傷 48%，幾乎撞不動，但走路慢 7%', need: { it_ore: 10, it_wood: 6, it_bristle: 4 }, coin: 520 },
-  /* 看完第一部終章（m7）以後，杜恩才會做的裝備。圖示由 tools/draw_gear2.js 畫的，之後可以換成正式圖片 */
+  /* 看完第一部終章（m7）以後，杜恩才會做的裝備。圖示由 tools/build_gear2.py 切出來 */
   gear_vine: { at: 'm7', name: '花藤弓', look: 'bow', job: '弓箭手', atk: 13, reach: 4.9, cd: .46, kb: 110, leech: .2, fr: [0, 1, 2], shot: 'fx_arrow', sk: ['sk_double', 'sk_rain'], desc: '射得很快，打中時偶爾會補一點 HP', need: { it_wood: 8, it_herb: 6, it_tail: 3 }, coin: 800 },
   gear_moon: { at: 'm7', name: '月光法杖', look: 'staff', job: '法師', atk: 14, reach: 4.5, cd: .74, kb: 90, night: 1.3, fr: [0, 2, 2], shot: 'fx_ice', sk: ['sk_fire', 'sk_bolt', 'sk_nova', 'sk_gale', 'sk_meteor'], desc: '晚上 18:00 以後和昏暗的地方，威力多 30%', need: { it_wood: 6, it_ore: 5, it_gel: 8, it_bless: 1 }, coin: 900 },
   gear_lamp: { at: 'm7', name: '暖爐權杖', look: 'mace', job: '服事', atk: 14, reach: 1.35, cd: .54, kb: 250, el: 'fire', heal: 1.5, fr: [2, 2, 2], sk: ['sk_heal', 'sk_holy'], desc: '火屬性，治癒術多補 50% HP', need: { it_ore: 8, it_wood: 4, it_tusk: 4 }, coin: 900 },
