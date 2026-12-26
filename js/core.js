@@ -73,7 +73,7 @@ function checkQuest() {
 
 /* ---------- 收成、果樹、魔物幫忙 ---------- */
 /* 收一格成熟的作物，回傳 [物品, 數量]。當季多 1 個 */
-function reap(id) { const p = S.plots[id], c = p.c, C = CROPS[c], q = C.yield + (inSea(c) ? 1 : 0) + (Math.random() < lv('farm') * .04 ? 1 : 0) + (Math.random() < Math.min(.35, S.pets.reduce((a, p) => a + (p.k === 'bee' && p.job !== 'go' ? p.f * .03 : 0), 0)) ? 1 : 0); if (C.regrow) { p.g = C.days - C.regrow; p.r = 1; } else S.plots[id] = { c: null, g: 0, w: p.w, was: c }; give('it_' + c, q); (S.hv = S.hv || {})[c] = (S.hv[c] || 0) + q; return ['it_' + c, q]; }
+function reap(id) { const p = S.plots[id], c = p.c, C = CROPS[c], q = C.yield + (inSea(c) ? 1 : 0) + (Math.random() < lv('farm') * .04 ? 1 : 0) + (Math.random() < Math.min(.35, S.pets.reduce((a, p) => a + (p.k === 'bee' && p.job !== 'go' ? p.f * .03 : 0), 0)) ? 1 : 0); p.r = (p.r || 0) + 1; if (C.regrow && p.r < C.cuts) p.g = C.days - C.regrow; else S.plots[id] = { c: null, g: 0, w: p.w, was: c }; give('it_' + c, q); (S.hv = S.hv || {})[c] = (S.hv[c] || 0) + q; return ['it_' + c, q]; }
 const treeAt = id => { const [x, y] = id.split(',').map(Number); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (x - a) + ',' + (y - b); if (S.trees[k]) return k; } return null; };
 /* 從點到的格子推出 2×2 的位置；四格都空著才能種 */
 function treeFit(id) { const [x, y] = id.split(',').map(Number), F = FIELD, u = Math.min(x, F.x + F.w - 2), v = Math.min(y, F.y + F.h - 2); for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const k = (u + a) + ',' + (v + b); if (treeAt(k) || S.junk[k] || (S.plots[k] && S.plots[k].c)) return null; } return u + ',' + v; }

@@ -9,25 +9,26 @@ const seaOf = d => Math.floor(((d || (typeof S !== 'undefined' && S ? S.day : 31
 const WX = { sun: '晴天', get rain() { return seaOf() === 3 ? '下雪' : '雨天'; }, get storm() { return seaOf() === 3 ? '暴風雪' : '颱風'; } };
 
 /* se：當季（0–3 春夏秋冬）。當季收成多 1 個；其他季節也能種 */
+/* regrow：收成後隔幾天再長；cuts：同一株總共可以收幾次，收完就枯掉，要重新播種 */
 const CROPS = {
   potato: { name: '地瓜', days: 2, yield: 2, seed: 10, se: [2, 3] },
   wheat: { name: '小麥', days: 2, yield: 3, seed: 8, se: [0, 3] },
-  tomato: { name: '蕃茄', days: 3, yield: 2, seed: 25, regrow: 1, se: [1] },
-  cucumber: { name: '小黃瓜', days: 3, yield: 3, seed: 20, regrow: 1, se: [0, 1] },
-  berry: { name: '藍莓', days: 4, yield: 2, seed: 45, regrow: 2, se: [1, 2] },
-  strawberry: { name: '草莓', days: 3, yield: 2, seed: 35, regrow: 2, se: [0] },
-  corn: { name: '玉米', days: 4, yield: 2, seed: 30, regrow: 2, se: [1], tall: 112 },
+  tomato: { name: '蕃茄', days: 3, yield: 2, seed: 25, regrow: 1, cuts: 5, se: [1] },
+  cucumber: { name: '小黃瓜', days: 3, yield: 3, seed: 20, regrow: 1, cuts: 5, se: [0, 1] },
+  berry: { name: '藍莓', days: 4, yield: 2, seed: 45, regrow: 2, cuts: 4, se: [1, 2] },
+  strawberry: { name: '草莓', days: 3, yield: 2, seed: 35, regrow: 2, cuts: 4, se: [0] },
+  corn: { name: '玉米', days: 4, yield: 2, seed: 30, regrow: 2, cuts: 3, se: [1], tall: 112 },
   pumpkin: { name: '南瓜', days: 5, yield: 1, seed: 50, se: [2] },
   radish: { name: '白蘿蔔', days: 2, yield: 1, seed: 15, se: [3] },
   /* 花：種子在莉芙的花店買 */
   fdaisy: { name: '小雛菊', days: 2, yield: 2, seed: 8, se: [0, 1, 2, 3], fl: 1, tall: 56 },
   fpink: { name: '櫻草花', days: 3, yield: 2, seed: 18, se: [0], fl: 1 },
   firis: { name: '鳶尾花', days: 3, yield: 2, seed: 25, se: [0, 1], fl: 1, tall: 88 },
-  flav: { name: '薰衣草', days: 4, yield: 2, seed: 28, regrow: 2, se: [1], fl: 1, tall: 86 },
+  flav: { name: '薰衣草', days: 4, yield: 2, seed: 28, regrow: 2, cuts: 4, se: [1], fl: 1, tall: 86 },
   fsun: { name: '向日葵', days: 4, yield: 2, seed: 30, se: [1, 2], fl: 1, tall: 108 },
   fgold: { name: '金盞花', days: 3, yield: 2, seed: 18, se: [2], fl: 1 },
   fblue: { name: '藍星花', days: 3, yield: 2, seed: 22, se: [3], fl: 1 },
-  frose: { name: '玫瑰', days: 6, yield: 1, seed: 80, regrow: 2, se: [0, 1, 2, 3], fl: 1, tall: 78 },
+  frose: { name: '玫瑰', days: 6, yield: 1, seed: 80, regrow: 2, cuts: 4, se: [0, 1, 2, 3], fl: 1, tall: 78 },
 };
 /* 果樹：樹苗佔 2×2 格，不用澆水，長大後一直結果。當季每天結 2 個，其他季節每 3 天結 1 個 */
 const TREE_DAYS = 6, TREE_MAX = 6;
