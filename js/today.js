@@ -96,7 +96,7 @@ const TODAY = (() => {
     if (S.sd !== S.day) { const s = SIDE.find(x => !S.sc[x.id] && MAPS[x.on] && (!x.if || x.if())); if (s) add('ui_bag', `${MAPS[s.on].name}好像有什麼動靜，過去看看`); }
     S.rq.filter(reqReady).forEach(r => add('face_' + r.v, `「${r.t}」準備好了，交給${nm(r.v)}`)); if (ORD.n()) add('dish_soup', `有 ${ORD.n()} 張特別訂單可以交`);
     const P = Object.values(S.plots), rp = P.filter(p => p.c && !p.x && p.g >= CROPS[p.c].days).length, dry = P.filter(p => p.c && !p.x && !p.w && p.g < CROPS[p.c].days).length; if (rp) add('it_strawberry', `田裡有 ${rp} 格可以收成`); if (dry) add('ui_can', `田裡有 ${dry} 格還沒澆水`);
-    if (S.ar && S.ar.lv && cupDay(S.day) && ARENA.cups().some(ARENA.open1)) add('u_cup1', '今天是競技場的盃賽日，到微風草原北邊報名'); if (S.pets.some(p => bagN(p))) add('it_egg', '魔物小屋有東西可以收'); if (S.rq.length < 2 && Object.keys(VIL).some(v => S.met[v] && reqOf(v))) add('ui_bag', '鎮上的告示板有新的委託'); if (S.opened !== S.day) add('dish_soup', S.min < OPEN_AT ? `${Math.floor(OPEN_AT / 60)}:00 以後可以開餐廳` : '餐廳可以開店了');
+    EAST.todo(add); if (S.ar && S.ar.lv && cupDay(S.day) && ARENA.cups().some(ARENA.open1)) add('u_cup1', '今天是競技場的盃賽日，到微風草原北邊報名'); if (S.pets.some(p => bagN(p))) add('it_egg', '魔物小屋有東西可以收'); if (S.rq.length < 2 && Object.keys(VIL).some(v => S.met[v] && reqOf(v))) add('ui_bag', '鎮上的告示板有新的委託'); if (S.opened !== S.day) add('dish_soup', S.min < OPEN_AT ? `${Math.floor(OPEN_AT / 60)}:00 以後可以開餐廳` : '餐廳可以開店了');
     return L;
   }
   /* 慢慢來的目標 */
@@ -104,7 +104,7 @@ const TODAY = (() => {
     const L = [], star = starOf(), nx = STARS[star]; if (nx) L.push(`餐廳升到 ${star + 1} 星（評價 ${S.rep || 0} / ${nx}）`);
     L.push(!did('king') ? '打敗低語森林最深處的野豬王' : !did('shade') ? '挑戰遺跡深處的暗影狼王' : !did('yeti') ? '找到霜白山道的冰冠洞窟，挑戰裡面的頭目' : !did('golem') ? '找到熔岩坑道最北邊的洞口，挑戰裡面的頭目' : '');
     if (S.sc.m1) L.push((S.mz || {}).b ? `星落迷宮走到第 ${(Math.floor(S.mz.b / 5) + 1) * 5} 層（最深到過第 ${S.mz.b} 層）` : '到微風草原的池塘下方，看看星落迷宮'); const v = Object.keys(VIL).filter(q => S.met[q] && q !== S.spouse).map(q => { const s = TALE[q] && STORY.talesOf(q).find(x => !S.sc[x.id]); return s && s.h > hearts(q) ? [q, s.h, s.h - (S.f[q] || 0) / 100] : null; }).filter(Boolean).sort((a, b) => a[2] - b[2])[0]; if (v) L.push(`和${VIL[v[0]].name}變熟到 ${v[1]} 顆心，會有新的故事`);
-    L.push(ARENA.nextGoal()); return L.filter(Boolean);
+    L.push(ARENA.nextGoal(), EAST.goal()); return L.filter(Boolean);
   }
   const hint = () => { const m = STORY.nextMain(); return m ? (typeof m.hint === 'function' ? m.hint() : m.hint) : ''; };
   function rest() { const G = goals(), w = news(); return (left(w) ? 1 : 0) + (G ? 3 - G.ok.length : 0); }

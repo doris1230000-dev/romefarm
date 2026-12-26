@@ -404,7 +404,7 @@ const UI = (() => {
   }
   function intro() { say('旁白', 'face_hero', '你在風鈴鎮旁邊接手了一座荒廢的農場。種菜、下廚、冒險、開餐廳，日子要怎麼過由你決定。', [{ t: '怎麼操作？', main: 1, fn: () => say('旁白', 'face_hero', '點地面就會走過去，按住可以一直走。點人、建築、魔物，會自己走過去互動或攻擊。快速點兩下是閃避。', [{ t: '種田呢？', fn: () => say('旁白', 'face_hero', '下面選農具：先用鋤頭翻土，再選種子播種，最後換澆水壺澆水。滑過去可以做很多格，按住不放會蓄力做一大片。作物熟了直接點就能收；用鐮刀割，會留下種子並提升作物等級。', [{ t: '開始吧', main: 1, fn: () => close(1) }]) }]) }, { t: '我會玩，直接開始', fn: () => close(1) }]); }
   $('#bBag').addEventListener('click', bag); $('#bAct').addEventListener('click', () => { SFX.unlock(); if (!open && WORLD && WORLD.doAct) WORLD.doAct(); });
-  FAIR.acts(acts); CON.acts(acts); ARENA.acts(acts); ALB.acts(acts); acts.ordt = i => { ORD.take(i); openShop(1); }; acts.ordg = i => { ORD.give(i); if (/餐廳/.test(box.querySelector('h2').textContent)) openShop(1); else bag(); };
+  FAIR.acts(acts); CON.acts(acts); ARENA.acts(acts); EAST.acts(acts); ALB.acts(acts); acts.ordt = i => { ORD.take(i); openShop(1); }; acts.ordg = i => { ORD.give(i); if (/餐廳/.test(box.querySelector('h2').textContent)) openShop(1); else bag(); };
   return { _x: { show, head, btn, li, sm, tabs, close }, wolfFood, kidForm, kidSnack, field, flora, letter, petMenu, dex, howto, trough, edit, furn: () => { fh = inHome() ? 1 : 0; furn(); }, rest, book: () => { kb = 3; kt = 1; kitchen(); }, busy: () => open, close: () => close(1), toast, hud, tick, hot, nudge, act, quest, got, boss, flash, mode, mini, skills, say, cine, chop, profile, calendar, giftPick, bag, kitchen: () => { kb = 0; kt = 1; pot = {}; kitchen(); }, brew, bench, shop, post, box: () => boxUI(), board, school, weather, clinic, barn: n => barn(n), sleep, lateNight, faint, openShop, svBar, svTime, serviceEnd, clear, title, _acts: acts };
 })();
 

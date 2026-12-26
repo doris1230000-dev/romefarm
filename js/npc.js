@@ -75,7 +75,7 @@ const NPC = {
   hello(v, t) { const H = HELLO[v], l = H.say(), n = S.er.hi = S.er.hi || {}, i = ((n[v] == null ? -1 : n[v]) + (t ? 0 : 1)) % l.length; if (!t) n[v] = i; const c = [{ t: '再聊一下', fn: () => NPC.hello(v) }, { t: '離開', fn: UI.close }]; NPC.errand(v, c, q => NPC.hello(v, q)); UI.say(H.name, 'face_' + v, t || l[Math.max(0, i)], c, H.job); },
   /* 章間的拜託：放在對話選單最上面 */
   errand(v, c, menu) {
-    TODAY.talk(v, c, menu); const e = erNow(), top = (t, fn) => c.unshift({ t, wide: 1, main: 1, fn }); if (!e) return;
+    TODAY.talk(v, c, menu); EAST.talk(v, c, menu); const e = erNow(), top = (t, fn) => c.unshift({ t, wide: 1, main: 1, fn }); if (!e) return;
     if (heard(v)) top('昨天的鈴聲，你聽見是從哪裡來的？', () => { (S.er.ask = S.er.ask || {})[v] = 1; SFX.ok(); save(); UI.quest(); menu(HEARD[v]); if (erReady(e)) UI.toast('五個人都問完了，回去找薇拉', 1); });
     if (e.v !== v) return; if (!erOn(e)) top(`有事想拜託你：${e.t}`, () => { UI.close(); STORY.play(e.ask); }); else if (erReady(e)) top(`交付：${e.t}`, () => { UI.close(); STORY.play(e.end); }); else c.unshift({ t: `${e.t}：${erText(e)}`, wide: 1, off: 1 });
   },
