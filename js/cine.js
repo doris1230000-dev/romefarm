@@ -71,8 +71,8 @@ const STORY = (() => {
     const m = /^(\w+|\*)([!?…♥♪]?):\s*([\s\S]*)$/.exec(t); if (!m) return; const [, k, e, x] = m, o = C.act[k]; el.box.classList.remove('mute'); el.ch.innerHTML = ''; portrait(k); if (o) { for (const q in C.act) if (q !== k && !C.act[q].to) look(C.act[q], o); if (k !== 'me') look(o, C.act.me); emote(k, e); }
     if (k !== '*') SFX.talk(PIT[k] || (GUESTS[k] ? GUESTS[k].pit : 300)); type(called(k === 'ewan' && formal(C.sc, e) ? nin(x) : x)); await hold({ k: 'line' });
   }
-  /* 廣場的風鈴晃一晃 */
-  const sway = () => { const W = WORLD, q = W && W.mapId === 'town' && W.deco.bell; if (!q || q.sw || !q.alpha) return; q.sw = 1; W.tweens.chain({ targets: q, tweens: [9, -8, 6, -5, 3, 0].map(a => ({ angle: a, duration: 340, ease: 'Sine.easeInOut' })), onComplete: () => { q.sw = 0; } }); };
+  /* 月見丘的風鈴晃一晃 */
+  const sway = () => { const W = WORLD, q = W && W.mapId === 'hill' && W.deco.bell; if (!q || q.sw || !q.alpha) return; q.sw = 1; W.tweens.chain({ targets: q, tweens: [9, -8, 6, -5, 3, 0].map(a => ({ angle: a, duration: 340, ease: 'Sine.easeInOut' })), onComplete: () => { q.sw = 0; } }); };
   const OPS = {
     mv: ([, k, x, y]) => { const o = C.act[k]; if (!o) return; el.box.classList.add('mute'); o.to = WORLD.M.room ? XY(x, y) : place(WORLD, [x, y]); return hold({ k: 'mv', o }); },
     show: ([, k]) => { C.act[k].al = 1; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); }, hide: ([, k]) => { C.act[k].al = 0; el.box.classList.add('mute'); return hold({ k: 't', t: .9 }); },
@@ -128,14 +128,14 @@ const STORY = (() => {
       + `<h3>小插曲<small>${seen(SIDE).length} / ${SIDE.filter(s => s.kid ? S.sc[s.id] || S.spouse && (S.kid || s.id === 'kd1') : !s.only || S.spouse === s.only || S.sc[s.id]).length}</small></h3>${tale(seen(SIDE), []) || '<p class="mut">多到鎮上、農場和餐廳走走，會遇到居民之間的小故事。</p>'}${SIDE.filter(s => s.tip && !S.sc[s.id]).slice(0, 2).map(s => `<p class="mut">餐廳的故事：${s.tip}</p>`).join('')}`;
   }
   /* 第一部的目標：修好風鈴，零件找到幾樣 */
-  const PARTS = [['月亮碎片', 'm2'], ['繩子', 'm2'], ['第二塊碎片', 'm3b'], ['水晶鈴舌', 'm4'], ['缺角的月亮', 'm6']], parts = () => { if (!S.sc.m1 || S.sc.m7) return ''; const got = k => pastMain(k), n = PARTS.filter(p => got(p[1])).length; return `<div class="info"><p><b>目標：修好鎮上的月亮風鈴（${n}/${PARTS.length}）</b><br>${PARTS.map(p => (got(p[1]) ? '✓ ' : '○ ') + p[0]).join('　')}<br>${n < PARTS.length ? '十年前的暴風雨打碎了它。找回碎片，讓風鈴再響一次。' : '全部找齊了。修好以後，和大家一起掛回廣場。'}</p></div>`; };
+  const PARTS = [['月亮碎片', 'm2'], ['繩子', 'm2'], ['第二塊碎片', 'm3b'], ['水晶鈴舌', 'm4'], ['缺角的月亮', 'm6']], parts = () => { if (!S.sc.m1 || S.sc.m7) return ''; const got = k => pastMain(k), n = PARTS.filter(p => got(p[1])).length; return `<div class="info"><p><b>目標：修好鎮上的月亮風鈴（${n}/${PARTS.length}）</b><br>${PARTS.map(p => (got(p[1]) ? '✓ ' : '○ ') + p[0]).join('　')}<br>${n < PARTS.length ? '十年前的暴風雨打碎了它。找回碎片，讓風鈴再響一次。' : '全部找齊了。修好以後，和大家一起掛回月見丘。'}</p></div>`; };
   /* 主線現在能不能演（上方的目標列用） */
   const api = {
     bellDay: () => { const m = nextMain(); return !!m && m.id === 'm7' && ready(m); },
-    /* 點廣場的風鈴木架：終章從這裡開始 */
+    /* 點月見丘的風鈴木架：終章從這裡開始 */
     bell() {
-      const m = nextMain(); if (S.sc.m7) { SFX.windbell(); sway(); return UI.toast('月亮輕輕晃了一下，水晶叮的一聲響了。'); } if (!m || m.id !== 'm7') return UI.toast('空空的木架，柱子上坐著一隻木頭小狼。十年前，月亮風鈴就掛在這裡。');
-      if (S.day <= (S.sc.m6c || 0)) return UI.toast('杜恩還在補月亮。明天傍晚，再到這裡來。'); if (!ready(m)) return UI.toast('傍晚 17:00 以後，大家會來這裡掛風鈴。');
+      const m = nextMain(); if (S.sc.m7) { SFX.windbell(); sway(); return HILL.bell(); } if (!m || m.id !== 'm7') return UI.toast('空空的木架，柱子上坐著一隻木頭小狼。十年前，月亮風鈴就掛在這裡。');
+      if (S.day <= (S.sc.m6c || 0)) return UI.toast('杜恩還在補月亮。明天傍晚，再上來月見丘吧。'); if (!ready(m)) return UI.toast('傍晚 17:00 以後，大家會來這裡掛風鈴。');
       UI.say('米亞', 'por_mia', '老闆，杜恩把月亮風鈴修好了！大家都在等你，要一起把它掛回去嗎？', [{ t: '開始吧', main: 1, fn: () => { UI.close(); play(m); } }, { t: '再等一下', fn: () => UI.close() }]);
     },
     letter(i) { setTimeout(() => { if (!UI.busy()) UI.letter(i); }, 500); }, goal() { const e = erNow(), m = nextMain(); if (e && erOn(e)) return `<b>拜託</b>${erReady(e) ? `回去找${e.to}` : erText(e)}`; if (e) return `<b>拜託</b>去找${e.to}`; return m && m.go && ready(m) ? `<b>故事</b>${m.go}` : xiHere() && !S.met.xilo ? '<b>聽說</b>雪山頂的驛站亮了燈，上去看看' : ''; },

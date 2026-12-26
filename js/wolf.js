@@ -1,9 +1,9 @@
-/* 小夜：主線第四章以後待在廣場祭壇旁的白狼。不會說話，用叫聲和動作回答。
+/* 小夜：主線第四章以後，白天待在廣場祭壇旁、傍晚到月見丘守著風鈴的白狼。不會說話，用叫聲和動作回答。
    S.nf 好感（0～1000）、S.nt 今天打過招呼、S.np 今天摸過、S.ne 今天吃過、S.ng 上次送東西的日子 */
 "use strict";
 SIDE.push(
-  { id: 'n1', t: '守夜的位置', on: 'town', at: 'town', min: 1170, if: () => S.sc.m7 && wolfH() >= 2 && S.min >= 1080 && !nightUp(), hero: [14.6, 18.9], cast: () => ({ snow: [16.8, 17.6], ...(S.met.leon && { leon: [12.4, 17.8] }) }), s: [
-    '*: 風鈴響過了。大家都回家，廣場上只剩一盞燈，和一隻不肯走的狼。', 'me?: 小夜，你不去睡嗎？', 'snow: 嗚。', '*: 小夜看了看風鈴，又看了看小鎮的入口，然後重新坐好。', () => S.met.leon ? 'leon: 牠每天都這樣。等最後一扇窗戶關燈，才肯趴下來。' : '*: 牠每天都這樣。等最後一扇窗戶關燈，才肯趴下來。',
+  { id: 'n1', t: '守夜的位置', on: 'hill', at: 'hill', min: 1170, if: () => S.sc.m7 && wolfH() >= 2 && S.min >= 1080 && !nightUp(), hero: [14.2, 15.5], cast: () => ({ snow: [15.7, 14.6], ...(S.met.leon && { leon: [11.2, 15.4] }) }), s: [
+    '*: 風鈴響過了。大家都回家，月見丘上只剩幾盞石燈，和一隻不肯走的狼。', 'me?: 小夜，你不去睡嗎？', 'snow: 嗚。', '*: 小夜看了看風鈴，又看了看山丘下的小鎮，然後重新坐好。', () => S.met.leon ? 'leon: 牠每天都這樣。等最後一扇窗戶關燈，才肯趴下來。' : '*: 牠每天都這樣。等最後一扇窗戶關燈，才肯趴下來。',
     () => S.met.leon && 'leon…: 我小時候在森林迷路，那一晚，牠也是這樣坐著。', { q: [['今天我陪你守', 0, ['snow!: 嗚？', '*: 小夜往旁邊挪了一點，剛好空出一個人的位置。']], ['你可以休息了，大家都很安全', 0, ['snow…: ……嗚。', '*: 小夜想了一下，把下巴放在你的鞋子上。眼睛還是睜開一條縫。']]] },
     '*: 夜很安靜。遠遠的地方，最後一扇窗戶暗了下來。', 'snow♪: 嗚——', '*: 牠終於趴下來，尾巴輕輕蓋住了你的腳。很暖。'], done: () => { S.nf = Math.min(1000, (S.nf || 0) + 80); }, gift: { it_fur: 2 } },
   { id: 'n2', t: '藏起來的寶物', on: 'town', at: 'town', if: () => S.sc.n1 && wolfH() >= 5 && !nightUp(), hero: [13.8, 18.9], cast: { snow: [16.2, 17.6] }, s: [
@@ -19,8 +19,8 @@ const WOLF = (() => {
   const FAV = ['it_snack', 'dish_medley', 'dish_mushegg', 'dish_tomatoegg', 'it_milk'], GIVE = ['it_mushroom', 'it_herb', 'it_wood', 'it_fur', 'it_berry'];
   const menu = t => UI.say('小夜', 'mob_snow', t, [{ t: S.np === S.day ? '再摸摸頭' : '摸摸頭', main: 1, fn: pat }, { t: S.ne === S.day ? '給吃的（今天吃過了）' : '給吃的', off: S.ne === S.day, fn: () => UI.wolfFood() }, { t: '一起坐一會兒', fn: sit }, { t: '離開', fn: UI.close }], `守著風鈴的狼　${'♥'.repeat(wolfH())}${'♡'.repeat(10 - wolfH())}`);
   function pat() { const f = S.np !== S.day; if (f) { S.np = S.day; wolfUp(20); exp('tame', 2); save(); } SFX.love(); menu(one(wolfH() >= 4 ? ['（牠的耳朵往後貼，眼睛瞇成一條線。）嗚……', '（牠躺下來，把肚子翻給你看。守鎮的狼，現在休息中。）', '（你一停手，牠就用頭頂你的手。）嗚！'] : ['（毛比想像中軟，還有一點雪的味道。）', '（牠僵了一下，然後慢慢放鬆下來。）嗚。'], 'p')); }
-  function sit() { S.min += 30; S.rp = Math.min(S.mrp, S.rp + Math.round(S.mrp * .15)); UI.hud(); UI.tick(); save(); menu(one(['（你們並排坐著，看廣場上的人來來去去。RP 恢復了一點。）', '（牠的呼吸很慢很穩。聽著聽著，心也靜了下來。RP 恢復了一點。）', '（牠看左邊，你看右邊。今天的小鎮，也很平安。RP 恢復了一點。）'], 's')); }
-  function feed(k) { const fav = FAV.includes(k), bad = ITEMS[k].cat === '失敗品'; take(k); S.ne = S.day; wolfUp(bad ? 5 : fav ? 45 : 25); SFX[bad ? 'ok' : 'love'](); save(); UI.hud(); menu(bad ? '（牠聞了聞，看看你，又聞了聞。最後很有義氣地吃掉了。）……嗚。' : fav ? `（${ITEMS[k].name}一下子就不見了。牠舔了舔嘴巴，又看著你的口袋。）嗚♪` : `（牠把${ITEMS[k].name}叼到祭壇旁邊，慢慢地吃。）嗚。`); }
+  function sit() { S.min += 30; S.rp = Math.min(S.mrp, S.rp + Math.round(S.mrp * .15)); UI.hud(); UI.tick(); save(); menu(one([(WORLD.mapId === 'hill' ? '（你們並排坐著，看月亮在湖上慢慢地晃。RP 恢復了一點。）' : '（你們並排坐著，看廣場上的人來來去去。RP 恢復了一點。）'), '（牠的呼吸很慢很穩。聽著聽著，心也靜了下來。RP 恢復了一點。）', '（牠看左邊，你看右邊。今天的小鎮，也很平安。RP 恢復了一點。）'], 's')); }
+  function feed(k) { const fav = FAV.includes(k), bad = ITEMS[k].cat === '失敗品'; take(k); S.ne = S.day; wolfUp(bad ? 5 : fav ? 45 : 25); SFX[bad ? 'ok' : 'love'](); save(); UI.hud(); menu(bad ? '（牠聞了聞，看看你，又聞了聞。最後很有義氣地吃掉了。）……嗚。' : fav ? `（${ITEMS[k].name}一下子就不見了。牠舔了舔嘴巴，又看著你的口袋。）嗚♪` : `（牠把${ITEMS[k].name}叼到旁邊，慢慢地吃。）嗚。`); }
   /* 熟了以後，每三天會叼一樣東西來給你 */
   function open() {
     if (S.nt !== S.day) { S.nt = S.day; wolfUp(12); if (wolfH() >= 3 && S.day - (S.ng || -9) >= 3) { const g = wolfH() >= 7 && Math.random() < .25 ? 'it_claw' : pickOne(GIVE); S.ng = S.day; give(g); UI.got(g, 1); save(); UI.hud(); return menu(`（牠把${itemName(g)}放在你的腳邊，抬起頭等你誇牠。）嗚！`); } save(); }
