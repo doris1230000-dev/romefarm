@@ -1,5 +1,6 @@
 /* 魔物競技場：微風草原北邊的空地。付錢和材料蓋起來，分三級；帶自己的魔物和鎮民的魔物比試。
    S.ar：{ lv 等級 0-3, b { lv 蓋到幾級, d 哪天完工 }, c { 盃賽: 拿過幾次冠軍 }, cd { 盃賽: 最近一次拿冠軍的日子 }, w 勝場, n 場數, pr { d 日子, n 今天領過幾次練習賽獎金 }, tk 還沒說的門票收入 }
+   第一部終章（m7）隔天才開放；已經蓋好的存檔照常能用。
    魔物：p.ax 競技經驗。地圖用 tools/build_arena.py 產生。 */
 "use strict";
 const AR_LV = [null,
@@ -37,7 +38,7 @@ const ARENA = (() => {
   const reach = [13, 14.7, 4, 2.6];   // 擂台中間、對打時能走到的範圍（格）
 
   /* ---------- 蓋房子 ---------- */
-  const lot = () => { const a = st(); if (a.lv) return; if (!S.sc.ar0) return UI.toast('一大片空地，草長得比膝蓋還高。牌子上寫著：「地主：巴頓牧場」', 1); build(); };
+  const lot = () => { const a = st(); if (a.lv) return; if (!a.b && !(S.sc.ar0 && S.sc.m7)) return UI.toast('一大片空地，草長得比膝蓋還高。牌子上寫著：「地主：巴頓牧場」', 1); build(); };
   function build() {
     const a = st(), { show, head, btn, li, sm } = X(), n = a.lv + 1, L = AR_LV[n]; if (a.b) { show(head('競技場') + `<p><b>${AR_LV[a.b.lv].n}</b>正在施工。${left() > 1 ? `還要 ${left()} 天` : '明天早上就會好'}。</p><p class="mut">杜恩負責打樁，木工是尤安畫的圖。${a.lv ? '施工的時候，照樣可以比賽。' : ''}</p><div class="row">${btn('知道了', 'close', 'g')}</div>`); return; }
     if (!L) return UI.toast('已經是最大的競技場了'); const ok = S.coin >= L.cost && Object.keys(L.need).every(k => has(k) >= L.need[k]);
@@ -192,7 +193,7 @@ const ARENA = (() => {
   }
   const acts = a => { a.arbuild = pay; a.artab = t => { tb = t; SFX.step(); desk(); }; a.arpick = choose; a.arsel = toggle; a.argo = start; a.ardesk = desk; a.arsite = build; a.arnext = next; a.arend = end; };
   const bonus = () => S.ar ? 1 + (won('champ') ? .15 : 0) + (won('legend') ? .1 : 0) : 1;
-  const nextGoal = () => { const a = S.ar; if (!a || !a.lv && !S.sc.ar0) return ''; if (!a.lv) return a.b ? '' : `在微風草原北邊蓋一座競技場（${AR_LV[1].cost} 元）`; const k = Object.keys(AR_CUP).find(q => !won(q)); if (!k) return ''; return a.lv < AR_CUP[k].lv ? `擴建成${AR_LV[a.lv + 1].n}，挑戰${AR_CUP[k].n}` : `拿下競技場的${AR_CUP[k].n}`; };
+  const nextGoal = () => { const a = S.ar; if (!a || !a.lv && !(S.sc.ar0 && S.sc.m7)) return ''; if (!a.lv) return a.b ? '' : `在微風草原北邊蓋一座競技場（${AR_LV[1].cost} 元）`; const k = Object.keys(AR_CUP).find(q => !won(q)); if (!k) return ''; return a.lv < AR_CUP[k].lv ? `擴建成${AR_LV[a.lv + 1].n}，挑戰${AR_CUP[k].n}` : `拿下競技場的${AR_CUP[k].n}`; };
   return { st, lot, desk, build, night, up, acts, bonus, nextGoal, open1, cups, won, get B() { return B; }, cmd, test(c, t) { pick = c; sel = t; start(); } };
 })();
 
@@ -207,7 +208,7 @@ MAPS.arena.dungeon = 0;
 
 /* ---------- 故事 ---------- */
 SIDE.push(
-  { id: 'ar0', t: '長草的空地', on: 'town', at: 'town', now: 1, if: () => S.day >= 4 && S.met.barton && S.pets.length > 0 && S.min < 1020, hero: [23.4, 13.6], cast: { barton: [25.4, 13.2] }, s: [
+  { id: 'ar0', t: '長草的空地', on: 'town', at: 'town', now: 1, if: () => S.sc.m7 && S.day > S.sc.m7 && S.met.barton && S.pets.length > 0 && S.min < 1020, hero: [23.4, 13.6], cast: { barton: [25.4, 13.2] }, s: [
     'barton: 你來得正好。我那頭花花，最近不肯待在牛舍。', 'me?: 牠生病了嗎？', 'barton: 不是。牠每天跑到草原北邊的空地，跟野豬頂著玩。', 'barton…: 頂完了，兩隻一起躺著曬太陽。', 'me♪: 好像在比賽喔。', 'barton: ……比賽。',
     '*: 巴頓把帽子推高一點，看著北邊看了好久。', 'barton: 那塊地是我的。草長到膝蓋，也沒有人用。', { q: [['蓋一個讓魔物比試的地方', { barton: 25 }, ['barton: 不受傷，不逼牠們。累了就下場。', 'me♪: 那大家都可以來看了！']], ['先問問花花想不想', { barton: 25 }, ['barton♪: 問了。牠把我撞到草堆裡。', 'me: ……那就是想。']]] }, 'barton: 木頭和錢，你出。地，我出。杜恩那邊，我去說。', '*: 微風草原的北邊，多了一塊寫著「待建」的木牌。'], note: '到微風草原最北邊的木牌，可以蓋競技場' },
   { id: 'ar1', t: '第一聲加油', on: 'arena', at: 'arena', now: 1, if: () => S.ar && S.ar.lv >= 1, eye: [13, 15], hero: [12.4, 18.6], cast: () => ({ barton: [14.6, 17.8], ...(S.met.dune && { dune: [10.6, 17.4] }), ...(S.met.liv && { liv: [16, 19] }) }), s: [
