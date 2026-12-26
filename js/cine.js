@@ -27,7 +27,7 @@ const STORY = (() => {
   let lm = -1;
   function tick(W) {
     /* 終章之後，每天傍晚 17:30 風鈴會響 */
-    if (S.sc.m7 && lm >= 0 && lm < 1050 && S.min >= 1050 && S.min < 1062 && !C && !W.pend && !W.sv && !W.M.dungeon && W.mapId !== 'port') { SFX.windbell(); sway(); UI.toast('傍晚的風鈴響了。天黑了，回家吧。'); } lm = S.min;
+    if (S.sc.m7 && lm >= 0 && lm < 1050 && S.min >= 1050 && S.min < 1062 && !C && !W.pend && !W.sv && !W.M.dungeon && W.mapId !== 'port') { SFX.windbell(); sway(); UI.toast('月亮風鈴響了。天黑了，回家吧。'); } lm = S.min;
     if (near(W)) return; const h = Math.floor(S.min / 30); if (h !== half) { due = half >= 0; half = h; UI.quest(); } if (!due || W.sv || W.ed || W.cmd || W.queue && W.queue.length || W.p.path || W.p.act > 0 || W.mobs.some(m => m.st !== 'idle' && Math.hypot(m.x - W.p.x, m.y - W.p.y) < 420)) return; due = false; enter(W.mapId); }
   function play(sc, re) { const W = WORLD; if (!W || W.leaving || W.sv || W.ed || UI.busy()) return false; W.pend = { sc, re, back: !re && sc.land ? { map: sc.land[2] || sc.at, x: sc.land[0] * T, y: sc.land[1] * T, face: 2, flip: false } : { map: W.mapId, x: W.p.x, y: W.p.y, face: W.p.face, flip: W.p.flip } }; W.go(sc.at); return true; }
 
@@ -128,15 +128,15 @@ const STORY = (() => {
       + `<h3>小插曲<small>${seen(SIDE).length} / ${SIDE.filter(s => s.kid ? S.sc[s.id] || S.spouse && (S.kid || s.id === 'kd1') : !s.only || S.spouse === s.only || S.sc[s.id]).length}</small></h3>${tale(seen(SIDE), []) || '<p class="mut">多到鎮上、農場和餐廳走走，會遇到居民之間的小故事。</p>'}${SIDE.filter(s => s.tip && !S.sc[s.id]).slice(0, 2).map(s => `<p class="mut">餐廳的故事：${s.tip}</p>`).join('')}`;
   }
   /* 第一部的目標：修好風鈴，零件找到幾樣 */
-  const PARTS = [['碎片', 'm2'], ['繩子', 'm2'], ['第二塊碎片', 'm3b'], ['鈴舌', 'm4'], ['鈴身', 'm6']], parts = () => { if (!S.sc.m1 || S.sc.m7) return ''; const got = k => pastMain(k), n = PARTS.filter(p => got(p[1])).length; return `<div class="info"><p><b>目標：修好鎮上的風鈴（${n}/${PARTS.length}）</b><br>${PARTS.map(p => (got(p[1]) ? '✓ ' : '○ ') + p[0]).join('　')}<br>${n < PARTS.length ? '十年前的暴風雨打碎了它。找回碎片，讓風鈴再響一次。' : '全部找齊了。修好以後，和大家一起掛回廣場。'}</p></div>`; };
+  const PARTS = [['月亮碎片', 'm2'], ['繩子', 'm2'], ['第二塊碎片', 'm3b'], ['水晶鈴舌', 'm4'], ['缺角的月亮', 'm6']], parts = () => { if (!S.sc.m1 || S.sc.m7) return ''; const got = k => pastMain(k), n = PARTS.filter(p => got(p[1])).length; return `<div class="info"><p><b>目標：修好鎮上的月亮風鈴（${n}/${PARTS.length}）</b><br>${PARTS.map(p => (got(p[1]) ? '✓ ' : '○ ') + p[0]).join('　')}<br>${n < PARTS.length ? '十年前的暴風雨打碎了它。找回碎片，讓風鈴再響一次。' : '全部找齊了。修好以後，和大家一起掛回廣場。'}</p></div>`; };
   /* 主線現在能不能演（上方的目標列用） */
   const api = {
     bellDay: () => { const m = nextMain(); return !!m && m.id === 'm7' && ready(m); },
     /* 點廣場的風鈴木架：終章從這裡開始 */
     bell() {
-      const m = nextMain(); if (S.sc.m7) { SFX.windbell(); sway(); return UI.toast('風鈴輕輕地響了。'); } if (!m || m.id !== 'm7') return UI.toast('空空的木架。十年前，風鈴就掛在這裡。');
-      if (S.day <= (S.sc.m6c || 0)) return UI.toast('杜恩還在敲新的風鈴。明天傍晚，再到這裡來。'); if (!ready(m)) return UI.toast('傍晚 17:00 以後，大家會來這裡掛風鈴。');
-      UI.say('米亞', 'por_mia', '老闆，杜恩把風鈴修好了！大家都在等你，要一起把它掛回去嗎？', [{ t: '開始吧', main: 1, fn: () => { UI.close(); play(m); } }, { t: '再等一下', fn: () => UI.close() }]);
+      const m = nextMain(); if (S.sc.m7) { SFX.windbell(); sway(); return UI.toast('月亮輕輕晃了一下，水晶叮的一聲響了。'); } if (!m || m.id !== 'm7') return UI.toast('空空的木架，柱子上坐著一隻木頭小狼。十年前，月亮風鈴就掛在這裡。');
+      if (S.day <= (S.sc.m6c || 0)) return UI.toast('杜恩還在補月亮。明天傍晚，再到這裡來。'); if (!ready(m)) return UI.toast('傍晚 17:00 以後，大家會來這裡掛風鈴。');
+      UI.say('米亞', 'por_mia', '老闆，杜恩把月亮風鈴修好了！大家都在等你，要一起把它掛回去嗎？', [{ t: '開始吧', main: 1, fn: () => { UI.close(); play(m); } }, { t: '再等一下', fn: () => UI.close() }]);
     },
     letter(i) { setTimeout(() => { if (!UI.busy()) UI.letter(i); }, 500); }, goal() { const e = erNow(), m = nextMain(); if (e && erOn(e)) return `<b>拜託</b>${erReady(e) ? `回去找${e.to}` : erText(e)}`; if (e) return `<b>拜託</b>去找${e.to}`; return m && m.go && ready(m) ? `<b>故事</b>${m.go}` : xiHere() && !S.met.xilo ? '<b>聽說</b>雪山頂的驛站亮了燈，上去看看' : ''; },
     auto: true, play, stage, enter, tick, up, lack, tale1, talesOf, nextOf, nextMain, tab, on: () => !!C, list: SCENES,
