@@ -125,7 +125,7 @@ const EAST = (() => {
 
   /* ---------- 畫面 ---------- */
   function dress(W) {
-    W.spa = null; if (W.mapId !== 'spa') return; W.add.image(0, W.M.h * T, 'g_spa' + W.sea).setOrigin(0).setDisplaySize(W.M.w * T, W.M.h * T).setFlipY(true).setDepth(-1001);
+    townTrees(W); if (W.mapId !== 'spa') return; W.add.image(0, W.M.h * T, 'g_spa' + W.sea).setOrigin(0).setDisplaySize(W.M.w * T, W.M.h * T).setFlipY(true).setDepth(-1001);
     /* 沒有出門的魔物也來泡湯 */
     S.pets.filter((p, i) => i !== S.go && p.job !== 'farm').slice(0, 3).forEach((p, i) => { const [x, y] = [[9.2, 13.4], [16.8, 14.4], [12.2, 12]][i], D = MOBS[p.k], s = W.add.sprite(x * T, y * T, 'm_' + p.k, 0).setOrigin(.5, .96).setScale(D.s * .9).setDepth(y * T).setFlipX(i === 1); s.setCrop(0, 0, s.frame.realWidth, s.frame.realHeight * .7); W.tweens.add({ targets: s, y: s.y + 4, duration: 1500 + i * 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); });
   }
@@ -133,6 +133,7 @@ const EAST = (() => {
   function tick(W) {
     spawn(W); tk++; const p = W.p, nr = (x, y) => Math.abs(x * T - p.x) < 7 * T && Math.abs(y * T - p.y) < 11 * T;
     if (W.mapId === 'spa') { if (tk % 2) W.part('fx_puff', rnd(7, 19) * T, rnd(11, 15.6) * T, rnd(-6, 6), -26, 2, .5, 0xffffff); return; } if (W.mapId !== 'town') return;
+    W.trees.forEach(o => { const hid = p.y < o.y - 12 && p.y > o.y - o.displayHeight + 10 && p.x > o.x + 10 && p.x < o.x + o.displayWidth - 10, v = hid ? .45 : 1; if (o.alpha !== v) o.setAlpha(v); });   // 站在樹後面，樹變半透明
     if (has_('fount') && nr(33.5, 19)) W.part('fx_glow', (33.5 + rnd(-1.1, 1.1)) * T, rnd(18.6, 19.6) * T, 0, -30, .5, .07, 0xd8f4ff); if (has_('spa') && tk % 3 === 0 && nr(38.8, 9)) W.part('fx_puff', rnd(37.4, 40.4) * T, 8 * T, rnd(-4, 4), -30, 1.8, .4, 0xffffff);
   }
   const acts = a => { a.tbuild = build; a.tbtab = books; a.tbdish = buyDish; a.tbskill = buySkill; a.tbread = read; a.tbagain = again; a.tbend = () => { G = null; UI._x.close(1); }; };
@@ -151,7 +152,6 @@ const eastBits = () => {
   if (b('fount')) { L.props.push(['o_fount', 33.5, 20.6]); L.solid.push([32, 19, 3, 1.4]); L.acts.push({ x: 33.5, y: 20.6, r: 2.2, hit: [31.8, 16.9, 3.4, 3.8], name: '噴水池', ty: 20.9, fn: () => E.toss() }); }
   if (b('market')) YATA.forEach(([x, y], i) => { L.props.push(['b_yata' + i, x, y]); L.solid.push([x - 1.45, y - 1, 2.9, .9]); L.glow.push([x - .7, y - 1.8], [x + .6, y - 2]); L.acts.push({ x, y: y + .3, r: 1.6, hit: [x - 1.6, y - 3.1, 3.2, 3.2], name: ['烤串攤', '撈水球', '糖果攤', '射擊'][i], ty: y + .35, fn: () => E.stall(i) }); });
   Object.keys(EASTS).forEach(k => site(k));
-  const free = k => !b(k) && !E.busy(k); if (free('book')) L.props.push(['p_長草石頭0', 31.6, 10.4], ['p_灌木0', 33.6, 8.6], ['p_小草', 32.4, 11.4]); if (free('spa')) L.props.push(['p_石頭2', 38.2, 10.2], ['p_蕨類1', 40.4, 9.2], ['p_野花0', 39.4, 11.2]); if (free('fount')) L.props.push(['p_蕨類', 32.4, 18.6], ['p_野花2', 34.4, 20.4], ['p_長草石頭0', 33.4, 21.6]); if (free('market')) L.props.push(['p_灌木1', 38.2, 18.8], ['p_野花1', 40.6, 20.6], ['p_小草花1', 39.2, 22.6]);
   return L;
 };
 const eastGround = M => { const s = [EAST.has('fount'), EAST.has('market')].map(Number).join(''); if (M.es === s) return; M.es = s; M.fresh = 1; M.g0 = M.g0 || M.g.map(r => [...r]); M.g = M.g0.map(r => [...r]); if (s[0] === '1') fill(M.g, 's', [31, 15, 5, 10]); if (s[1] === '1') fill(M.g, 's', [36, 15, 7, 10]); };
