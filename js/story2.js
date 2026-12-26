@@ -104,7 +104,7 @@ const chapNow = () => { let c = 0; for (const n in CHEND) if (S.sc[CHEND[n]]) c 
 const chapNew = v => { const c = chapNow(); if (!c) return ''; if (c === 14) { if (S.day <= S.sc.p14b) return ''; if (!S.mn[v]) { S.mn[v] = S.day; return MORN[v] || ''; } if (S.mn[v] === S.day) return ''; } if (S.cn[v] === c) return ''; S.cn[v] = c; return chapSay(v); };
 
 /* 葛爺爺：第十三章回來，第十四章掛完鈴回海邊 */
-const geHere = () => !!S.sc.p13a && !S.sc.p14b;
+const geHere = () => !!S.sc.p13a && !S.sc.p14b || geFarm();
 const GESAY = [
   '一、二、三……椅子都排好了。人來了，就有地方坐。',
   '湯要趁熱喝。心裡的話也是，放久了會涼。',

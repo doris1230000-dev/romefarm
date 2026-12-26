@@ -21,7 +21,7 @@ MAIN.push(
     '*: 三個人一起搓燈芯，搓了一個下午。○○的手指，磨破了一小塊。', 'seya: 手。拿來。', '*: 瑟雅包得又快又好。最後，把繃帶打成兩隻長長的兔子耳朵。', 'ceres: ……', 'seya: 看什麼。這樣比較好拆。', '*: 賽絲轉過頭，假裝沒有看見。她的診所裡，也都是這樣綁的。'] } },
   { id: 't20', v: 'dune', t: '真正的新家', after: 'p20b', to: '燈塔島潮洞口的杜恩', need: [['it_ore', 10], ['it_wood', 10]], ask: { at: 'isle', min: 780, hero: [8, 26], cast: { dune: [6.4, 25.4] }, s: [
     'dune: 工具箱。會漏水。', 'me: 要幫牠做一個真的？', 'dune: 嗯。鐵礦石十份。木材十份。', 'dune: 要寬。牠還會長大。'] }, end: { at: 'tide', min: 840, hero: [13.8, 12.4], cast: { dune: [10.6, 12], leon: [15.4, 11.6], crab1: [12.8, 9.4], crab2: [12.8, 9.4, 1] }, s: [
-    '*: 新的殼做好了。圓圓的，開口磨得很光滑，比工具箱漂亮很多。', '*: 背鈴蟹看了看新的殼，又看了看工具箱。', 'leon: 牠在考慮。', ['bye', ['crab1']], ['show', 'crab2'], '*: 牠鑽進新的殼，再用鉗子夾起工具箱。兩個都搬走了。', 'leon: ……那是你的工具箱。', 'dune: 牠喜歡。', '*: 杜恩空著手回家。走得比平常還快。', ['card', '第三部　待續', '鈴找到了，還沒有掛回去', '下一章「回來，或是不回來」正在準備中。燈塔島和潮洞，隨時可以再去。']] } },
+    '*: 新的殼做好了。圓圓的，開口磨得很光滑，比工具箱漂亮很多。', '*: 背鈴蟹看了看新的殼，又看了看工具箱。', 'leon: 牠在考慮。', ['bye', ['crab1']], ['show', 'crab2'], '*: 牠鑽進新的殼，再用鉗子夾起工具箱。兩個都搬走了。', 'leon: ……那是你的工具箱。', 'dune: 牠喜歡。', '*: 杜恩空著手回家。走得比平常還快。'] } },
 ].forEach(e => { ERRAND.push(e); erSet(e); });
 Object.assign(CHEND, { 19: 'p19b', 20: 'p20b' });
 Object.assign(CHAP, {
@@ -33,14 +33,14 @@ HELLO.seya = { name: '瑟雅', job: '燈塔的看守人，也是醫生', say: ()
 /* ---------- 燈塔島：坐海瑟的船來 ---------- */
 const isleOk = () => !!S.sc.p19a || !!MAIN.find(m => m.id === 'p19a').if();
 painted('isle', {
-  name: '燈塔島', bg: '#1f86c4', start: { x: 13.4, y: 31 }, mini: 1, way: '從潮音港坐海瑟的船', glowOn: .7, glow: [[11.9, 3], [11.9, 3], [17.2, 10.6]], props: [], solid: [],
+  name: '燈塔島', bg: '#1f86c4', under: 1, start: { x: 13.4, y: 31 }, mini: 1, way: '從潮音港坐海瑟的船', glowOn: .7, glow: [[11.9, 3], [11.9, 3], [17.2, 10.6]], props: [], solid: [],
   acts: [
     { x: 12.3, y: 12.4, r: 1.5, hit: [10.8, 8.6, 3, 3.6], name: '燈塔', ty: 12.9, fn: () => { if (S.sc.p19a && !S.sc.p19b) return isleRest(); UI.say('燈塔', 'face_seya', '門沒有關。要進去哪裡？', [{ t: '進屋裡坐', main: 1, fn: () => { UI.close(); WORLD.go('cabin'); } }, { t: '爬上頂樓', fn: () => { UI.close(); WORLD.go('tower'); } }, { t: '先不要', fn: () => UI.close() }]); } },
     { x: 17.3, y: 12.4, r: 1.5, hit: [15.9, 9.4, 2.8, 2.8], fn: () => S.sc.p19a && !S.sc.p19b ? isleRest() : WORLD.go('cabin') },
     { x: 4.6, y: 24.6, r: 1.7, hit: [2.2, 20.6, 3.4, 4], name: '潮洞', ty: 25.4, fn: () => {
       if (S.sc.p20a ? low() : MAIN.find(m => m.id === 'p20a').if()) return WORLD.go('tide');
       UI.toast(!S.sc.p19b ? '洞口淹在水裡。裡面傳來走音的鈴聲，忽遠忽近' : !S.sc.p20a && !S.sc.t19b ? '潮水很高，進不去。先幫瑟雅準備燈芯吧' : !S.sc.p20a && S.day < S.sc.p19b + 3 ? '今天的潮水退得不夠低。過幾天再來看看' : '漲潮了，洞口淹在水裡。10:00 到 18:00 退潮時再來', 1); } },
-    { x: 13.4, y: 33.6, r: 2, hit: [6, 32.6, 5.2, 3.2], name: '海瑟的船', ty: 36.4, fn: () => UI.say('海瑟', 'face_haise', '要回潮音港嗎？有水母帶路，一下就到！', [{ t: '回潮音港', main: 1, fn: () => { UI.close(); SFX.step(); WORLD.go('port'); } }, { t: '再待一下', fn: () => UI.close() }]) },
+    { x: 13.4, y: 33.6, r: 2, hit: [6, 32.6, 5.2, 3.2], name: '海瑟的船', ty: 36.4, fn: () => UI.say(...(haiseHome() ? ['瑪莎', 'face_martha', '要回潮音港？坐好！抓緊！不要站著！'] : ['海瑟', 'face_haise', '要回潮音港嗎？有水母帶路，一下就到！']), [{ t: '回潮音港', main: 1, fn: () => { UI.close(); SFX.step(); WORLD.go('port'); } }, { t: '再待一下', fn: () => UI.close() }]) },
   ],
   prep: live({ deco: () => [['ship', 'o_ferry', 8.4, 35.9, {}]] }), exits: [], mobs: [],
   from: { port: { x: 13.4, y: 32.4, f: 1 }, tide: { x: 5.6, y: 25, f: 0 }, cabin: { x: 13.4, y: 13.2, f: 0 }, tower: { x: 12.4, y: 13.2, f: 0 } },

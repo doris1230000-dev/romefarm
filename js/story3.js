@@ -54,7 +54,7 @@ const HELLO = {
   mia: { name: '米亞', job: '餐廳服務生', say: () => ['信來了的話，我第一個跟你說！', '我才沒有一直看門口。我在看……天氣。', '路上要小心喔。這句話，我可以說很多次。'] },
 };
 /* 站在哪裡：葛爺爺回到港口，海瑟在船邊，米亞有事拜託時站在餐廳門口 */
-const helloAt = map => map === 'farm' ? [...(geHere() ? [['ge', [16.7, 15]]] : []), ...((erNow() || {}).v === 'mia' ? [['mia', [16.7, 15]]] : [])] : map === 'port' && S.sc.p16b ? [['ge', [13.8, 25.2]], ['haise', [11.2, 28.6]], ...(S.sc.p17a ? [['martha', [10.6, 12]]] : []), ...((erNow() || {}).id === 't18' ? [['dolly', [15, 23.4]]] : [])] : map === 'isle' ? [...(S.sc.p19a ? [['seya', [15.4, 13.4]]] : []), ...((erNow() || {}).id === 't20' ? [['dune', [6.6, 25.2]]] : [])] : [];
+const helloAt = map => map === 'farm' ? [...(geHere() ? [['ge', [16.7, 15]]] : []), ...((erNow() || {}).v === 'mia' ? [['mia', [16.7, 15]]] : [])] : map === 'port' && S.sc.p16b ? [...(geHere() ? [] : [['ge', [13.8, 25.2]]]), ...(haiseHome() ? [['martha', [11.2, 28.6]]] : [['haise', [11.2, 28.6]], ...(S.sc.p17a ? [['martha', [10.6, 12]]] : [])]), ...((erNow() || {}).id === 't18' ? [['dolly', [15, 23.4]]] : [])] : map === 'meadow' && haiseHome() ? [['haise', [10.4, 13.8]]] : map === 'isle' ? [...(S.sc.p19a ? [['seya', [15.4, 13.4]]] : []), ...((erNow() || {}).id === 't20' ? [['dune', [6.6, 25.2]]] : [])] : [];
 
 /* 葛爺爺在海邊每天寄的信：掛完山鈴的隔天起，一天一封。第七封在第十六章才看到 */
 ['今天沒有事。飯有吃，妳不用問。', '今天也沒有事。昨天忘了說，鞋子也沒有濕。', '今天還是沒有事。我想了很久，真的沒有。', '今天的蘿蔔很便宜。我買了五根。不要問我為什麼。', '海鷗偷吃我的午餐。我追了牠半個碼頭，沒有追到。', '我跟海鷗和好了。牠先道歉的。'].forEach((t, i) => LETTERS.push([`海邊的信　${'一二三四五六'[i]}`, t, () => !!S.sc.p14b && S.day > S.sc.p14b + i]));
@@ -63,23 +63,24 @@ function seaMail(map) { if (map !== 'farm' || !S.sc.p14b || S.sc.p15a || S.gone.
 
 /* ---------- 潮音港：從微風草原坐牛車來 ---------- */
 painted('port', {
-  name: '潮音港', bg: '#2d5a34', start: { x: 15, y: 13.4 }, mini: 1, glowOn: .8, glow: [[12.8, 7.2], [3.3, 11.7], [23.4, 11.7]], props: [['o_msgboard', 6.8, 14.8]], solid: [[5.3, 14.1, 3, .55]],
+  name: '潮音港', bg: '#2d5a34', under: 1, start: { x: 15, y: 13.4 }, mini: 1, glowOn: .8, glow: [[12.8, 7.2], [3.3, 11.7], [23.4, 11.7]], props: [['o_msgboard', 6.8, 14.8]], solid: [[5.3, 14.1, 3, .55]],
   acts: [
-    { x: 6.8, y: 14.8, r: 1.6, hit: [5.1, 11.4, 3.4, 3.6], name: '留言板', ty: 15.35, fn: () => UI.toast(S.sc.p17b ? '波波的紙條還在：「帽子現在剛剛好了。我在風鈴鎮。粥還是稀的最好喝。」' : '好大的留言板，上面貼滿了紙條。是寫給還沒有回來的人的。', 1) },
-    { x: 18, y: 10, r: 1.7, hit: [16.8, 6, 2.2, 3.4], fn: () => UI.toast('門上掛著牌子：「起霧，休息。霧散，開門。」', 1) },
+    { x: 6.8, y: 14.8, r: 1.6, hit: [5.1, 11.4, 3.4, 3.6], name: '留言板', ty: 15.35, fn: () => UI.toast(S.sc.p22c ? '舊紙的旁邊有十筆，和一行小字：「知道了。再走一段，就回去。」' : S.sc.p17b ? '波波的紙條還在：「帽子現在剛剛好了。我在風鈴鎮。粥還是稀的最好喝。」' : '好大的留言板，上面貼滿了紙條。是寫給還沒有回來的人的。', 1) },
+    { x: 18, y: 10, r: 1.7, hit: [16.8, 6, 2.2, 3.4], fn: () => UI.toast(S.sc.p22b ? '門上的牌子換了：「開門。先喝水，再出海。」' : '門上掛著牌子：「起霧，休息。霧散，開門。」', 1) },
   ],
-  prep: M => live({
-    deco: () => [['boat1', 'o_ferry', 7, 30.6, { al: .94 }], ['boat2', 'o_ferry', 18.6, 32, { flip: 1, al: .8 }], ['boat3', 'o_ferry', 5.6, 35.4, { al: .55 }], ['cart', 'o_wagon', 18.4, 13.2, { flip: 1 }]], solid: () => [[17, 12.5, 2.8, .6], [20.6, 12.9, 1.2, .4]], folk: () => doing('p16b') || doing('t16b') ? [] : [['cow', 21.2, 13.3, {}], ...(S.sc.p16b ? [['seal', 14.4, 29.4, { lie: S.min >= 480 ? 1 : 0 }]] : [])],
-    acts: () => [{ x: 18.6, y: 13.2, r: 1.8, hit: [16.6, 10.6, 5.4, 2.8], name: '牛車', ty: 13.8, fn: () => ride('meadow') }, { x: 11.2, y: 30, r: 2, hit: [4.6, 28.2, 4.8, 2.8], name: '海瑟的船', ty: 31.2, fn: sail }, ...(S.sc.p16b ? [{ x: 14.4, y: 29.2, r: 1.4, hit: [13.4, 28.2, 2, 1.5], fn: () => { SFX.talk(420); UI.toast(S.min >= 480 ? '小潮等到第一班船，就睡著了。' : '小潮看著海，在等第一班船。「噗。」', 1); } }] : []), ...(S.sc.p17a ? [] : [{ x: 10.2, y: 10.2, r: 1.6, hit: [7.8, 5.8, 4.4, 4.2], fn: () => UI.toast('賣湯的攤子。鍋子還是熱的，老闆娘剛好不在。', 1) }])],
-  })(M),
+  prep: M => { if (M.fog !== portFog()) { M.fog = portFog(); M.fresh = 1; } live({
+    deco: portDeco, solid: () => [[17, 12.5, 2.8, .6], [20.6, 12.9, 1.2, .4]], folk: () => ['p16b', 't16b', 'p21a', 'p22a', 'p22b', 'p22c'].some(doing) ? [] : [['cow', 21.2, 13.3, {}], ...(S.sc.p16b ? [['seal', 14.4, 29.4, { lie: S.min >= 480 ? 1 : 0 }]] : [])],
+    acts: () => [{ x: 18.6, y: 13.2, r: 1.8, hit: [16.6, 10.6, 5.4, 2.8], name: '牛車', ty: 13.8, fn: () => ride('meadow') }, { x: 11.2, y: 30, r: 2, hit: [4.6, 28.2, 4.8, 2.8], name: '海瑟的船', ty: 31.2, fn: sail }, ...(S.sc.p16b ? [{ x: 14.4, y: 29.2, r: 1.4, hit: [13.4, 28.2, 2, 1.5], fn: () => { SFX.talk(420); UI.toast(S.min >= 480 ? '小潮等到第一班船，就睡著了。' : '小潮看著海，在等第一班船。「噗。」', 1); } }] : []), ...(S.sc.p17a ? soupTo() ? [{ x: 10.2, y: 10.2, r: 1.6, hit: [7.8, 5.8, 4.4, 4.2], name: '湯攤', ty: 10.7, fn: soupWait }] : [] : [{ x: 10.2, y: 10.2, r: 1.6, hit: [7.8, 5.8, 4.4, 4.2], fn: () => UI.toast('賣湯的攤子。鍋子還是熱的，老闆娘剛好不在。', 1) }])],
+  })(M); },
   exits: [{ x: 12, y: -1, w: 3, h: 1.8, to: 'meadow' }], from: { meadow: { x: 15.4, y: 13.8, f: 0 } }, mobs: [], nodes: [],
 });
 {
   const M = MAPS.port, base = M.paint; M.dungeon = 0;
   /* 霧：直接畫在地面上，不必每一格重畫 */
   M.paint = (c, s) => {
-    base(c, s); const w = M.w * GP, h = M.h * GP, f = c.createLinearGradient(0, 21 * GP, 0, h); f.addColorStop(0, 'rgba(232,239,245,0)'); f.addColorStop(.3, 'rgba(232,239,245,.34)'); f.addColorStop(.75, 'rgba(232,239,245,.8)'); f.addColorStop(1, 'rgba(236,242,247,.95)'); c.fillStyle = f; c.fillRect(0, 21 * GP, w, h - 21 * GP);
+    base(c, s); if (!M.fog) return; c.save(); c.globalAlpha = Math.min(1, M.fog); const w = M.w * GP, h = M.h * GP, f = c.createLinearGradient(0, 21 * GP, 0, h); f.addColorStop(0, 'rgba(232,239,245,0)'); f.addColorStop(.3, 'rgba(232,239,245,.34)'); f.addColorStop(.75, 'rgba(232,239,245,.8)'); f.addColorStop(1, 'rgba(236,242,247,.95)'); c.fillStyle = f; c.fillRect(0, 21 * GP, w, h - 21 * GP);
     const R = rng(33); for (let i = 0; i < 46; i++) { const y = i < 30 ? 23 + R() * 16 : R() * 22, x = i < 30 ? R() * 26 : (R() < .5 ? R() * 5 : 21 + R() * 5), r = (2 + R() * 3) * GP; c.save(); c.translate(x * GP, y * GP); c.scale(1, .42); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(240,245,249,${i < 30 ? .4 : .34})`); g.addColorStop(1, 'rgba(240,245,249,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore(); }
+    if (M.fog > 1) { c.fillStyle = 'rgba(234,240,246,.3)'; c.fillRect(0, 0, w, h); } c.restore();
   };
 }
 const ride = to => UI.say('巴頓的牛車', 'mob_cow', to === 'port' ? '花花已經準備好了。要坐牛車去潮音港嗎？' : '要坐牛車回微風草原嗎？', [{ t: '出發', main: 1, fn: () => { UI.close(); SFX.step(); WORLD.go(to); } }, { t: '先不要', fn: () => UI.close() }]);

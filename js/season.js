@@ -17,7 +17,7 @@ const SEAS = (() => {
   }
   /* 這張圖在這一季要用哪個名字；第一次用到時才做出來 */
   function key(k, s = seaOf()) {
-    if (s === 1 || !ART[k] || k.includes('@')) return k; const leaf = LEAF.test(k); if (!leaf && !(s === 3 && HOUSE.test(k))) return k;
+    if (s === 1 || !ART[k] || k.includes('@') || /^o_(ferry_|petal|isle|mistlamp)/.test(k)) return k; const leaf = LEAF.test(k); if (!leaf && !(s === 3 && HOUSE.test(k))) return k;
     const n = k + '@' + s; if (!ART[n]) { ART[n] = recolor(ART[k], leaf || s === 3 ? ramp(leaf ? k : 'p_', s) : null, s === 3 ? leaf ? .06 : k[0] === 'b' ? .05 : .13 : 0); DEFS[n] = DEFS[k]; } return n;
   }
   /* 手繪地圖換季：草地、樹木、其他（水、路、花）分開處理；夏天是原圖 */

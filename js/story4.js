@@ -44,6 +44,6 @@ painted('ferry', {
 /* 碼頭邊海瑟的船 */
 function sail() {
   if (S.sc.p18a && !S.sc.p18b) return UI.say('海瑟', 'face_haise', '霧裡那團光還在。準備好就出發！', [{ t: '出海', main: 1, fn: () => { UI.close(); SFX.step(); WORLD.go('ferry'); } }, { t: '再準備一下', fn: () => UI.close() }]);
-  if (S.sc.p18b && isleOk()) return UI.say('海瑟', 'face_haise', '要去燈塔島嗎？船早就準備好了！', [{ t: '去燈塔島', main: 1, fn: () => { UI.close(); SFX.step(); WORLD.go('isle'); } }, { t: '先不要', fn: () => UI.close() }]);
+  if (S.sc.p18b && isleOk()) return UI.say(...(haiseHome() ? ['瑪莎', 'face_martha', '海瑟回家去了，這三天船我來開！要去小島嗎？站穩囉！'] : ['海瑟', 'face_haise', '要去燈塔島嗎？船早就準備好了！']), [{ t: '去燈塔島', main: 1, fn: () => { UI.close(); SFX.step(); WORLD.go('isle'); } }, { t: '先不要', fn: () => UI.close() }]);
   UI.toast(S.sc.p18b ? '海瑟的船。每天都送藥和麵粉到小島，等賽絲準備好，再一起去' : S.sc.t16b ? '海瑟的船。船縫補好了，等霧薄一點就能出海' : '海瑟的船。船縫還在漏水', 1);
 }
