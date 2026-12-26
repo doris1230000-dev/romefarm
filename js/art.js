@@ -247,6 +247,7 @@ async function buildArt(onStep) {
   FLOORS.forEach(k => { FLOOR[k] = pics['@fl_' + k]; });
   for (const k in FILES) if (pics[k]) { const p = pics[k]; ART[k] = cut(p, [0, 0, p.width, p.height]); DEFS[k] = { s: FILES[k] / p.width, res: 1 }; }
   { const a = ART.u_h_crib = ART.k_crib, b = ART.u_h_crib_f = canvas(a.width, a.height), x = b.getContext('2d'); x.translate(a.width, 0); x.scale(-1, 1); x.drawImage(a, 0, 0); DEFS.u_h_crib = DEFS.u_h_crib_f = { s: FURN.h_crib.s, res: 1 }; }   // 寶寶的搖籃
+  for (const c of ['cup1', 'cup2', 'cup3']) { const a = ART['u_' + c], b = ART['u_' + c + '_f'] = canvas(a.width, a.height), x = b.getContext('2d'); x.translate(a.width, 0); x.scale(-1, 1); x.drawImage(a, 0, 0); DEFS['u_' + c] = DEFS['u_' + c + '_f'] = { s: FURN[c].s, res: 1 }; }   // 競技場的獎盃
   for (const k in DEFS) {
     const d = DEFS[k]; if (!d.w) continue; const cvs = canvas(d.w * d.res, d.h * d.res), c = cvs.getContext('2d');
     if (pics[k]) { const p = pics[k], q = Math.min(cvs.width / p.width, cvs.height / p.height), w = p.width * q, h = p.height * q; c.imageSmoothingQuality = 'high'; c.drawImage(p, (cvs.width - w) / 2, /^(it|dish|gear|seed)_/.test(k) ? (cvs.height - h) / 2 : cvs.height - h, w, h); }

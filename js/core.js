@@ -142,7 +142,7 @@ function nextDay(faint) {
   // 果樹
   for (const id in S.trees) { const t = S.trees[id]; t.g++; if (t.g < TREE_DAYS) continue; if (t.g === TREE_DAYS) { t.n = 3; R.notes.push(`${TREES[t.k].name}樹長大了，結了果子`); continue; } const s = TREES[t.k].se === seaOf(); if (s || t.g % 3 === 0) t.n = Math.min(TREE_MAX, (t.n || 0) + (s ? 2 : 1)); }
   // 魔物夥伴：好感夠高的會下田，沒去冒險的每天會產東西
-  HILL.night(R);
+  HILL.night(R); ARENA.night(R);
   let outs = 0; const more = (k, w) => S.pets.reduce((a, p) => a + (p.k === k && p.job !== 'go' ? p.f * w : 0), 0), crow = Math.min(.3, more('hen', .02));
   if (crow) { let c = 0; for (const id in S.plots) { const p = S.plots[id]; if (p.c && !p.x && p.g < CROPS[p.c].days && Math.random() < crow) { p.g++; c++; if (p.g >= CROPS[p.c].days) R.ripe[p.c] = (R.ripe[p.c] || 0) + 1; } } if (c) R.pets.push(`咕咕雞的啼叫讓 ${c} 格作物多長了一天`); }
   S.pets.forEach(p => { const fed = p.fed; p.day = 0; p.fed = 0; if (p.job !== 'go') { petMake(p, fed); if (bagN(p)) outs++; } });

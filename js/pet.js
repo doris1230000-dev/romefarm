@@ -16,7 +16,7 @@ const PETM = (() => {
   const AT = [3, 6, 9], xt = K => K.x === 'stun' && !K.stun ? '還會讓魔物停住' : XT[K.x], XT = { heal: '還會幫你補 HP', guard: '還會讓你少受 40% 的傷害 4 秒', stun: '麻痺的時間加倍', boom: '最後再炸開一圈' }, rank = p => AT.filter(n => p.f >= n).length, name = (k, r) => PMOVE[k].n + ['', '', '・強', '・極'][r], cdOf = r => [0, 9, 7.5, 6][r];
   /* 好感變多：學到新的東西就說一聲 */
   function up(p, n) { const a = rank(p); p.f = Math.min(10, p.f + n); const r = rank(p); if (r > a && PMOVE[p.k]) UI.toast(r === 1 ? `${p.n}學會了「${name(p.k, 1)}」！` : `${p.n}的招式變成「${name(p.k, r)}」了！`, 1); ALB.check(); }
-  const base = p => (3 + MOBS[p.k].dmg * .45 + p.f + lv('fight') * .4) * (1 + p.f * .04);
+  const base = p => (3 + MOBS[p.k].dmg * .45 + p.f + lv('fight') * .4) * (1 + p.f * .04) * ARENA.bonus();
   /* 一起打倒 8 隻魔物，那天好感 +1 */
   function kill() { const p = S.pets[S.go]; if (!p || p.job !== 'go') return; if (!p.kc || p.kc.d !== S.day) p.kc = { d: S.day, n: 0 }; if (++p.kc.n === 8 && p.f < 10) { up(p, 1); UI.toast(`和${p.n}並肩作戰，好感提高了（${p.f}）`, 1); } }
   const aid = (W, o, k, r) => { const p = W.p; if (k === 'heal' && S.hp > 0 && S.hp < S.mhp) { const n = Math.round(5 + o.p.f * 1.5 + S.mhp * .05 * r); S.hp = Math.min(S.mhp, S.hp + n); W.num(p.x, p.y - 100, '+' + n, '#a8f0a0'); W.heal(); UI.hud(); } if (k === 'guard') { W.aidT = 4; W.ring(p.x, p.y, 1.1 * T, 0xffe89a); } };

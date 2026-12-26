@@ -122,6 +122,7 @@ class World extends Phaser.Scene {
   /* ---------- 觸碰 ---------- */
   toWorld(sx, sy) { const c = this.cameras.main, d = GAME.dpr; return { x: c.worldView.x + sx * d / c.zoom, y: c.worldView.y + sy * d / c.zoom }; }
   down1(sx, sy) {
+    if (this.ar) return;
     if (UI.busy() || this.leaving) return; if (this.ed) return this.edDown(sx, sy); const w = this.toWorld(sx, sy), now = performance.now(), p = this.p;
     const dbl = now - (this.tapT || 0) < 300 && Math.hypot(sx - this.tapX, sy - this.tapY) < 46; this.tapT = now; this.tapX = sx; this.tapY = sy; const t = this.pick(w);
     if (t) { if (t.k === 'cell') { this.paintSet = new Set(); this.queue = []; this.addCell(t); const n = this.todo(t.id); this.chg = this.cmd && this.cmd.id === t.id && ['till', 'sow', 'water'].includes(n) ? { c: t, n, t: 0, s: 0 } : null; } else { this.cmd = t; this.cmd.tries = 0; p.path = null; } this.ping(t.x, t.y, t.k === 'mob' ? 0xe5533f : 0xffd84a, t.k === 'mob' ? t.m.D.r + 8 : 22); return; }
@@ -162,7 +163,7 @@ class World extends Phaser.Scene {
   addCell(c) { if (this.paintSet.has(c.id) || !this.todo(c.id)) return; this.paintSet.add(c.id); (this.queue = this.queue || []).push(c); if (!this.cmd || this.cmd.k !== 'cell') { this.cmd = this.queue.shift(); this.cmd.tries = 0; this.p.path = null; } }
   /* ---------- 每幀更新 ---------- */
   update(_, ms) {
-    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (this.cine) { STORY.up(this, dt); this.fxUp(dt); return; } if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
+    const dt = Math.min(ms, 50) / 1000; if (!S || this.leaving) return; this.weather(dt); if (this.cine) { STORY.up(this, dt); this.fxUp(dt); return; } if (this.ar && !UI.busy() && ARENA.up(this, dt)) { this.fxUp(dt); return; } if (UI.busy()) { this.fxUp(dt); return; } if (this.ed) { this.edUpd(dt); this.fxUp(dt); return; } if (this.stop > 0) { this.stop -= dt; return; }
     if (!this.sv) { S.min += dt * MIN_PER_SEC; if (S.full > 0) S.full = Math.max(0, S.full - dt * MIN_PER_SEC / 6); if (S.min >= DAY_END) return UI.lateNight(); }
     if (S.buff) { S.buff.t -= dt; if (S.buff.t <= 0) S.buff = null; } for (const k in this.cool) if (this.cool[k] > 0) this.cool[k] -= dt;
     this.bars.clear(); this.warn.clear(); this.mark.clear(); this.player(dt); if (this.leaving || UI.busy()) return; this.mobs.slice().forEach(m => this.mob(m, dt)); this.petsUp(dt); this.mateUp(dt); this.npcUp(dt); this.kidUp(dt); this.shotsUp(dt); this.picksUp(dt); this.fxUp(dt); if (this.sv) this.service(dt); if (this.hatch && this.M.room) this.gate(); this.marks(dt); if (!this.paintSet) this.cam(0, dt);

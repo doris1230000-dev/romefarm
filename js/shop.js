@@ -31,6 +31,8 @@ const FURN = {
   /* 家裡用的（home），t：hf 家具、hk 廚房、hd 擺飾、wall 掛牆上（side 原圖是哪一面牆）；act 點了會做什麼 */
   h_bed: { n: '木床', t: 'hf', home: 1, cost: 500, s: 1.1, w: 2, h: 3, c: 10, act: 'sleep', r: 2 }, h_sofa: { n: '雙人沙發', t: 'hf', home: 1, cost: 320, s: .95, w: 1, h: 2, c: 7, act: 'rest', r: 1.6 }, h_dine: { n: '餐桌椅', t: 'hf', home: 1, cost: 280, s: 1.1, w: 2, h: 2, c: 6 },
   h_arm: { n: '單人沙發', t: 'hf', home: 1, cost: 200, s: .9, w: 1, h: 1, c: 5, act: 'rest', r: 1.4 }, h_tea: { n: '茶几', t: 'hf', home: 1, cost: 140, s: 1, w: 1, h: 2, c: 4 }, h_desk: { n: '書桌', t: 'hf', home: 1, cost: 260, s: .88, w: 1, h: 2, c: 6 }, e_chair: { n: '會晃的椅子', t: 'hf', home: 1, gift: 1, cost: 0, s: .95, w: 1, h: 1, c: 15, act: 'rest', r: 1.4 }, h_chair: { n: '木椅', t: 'hf', home: 1, cost: 60, s: .95, w: 1, h: 1, c: 1 },
+  /* 競技場的獎盃：贏了才有 */
+  cup1: { n: '銅盃', t: 'hd', home: 1, gift: 1, keep: 1, cost: 0, s: .42, w: 1, h: 1, c: 8 }, cup2: { n: '銀盃', t: 'hd', home: 1, gift: 1, keep: 1, cost: 0, s: .42, w: 1, h: 1, c: 12 }, cup3: { n: '金盃', t: 'hd', home: 1, gift: 1, keep: 1, cost: 0, s: .42, w: 1, h: 1, c: 18 },
   h_crib: { n: '搖籃', t: 'hf', home: 1, gift: 1, keep: 1, cost: 0, s: .52, w: 2, h: 2, c: 10, act: 'baby', r: 1.9 },
   h_robe: { n: '衣櫃', t: 'hf', home: 1, cost: 300, s: 1.12, w: 1, h: 2, c: 5 }, h_night: { n: '床頭櫃', t: 'hf', home: 1, cost: 120, s: 1, w: 1, h: 1, c: 4 }, h_books: { n: '書櫃', t: 'hf', home: 1, cost: 220, s: 1.1, w: 1, h: 2, c: 5, act: 'book', r: 1.6 },
   h_stove: { n: '鑄鐵爐', t: 'hk', home: 1, cost: 380, s: .9, w: 1, h: 1, c: 6, act: 'cook', r: 1.4 }, h_counter: { n: '料理台', t: 'hk', home: 1, cost: 300, s: .92, w: 1, h: 2, c: 5, act: 'cook', r: 1.6 },
