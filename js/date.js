@@ -126,7 +126,7 @@ const DATING = (() => {
   const at = v => { const D = now(v); return D ? DATE_PL[D.k].map : ''; };
   const wait = v => 3 - (S.day - ((S.dt || {})[v] || -9)), say = (v, t, c, sub) => UI.say(VIL[v].name, 'face_' + v, t.replace(/^(?!……)[!?…♥♪]/, ''), c, sub || '約會');
   function button(v) {
-    const D = on(v); if (D) return { t: `約好了：${when(D)}`, wide: 1, fn: () => mine(v) }; const w = wait(v); return { t: w > 0 ? `約會（${w} 天後）` : '邀約會', off: w > 0, fn: () => S.date ? say(v, `你不是和${VIL[S.date.v].name}有約了嗎？……先去赴約吧。`, [{ t: '說得也是', fn: () => NPC.menu(v, '下次再約。') }]) : place(v) };
+    const D = on(v); if (D) return { t: `約好了：${when(D)}`, wide: 1, fn: () => mine(v) }; const w = wait(v); if (w > 0) return { t: (S.dtx || {})[v] === S.dt[v] ? `上次沒赴約，過 ${w} 天再約吧` : `${['', '前天', '昨天', '今天'][w] || '剛剛'}約過會了，過 ${w} 天可以再約`, wide: 1, off: 1 }; return { t: '邀約會', fn: () => S.date ? say(v, `你不是和${VIL[S.date.v].name}有約了嗎？……先去赴約吧。`, [{ t: '說得也是', fn: () => NPC.menu(v, '下次再約。') }]) : place(v) };
   }
   function place(v) { UI.say(called('{n}'), 'face_hero', `想約${VIL[v].name}去哪裡呢？`, Object.keys(DATE_PL).filter(open).map(k => ({ t: DATE_PL[k].n, fn: () => time(v, k) })).concat({ t: '再想想', fn: () => NPC.menu(v, '沒關係，慢慢想。') }), '約會'); }
   function time(v, k) { const P = DATE_PL[k]; UI.say(called('{n}'), 'face_hero', `${P.n}，要約什麼時候？`, SLOT.filter(([, d, m]) => (d || S.min <= m) && !(P.day && m > OPEN_AT) && !(d && S.wed)).map(([t, d, m]) => ({ t: `${t} ${hm(m)}`, fn: () => fix(v, k, S.day + d, m) })).concat({ t: '換個地方', fn: () => place(v) }), '約會'); }
@@ -141,7 +141,7 @@ const DATING = (() => {
   function done(sc) { const D = S.date; (S.dt = S.dt || {})[sc.dv] = S.day; if (D && D.v === sc.dv) S.date = null; S.min = Math.min(S.min + 60, 23 * 60); exp('social', 4); count('date'); }
   /* 換日：颱風天自動順延；沒去就算爽約 */
   function night(R) {
-    const D = S.date; if (!D || !VIL[D.v]) return; const n = VIL[D.v].name; if (S.day > D.d) { S.date = null; (S.dt = S.dt || {})[D.v] = S.day - 2; (S.dmiss = S.dmiss || {})[D.v] = 1; S.f[D.v] = Math.max(0, (S.f[D.v] || 0) - 30); R.notes.unshift(`昨天和${n}約好了，你沒有去`); return; }
+    const D = S.date; if (!D || !VIL[D.v]) return; const n = VIL[D.v].name; if (S.day > D.d) { S.date = null; (S.dt = S.dt || {})[D.v] = S.day - 2; (S.dtx = S.dtx || {})[D.v] = S.day - 2; (S.dmiss = S.dmiss || {})[D.v] = 1; S.f[D.v] = Math.max(0, (S.f[D.v] || 0) - 30); R.notes.unshift(`昨天和${n}約好了，你沒有去`); return; }
     if (D.d !== S.day) return; if (S.wx === 'storm') { D.d++; R.notes.unshift(`颱風天，和${n}的約會延到明天`); } else R.notes.unshift(`今天 ${hm(D.m)} 和${n}有約，在${DATE_PL[D.k].n}`);
   }
   const sorry = v => { if (!(S.dmiss || {})[v]) return false; delete S.dmiss[v]; save(); say(v, DATE_W[v].miss, [{ t: '對不起，下次一定到', main: 1, wide: 1, fn: () => { love(v, 15); NPC.menu(v, '嗯，說好了。'); } }], VIL[v].job); return true; };

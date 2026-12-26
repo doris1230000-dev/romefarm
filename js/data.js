@@ -153,8 +153,8 @@ const STAFF = {
   ruby: { hi: '廚房就是我的舞台！想吃什麼，儘管說！', say: ['湯要先聞再嘗，嘗之前先笑一下，會比較好喝。', '蘑菇別洗太久，香味會跑掉喔！', '這支湯勺跟了我五年，比我還會煮。', '今天的湯底很棒！我有預感會賣光！'], name: '露比', job: '廚師', role: 'cook', hire: 600, wage: 60, desc: '看到點單就自動下廚，你可以不進廚房' },
 };
 /* 餐廳等級：累積評價到了就升級。升級時送錢和東西，6 級以後慢慢開放新的好處 */
-const STARS = [0, 12, 35, 70, 120, 220, 380, 600, 900, 1300], STAR_UP = [null, null, { coin: 200 }, { coin: 400 }, { coin: 800, it_bless: 1 }, { coin: 1500, it_bless: 1 }, { coin: 2500, it_bless: 2 }, { coin: 4000, it_bless: 2 }, { coin: 6000, it_bless: 3 }, { coin: 8000, it_bless: 3 }, { coin: 15000, it_bless: 5 }];
-const STAR_TX = ['', '', '料理價錢 +6%', '料理價錢再 +6%', '料理價錢再 +6%', '料理價錢再 +6%', '開始有貴客上門，付雙倍的錢', '一次可以端 3 份料理', '桌子最多可以擺 12 張', '客人更有耐心，多等 20%', '傳說中的餐廳：貴客變多，小費 +20%'], starPay = () => 1 + .06 * (Math.min(5, starOf()) - 1) + .04 * Math.max(0, starOf() - 5), handMax = () => starOf() >= 7 ? 3 : 2;
+const STARS = [0, 12, 35, 70, 120, 220, 380, 600, 900, 1300], STAR_UP = [null, null, { coin: 150 }, { coin: 250 }, { coin: 400, it_bless: 1 }, { coin: 700, it_bless: 1 }, { coin: 1200, it_bless: 2 }, { coin: 2000, it_bless: 2 }, { coin: 3000, it_bless: 3 }, { coin: 4000, it_bless: 3 }, { coin: 8000, it_bless: 5 }];
+const STAR_TX = ['', '', '料理價錢 +5%', '料理價錢再 +5%', '料理價錢再 +5%', '料理價錢再 +5%', '開始有貴客上門，付雙倍的錢', '一次可以端 3 份料理', '桌子最多可以擺 12 張', '客人更有耐心，多等 20%', '傳說中的餐廳：貴客變多，小費 +20%'], starPay = () => .72 * (1 + .05 * (Math.min(5, starOf()) - 1) + .03 * Math.max(0, starOf() - 5)), dineP = k => Math.round(ITEMS[k].price * starPay()), handMax = () => starOf() >= 7 ? 3 : 2;
 const starOf = () => STARS.filter(n => (S.rep || 0) >= n).length, trainCost = l => 120 * l;
 const COST = { till: 3, water: 1, attack: 1, dash: 2, cook: 4, brew: 4, craft: 6, gather: 2, school: 6 };
 /* 能力：體技省 RP、頭腦提高製作成功率、特殊系影響交流與收服 */

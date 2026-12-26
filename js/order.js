@@ -12,7 +12,7 @@ const ORD = (() => {
   /* 今天的新訂單：照日子決定，重開遊戲不會變 */
   function offers() {
     const R = rng(S.day * 131 + 17), pick = l => l[Math.floor(R() * l.length)], out = []; R(); R(); let D = DISHES.filter(d => COOK.known(d.id)); if (D.length < 4) D = D.concat(DISHES.filter(d => d.lv < 1 && !D.includes(d))); const st = starOf(), who = Object.keys(ORD_TX).filter(v => !VIL[v] || S.met[v]), used = [];
-    for (let i = 0, N = st >= 5 ? 3 : 2; i < N; i++) { const d = pick(D.filter(q => !used.includes(q.id)).length ? D.filter(q => !used.includes(q.id)) : D), v = pick(who.filter(q => !used.includes(q))), n = 2 + Math.floor(R() * (2 + Math.min(4, st / 2))), dy = 1 + Math.floor(R() * 3), m = 1.7 + R() * .6 + (dy === 1 ? .4 : 0), bl = R() < .12 + st * .03; used.push(d.id, v); const o = { v, k: d.id, n, d: S.day + dy, c: Math.round(d.price * n * m * starPay() / 10) * 10, r: 2 + Math.ceil(n / 2), t: pick(ORD_TX[v]) }; if (bl) o.g = 'it_bless'; out.push(o); }
+    for (let i = 0, N = st >= 5 ? 3 : 2; i < N; i++) { const d = pick(D.filter(q => !used.includes(q.id)).length ? D.filter(q => !used.includes(q.id)) : D), v = pick(who.filter(q => !used.includes(q))), n = 2 + Math.floor(R() * (2 + Math.min(4, st / 2))), dy = 1 + Math.floor(R() * 3), m = 1.5 + R() * .4 + (dy === 1 ? .3 : 0), bl = R() < .12 + st * .03; used.push(d.id, v); const o = { v, k: d.id, n, d: S.day + dy, c: Math.round(d.price * n * m * starPay() / 10) * 10, r: 2 + Math.ceil(n / 2), t: pick(ORD_TX[v]) }; if (bl) o.g = 'it_bless'; out.push(o); }
     return out;
   }
   const taken = () => S.ordt && S.ordt.d === S.day ? S.ordt.l : [], ready = o => has(o.k) >= o.n, left = o => o.d === S.day ? '今天要交' : `還有 ${o.d - S.day} 天`, who = o => VIL[o.v] ? VIL[o.v].name : GUEST.known(o.v) ? GUESTS[o.v].name : '預約的客人';

@@ -8,8 +8,8 @@
 
 - `index.html`、`style.css`：頁面與介面樣式
 - `js/`：遊戲程式（不需要編譯，改完直接生效）
-  - `js/fair.js` 節日活動；`js/pet.js` 夥伴的招式；`js/guest.js` 餐廳常客和小故事；`js/vip.js` 指名貴客（圖用 `tools/build_vip.py` 產生）；`js/contest.js` 每週料理比賽；`js/kid2.js` 孩子幫忙和長大後的故事；`js/boss.js` 冰冠洞窟、熔核爐心、兩隻頭目和專屬武器；`js/order.js` 特別訂單；`js/album.js` 收藏冊和成就；`js/resto.js` 餐廳的評價和目標；`js/date.js` 約會；`js/wolf.js` 小夜；`js/hill.js` 月見丘（地圖用 `tools/build_hill.py` 產生）和月亮風鈴的許願；`js/kid.js` 孩子
-  - `js/story.js` 第一部主線、小插曲、節日、員工；`js/story2.js` 第二部（第七到十四章）、章間的拜託、葛爺爺的信；`js/story3.js`～`js/story6.js` 第三部（第十五到二十二章）；`js/tale.js` 居民的個人故事；`js/talk.js` 日常台詞
+  - `js/fair.js` 節日活動；`js/pet.js` 夥伴的招式；`js/guest.js` 餐廳常客和小故事；`js/vip.js` 指名貴客（圖用 `tools/build_vip.py` 產生）；`js/contest.js` 每週料理比賽；`js/kid2.js` 孩子幫忙和長大後的故事；`js/deep.js` 野外魔物的數量和再出現、強壯的魔物、寶箱、迷霧密林、遺跡地下街、星落迷宮（每次隨機的樓層）；`js/boss.js` 冰冠洞窟、熔核爐心、兩隻頭目和專屬武器；`js/order.js` 特別訂單；`js/album.js` 收藏冊和成就；`js/resto.js` 餐廳的評價和目標；`js/date.js` 約會；`js/wolf.js` 小夜；`js/hill.js` 月見丘（地圖用 `tools/build_hill.py` 產生）和月亮風鈴的許願；`js/kid.js` 孩子
+  - `js/story.js` 第一部主線、小插曲、節日、員工；`js/story2.js` 第二部（第七到十四章）、章間的拜託、葛爺爺的信；`js/story3.js`～`js/story6.js` 第三部（第十五到二十二章）；`js/tale.js` 居民的個人故事；`js/talk.js`、`js/talk2.js` 日常台詞
 - `assets/`：圖片。`assets/art/` 的檔名和寬度登記在 `js/art-list.js`
 - `lib/`：Phaser 遊戲引擎
 - `tools/`：切圖用的小工具，遊戲本身用不到
