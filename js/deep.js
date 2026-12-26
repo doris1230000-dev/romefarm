@@ -44,36 +44,35 @@ const WILDS = {
 
 /* ---------- 迷霧密林：低語森林最北邊，打敗野豬王以後才能進去 ---------- */
 (() => {
-  const w = 44, h = 58, rooms = [[17, 47, 11, 9], [4, 42, 11, 9], [30, 41, 11, 9], [15, 33, 14, 10], [2, 27, 10, 9], [33, 27, 9, 9], [14, 20, 9, 8], [25, 18, 9, 9], [3, 12, 10, 10], [35, 12, 7, 10], [14, 4, 17, 11]],
-    ways = [[20, 55, 4, 3], [12, 47, 6, 3], [27, 46, 5, 3], [8, 35, 3, 8], [10, 37, 6, 3], [35, 35, 3, 7], [28, 37, 8, 3], [17, 27, 3, 7], [27, 26, 3, 8], [11, 30, 7, 3], [6, 21, 3, 7], [37, 21, 3, 7], [33, 19, 3, 3], [12, 17, 3, 6], [18, 14, 3, 7], [27, 14, 3, 5], [30, 8, 8, 3], [36, 8, 3, 5], [6, 8, 9, 3], [6, 8, 3, 5]], pond = [[19, 37, 5, 3], [35, 30, 4, 3], [6, 15, 3, 3]];
-  const wall = (x, y) => !inRects(rooms, x, y) && !inRects(ways, x, y), g = mkGrid(w, h); fill(g, 'd', ...ways, [20, 48, 4, 9], [7, 44, 4, 5], [33, 43, 4, 5], [16, 34, 11, 3], [5, 29, 4, 5], [17, 22, 4, 5], [27, 20, 4, 5], [18, 7, 9, 5]); fill(g, 'w', ...pond); const W = woods(w, h, wall, 313);
-  const B = [[37.4, 15.4], [4.6, 13.6], [22.5, 5.8], [39, 46.4]], L = [{ coin: 180 }, { it_red: 2, it_blue: 1 }, { it_truffle: 1 }, { it_dew: 2, it_moss: 2 }, { it_wood: 6, it_ore: 3 }, { it_crystal: 1 }, { it_bless: 1 }];
-  MAPS.deepwood = {
-    name: '迷霧密林', w, h, g, bg: '#2f5733', big: 1, q: .75, start: { x: 22, y: 54.6 }, wall, back: W.back, solid: pond, dungeon: 1, hard: 11, way: '低語森林最北邊，打敗野豬王以後再往北走',
-    props: [...W.front, ['p_長草石頭0', 18.2, 53.4], ['p_蕨類1', 26.6, 49.4], ['p_蕨類', 5.2, 49.6], ['p_石頭2', 32, 48.6], ['p_倒木', 26, 41.8], ['p_苔岩0', 16.4, 41.8], ['p_苔岩1', 10.4, 28.6], ['p_蕨類大', 40.4, 34.8], ['p_苔岩2', 26.4, 25.4], ['p_蕨類大', 15.2, 26.4], ['p_倒木', 28.4, 13.8], ['p_苔岩0', 15.6, 6.2]], acts: B.map(([x, y], i) => WILDS.box('deepwood' + i, x, y, L)),
-    prep: M => live({ deco: WILDS.boxes('deepwood', B), solid: () => B.map(([x, y]) => [x - .5, y - .4, 1, .4]) })(M),
-    exits: [{ x: 19, y: 57.3, w: 6, h: 2, to: 'forest' }], from: { forest: { x: 22, y: 54.8, f: 1 } },
-    mobs: WILDS.put(rooms, [[1, 'slime', 'slime', 'boar', 'boar'], [2, 'wolf', 'wolf', 'slime', 'bee'], [3, 'shroom', 'boar', 'slime', 'wolf'], [4, 'boar', 'boar', 'bee', 'shroom'], [5, 'wolf', 'wolf', 'wolf', 'slime'], [6, 'shroom', 'shroom', 'slime', 'boar'], [7, 'deer', 'wolf', 'bee', 'bee'], [8, 'boar', 'deer', 'slime', 'shroom'], [9, 'wolf', 'wolf', 'deer'], [10, 'deer', 'boar', 'boar', 'wolf', 'shroom', 'shroom']], 21).concat([['fox', 29, 8.4, foxDay]]),
-    nodes: [['stump', 18.4, 50.4], ['herb', 26.6, 52.4], ['mush', 5, 45.4], ['rock', 13.6, 43.8], ['wild', 10, 49.8], ['stump', 31.4, 43], ['herb', 40, 48.6], ['mush', 16.2, 39.6], ['wild', 27.6, 35], ['rock', 28, 41.8], ['herb', 3, 34.6], ['mush', 10.8, 33.8], ['stump', 41, 28.4], ['wild', 33.8, 34.8], ['mush', 21.6, 21.2], ['herb', 15, 21.6], ['rock', 32.8, 25.6], ['wild', 26, 19.4], ['herb', 11.8, 13.4], ['mush', 4, 20.4], ['stump', 41, 20.4], ['rock', 36, 13.2], ['mush', 15.2, 13.4], ['herb', 29.6, 5.6], ['wild', 24.6, 13.8], ['stump', 17, 5.6]],
-  };
+  const B = [[8.2, 11.6], [25.6, 11.8], [6.4, 20], [28.4, 27.8]], L = [{ coin: 180 }, { it_red: 2, it_blue: 1 }, { it_truffle: 1 }, { it_dew: 2, it_moss: 2 }, { it_wood: 6, it_ore: 3 }, { it_crystal: 1 }, { it_bless: 1 }];
+  /* 大神木前的草地、草地南邊、左上的小路、左邊、下面、右下、右邊、石階下 */
+  const rooms = [[7.5, 10.2, 18, 4], [11.6, 13.2, 7.6, 4], [9.6, 16.8, 5, 5.4], [3.2, 24, 4.6, 6.6], [7.4, 30.4, 8, 5.4], [15, 32, 9, 4], [24, 24.4, 4.8, 6.4], [20.4, 19.4, 3.2, 5]];
+  painted('deepwood', {
+    name: '迷霧密林', bg: '#2f5733', start: { x: 16, y: 40.4 }, hard: 11, way: '低語森林最北邊，打敗野豬王以後再往北走', solid: [], props: [], glowC: 0xffd58a, glow: [[9.9, 14.2], [9.8, 17.6], [11.4, 28.9], [2.3, 28.8], [12.8, 5.9], [13.4, 5.4], [18.5, 5.7]],
+    acts: B.map(([x, y], i) => WILDS.box('deepwood' + i, x, y, L)), prep: M => live({ deco: WILDS.boxes('deepwood', B), solid: () => B.map(([x, y]) => [x - .5, y - .4, 1, .4]) })(M),
+    exits: [{ x: 13, y: 42.3, w: 6, h: 2, to: 'forest' }], from: { forest: { x: 16, y: 40.6, f: 1 } },
+    mobs: WILDS.put(rooms, [[0, 'deer', 'boar', 'boar', 'wolf', 'shroom', 'shroom', 'wolf', 'bee'], [1, 'wolf', 'wolf', 'deer'], [2, 'boar', 'deer', 'slime', 'shroom'], [3, 'wolf', 'wolf', 'slime', 'bee'], [4, 'boar', 'boar', 'slime', 'shroom'], [5, 'slime', 'slime', 'boar'], [6, 'shroom', 'boar', 'slime', 'wolf'], [7, 'bee', 'wolf']], 21).concat([['fox', 21, 11.6, foxDay]]),
+    nodes: [['stump', 14.4, 36.4], ['herb', 18, 36], ['mush', 4.2, 26.4], ['rock', 3.8, 29.6], ['wild', 7.2, 28], ['stump', 10.6, 33.2], ['herb', 14.2, 32.4], ['mush', 23.4, 29.4], ['wild', 25.6, 29.8], ['rock', 24.4, 24.6], ['herb', 28.6, 26.2], ['mush', 21.8, 22.8], ['stump', 12.4, 19.2], ['wild', 9.6, 20], ['mush', 13.4, 15.4], ['herb', 18.6, 15.4], ['rock', 23.6, 12.4], ['wild', 20, 13.6], ['herb', 11, 12.2], ['mush', 13.2, 11.6], ['stump', 26, 11], ['wild', 14, 34.6], ['mush', 19.2, 34.4], ['herb', 7.4, 26]],
+  });
+  MAPS.deepwood.q = 1.4;
   /* 低語森林北邊的路 */
   const F = MAPS.forest; F.exits.push({ x: 11, y: -1, w: 3.4, h: 1.8, to: 'deepwood' }); F.from.deepwood = { x: 12.8, y: 2, f: 0 };
 })();
 
 /* ---------- 遺跡地下街：暗影遺跡最深處，打敗暗影狼王以後才能進去 ---------- */
 (() => {
-  const w = 42, h = 54, rooms = [[16, 43, 10, 9], [3, 40, 10, 10], [29, 40, 10, 10], [14, 29, 14, 10], [2, 26, 9, 10], [31, 26, 9, 10], [4, 14, 10, 8], [17, 16, 8, 9], [28, 14, 10, 8], [12, 3, 18, 9]],
-    ways = [[19, 51, 4, 3], [12, 45, 5, 3], [25, 45, 5, 3], [19, 38, 4, 6], [6, 35, 3, 6], [33, 35, 3, 6], [10, 31, 5, 3], [27, 31, 5, 3], [19, 24, 4, 6], [6, 21, 3, 6], [33, 21, 3, 6], [13, 18, 5, 3], [24, 18, 5, 3], [8, 7, 3, 8], [8, 7, 5, 3], [32, 7, 3, 8], [29, 7, 6, 3], [19, 11, 4, 6]], M = caveMap(w, h, rooms, ways, [[4, 29, 3, 3], [35, 29, 3, 3]]);
-  fill(M.g, 's', [19, 44, 4, 9], [16, 31, 10, 6], [5, 43, 6, 4], [31, 43, 6, 4], [19, 18, 4, 6], [15, 5, 12, 5], [6, 16, 6, 4], [30, 16, 6, 4]);
-  const B = [[4.6, 41.8], [37.4, 41.8], [21, 5], [5.2, 15.8], [36.8, 15.8]], L = [{ coin: 450 }, { it_ore: 6 }, { it_bless: 1 }, { it_claw: 1 }, { it_crystal: 1, it_dew: 2 }, { it_gear: 1, it_rivet: 3 }, { it_red: 3, it_blue: 3 }], C = [[16.6, 31.4], [25.4, 31.4], [16.6, 37.6], [25.4, 37.6], [15.4, 5.4], [26.6, 5.4], [15.4, 10.4], [26.6, 10.4]];
-  MAPS.under = {
-    name: '遺跡地下街', ...M, bg: '#1c1a2b', big: 1, q: .75, start: { x: 21, y: 50.6 }, dungeon: 1, dark: .22, hard: 24, way: '暗影遺跡最深處，打敗暗影狼王以後再往北走', glowC: 0xffc27a, glowOn: .8, glow: [...C, [19.4, 44.6], [22.6, 44.6], [8, 45], [34, 45], [21, 21], [9, 18], [33, 18]].map(([x, y]) => [x, y - 1.2]),
-    solid: [...M.solid, ...C.map(([x, y]) => [x - .4, y - .55, .8, .5])], props: [...C.map(([x, y]) => ['p_城牆柱', x, y]), ['p_石頭', 12, 48.6], ['p_石頭2', 30.2, 48.8], ['p_石頭', 9.6, 34.8], ['p_石頭2', 32.2, 27.4], ['u_barrel', 5, 19.8], ['u_crate_orange', 37, 20.4], ['p_石頭', 23.8, 24]], acts: B.map(([x, y], i) => WILDS.box('under' + i, x, y, L)),
+  const B = [[4.4, 35.7], [26.4, 34.4], [16, 8.2], [5.7, 8.4], [26, 8.4]], L = [{ coin: 450 }, { it_ore: 6 }, { it_bless: 1 }, { it_claw: 1 }, { it_crystal: 1, it_dew: 2 }, { it_gear: 1, it_rivet: 3 }, { it_red: 3, it_blue: 3 }];
+  /* 由下往上，每一層是左、中、右 */
+  const rooms = [[3.6, 32.2, 6, 5.4], [13, 31.4, 6, 6.4], [22, 32.2, 5.6, 5], [4.4, 23.4, 6, 4.6], [12.8, 23.8, 6.2, 4.4], [21.4, 23.4, 5, 4], [5.2, 15.2, 5.4, 4.6], [13, 15.2, 5.8, 4.4], [21, 15.2, 5, 4.4], [4.4, 6.6, 4.4, 3.8], [11, 6.8, 10, 4.8], [23, 6.6, 4.4, 3.8]];
+  painted('under', {
+    name: '遺跡地下街', bg: '#1b2030', start: { x: 16, y: 41 }, dark: .05, hard: 24, way: '暗影遺跡最深處，打敗暗影狼王以後再往北走', glowC: 0xffc27a, glowOn: .6, glow: [[7.7, 6], [24.2, 6], [9.9, 14.5], [14.1, 14.5], [17.8, 14.5], [22.1, 14.5], [5.6, 22.6], [9.3, 22.6], [22.7, 22.6], [26.4, 22.6], [8.5, 31.7], [23.4, 31.7], [27.3, 31.7]],
+    solid: [[12.4, 7.8, 1.2, .6], [18.35, 7.8, 1.2, .6], [12.3, 10.7, 1.2, .6], [18.5, 10.7, 1.2, .6]], props: [], acts: B.map(([x, y], i) => WILDS.box('under' + i, x, y, L)),
     prep: q => live({ deco: WILDS.boxes('under', B), solid: () => B.map(([x, y]) => [x - .5, y - .4, 1, .4]) })(q),
-    exits: [{ x: 18, y: 53.3, w: 6, h: 2, to: 'ruins' }], from: { ruins: { x: 21, y: 50.8, f: 1 } },
-    mobs: WILDS.put(rooms, [[1, 'snow', 'snow', 'beetle', 'iron'], [2, 'lava', 'lava', 'iron', 'snow'], [3, 'iron', 'snow', 'beetle', 'lava', 'snow'], [4, 'beetle', 'beetle', 'ferret'], [5, 'lava', 'lava', 'beetle'], [6, 'iron', 'iron', 'snow', 'snow'], [7, 'lava', 'beetle', 'snow'], [8, 'snow', 'ferret', 'ferret', 'iron'], [9, 'iron', 'iron', 'beetle', 'snow', 'snow', 'lava']], 45),
-    nodes: [['rock', 16.8, 45], ['rock', 25, 49.8], ['rock', 3.8, 48.8], ['rock', 38, 48.6], ['mush', 12, 42], ['rock', 14.8, 34.8], ['rock', 27, 34.4], ['mush', 30.4, 41.6], ['rock', 9.8, 27.4], ['rock', 32, 34.8], ['rock', 13, 21], ['mush', 17.8, 23.8], ['rock', 28.8, 15.2], ['rock', 13, 11], ['rock', 29, 4.6]],
-  };
+    exits: [{ x: 13, y: 42.3, w: 6, h: 2, to: 'ruins' }], from: { ruins: { x: 16, y: 41, f: 1 } },
+    mobs: WILDS.put(rooms, [[0, 'snow', 'snow', 'beetle'], [1, 'iron', 'lava'], [2, 'lava', 'lava', 'iron'], [3, 'iron', 'snow', 'beetle'], [4, 'lava', 'snow', 'beetle'], [5, 'beetle', 'ferret'], [6, 'lava', 'lava', 'beetle'], [7, 'iron', 'snow', 'snow'], [8, 'lava', 'beetle'], [9, 'snow', 'ferret'], [10, 'iron', 'iron', 'beetle', 'snow', 'snow', 'lava'], [11, 'ferret', 'iron']], 45),
+    nodes: [['rock', 5.6, 37.6], ['rock', 8.6, 36.6], ['rock', 23.2, 36.6], ['mush', 14, 33.4], ['rock', 18.2, 37.6], ['mush', 9.6, 26], ['rock', 5, 26.2], ['rock', 13.6, 27.8], ['rock', 25.6, 25.4], ['mush', 18.4, 25.4], ['rock', 9.4, 19], ['rock', 14, 19.2], ['mush', 18, 16.8], ['rock', 23, 19], ['rock', 7.6, 9.8], ['mush', 11.6, 10.8], ['rock', 20.4, 10.8], ['rock', 24.8, 9.6]],
+  });
+  MAPS.under.q = 1.4;
   const F = MAPS.ruins; F.exits.push({ x: 12, y: -1, w: 2, h: 1.8, to: 'under' }); F.from.under = { x: 13, y: 2, f: 0 };
 })();
 AREAS.splice(AREAS.indexOf('forest') + 1, 0, 'deepwood'); AREAS.splice(AREAS.indexOf('ruins') + 1, 0, 'under');

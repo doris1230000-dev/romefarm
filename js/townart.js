@@ -1,6 +1,6 @@
 /* 風鈴鎮的手繪地圖（圖用 tools/build_town.py 產生）、大樹、路燈。房子還是原本的物件，疊在地圖上面。 */
 "use strict";
-for (const k of ['farm', 'farm_obj', 'ruins_obj']) PAINTED[k] = {};
+for (const k of ['farm', 'farm_obj', 'ruins_obj', 'deepwood_obj', 'under_obj']) PAINTED[k] = {};
 PAINTED.town = {}; PAINTED.town_trees = {}; PAINTED.town_lawn = {};
 /* 手繪地圖用比較高的解析度畫（M.q 倍），線條才不會糊。f(x, G)：G 是每格幾像素 */
 const inked = (c, M, s, f) => { const G = GP * M.q, W = Math.round(M.w * G), H = Math.round(M.h * G); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingQuality = 'high'; f(c, G, W, H); if (s !== 1) SEAS.paint(c, c.canvas, s, W, H); c.restore(); };
@@ -44,8 +44,8 @@ const townTint = (c, i, s) => {
 /* 走到大樹、柵欄後面會被擋住：樣子直接從地面剪下來，換季時顏色一定一樣 */
 const cutouts = (W, tag, list, img, tint) => { const g = W.textures.get('g_' + W.mapId + W.sea).getSourceImage(), G = GP * W.M.q; return list.map(([x, y, w, h, sx, sy, sw, sh_, dy = 0], i) => { const k = tag + i; if (!W.textures.exists(k)) { const c = canvas(Math.round(w * G), Math.round(h * G)), q = c.getContext('2d'); q.drawImage(img, sx, sy, sw, sh_, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.drawImage(g, x * G, (y - dy) * G, w * G, h * G, 0, 0, c.width, c.height); if (tint) tint(c, i, W.sea); W.textures.addCanvas(k, c); } return W.add.image(x * T, (y - dy + h) * T, k).setOrigin(0, 1).setDisplaySize(w * T, h * T).setDepth((y - dy + h) * T - 6); }); };
 const paintedBits = W => {
-  const M = W.M, tag = W.mapId === 'town' ? `tt_${M.es || ''}_${W.sea}_` : W.mapId === 'farm' ? `tt_f${M.lv}_${W.sea}_` : W.mapId === 'ruins' ? 'tt_ruins_' : ''; W.textures.getTextureKeys().forEach(k => { if (k.startsWith('tt_') && !(tag && k.startsWith(tag))) W.textures.remove(k); });
-  if (W.mapId === 'town') W.trees.push(...cutouts(W, tag, TOWN_TREE, PAINTED.town_trees.img, townTint)); if (W.mapId === 'farm') cutouts(W, tag, FARM_OBJ.filter(o => M.lv >= o[8]).map(o => [...o.slice(0, 8), o[9] ? (3 - M.lv) * FD_ROW : 0]), PAINTED.farm_obj.img); if (W.mapId === 'ruins') W.trees.push(...cutouts(W, tag, RUIN_OBJ, PAINTED.ruins_obj.img));
+  const M = W.M, tag = W.mapId === 'town' ? `tt_${M.es || ''}_${W.sea}_` : W.mapId === 'farm' ? `tt_f${M.lv}_${W.sea}_` : W.mapId === 'ruins' ? 'tt_ruins_' : W.mapId === 'deepwood' ? `tt_dw_${W.sea}_` : W.mapId === 'under' ? 'tt_under_' : ''; W.textures.getTextureKeys().forEach(k => { if (k.startsWith('tt_') && !(tag && k.startsWith(tag))) W.textures.remove(k); });
+  if (W.mapId === 'town') W.trees.push(...cutouts(W, tag, TOWN_TREE, PAINTED.town_trees.img, townTint)); if (W.mapId === 'farm') cutouts(W, tag, FARM_OBJ.filter(o => M.lv >= o[8]).map(o => [...o.slice(0, 8), o[9] ? (3 - M.lv) * FD_ROW : 0]), PAINTED.farm_obj.img); if (W.mapId === 'ruins') W.trees.push(...cutouts(W, tag, RUIN_OBJ, PAINTED.ruins_obj.img)); if (W.mapId === 'deepwood') W.trees.push(...cutouts(W, tag, DEEP_OBJ, PAINTED.deepwood_obj.img)); if (W.mapId === 'under') W.trees.push(...cutouts(W, tag, UNDER_OBJ, PAINTED.under_obj.img));
 };
 /* 農場：最大的那張圖，沒擴建時把下半部往上接。FARM_CUT 是接縫的高度（每 1/8 格一個，單位 1/100 格） */
 const farmPaint = (c, s, M) => inked(c, M, s, (x, G, W) => {
@@ -61,3 +61,7 @@ const FARM_CUT = [[1423,1423,1423,1402,1402,1404,1410,1442,1458,1462,1442,1404,1
 const FARM_OBJ = [[2.9, 10.4, 5.2, 0.95, 0, 0, 208, 38, 0, 0], [9.9, 10.4, 1.2, 0.95, 210, 0, 48, 38, 0, 0], [1.9, 27.75, 10.15, 0.95, 260, 0, 406, 38, 0, 1], [13.4, 16.2, 1.2, 1.35, 668, 0, 48, 54, 0, 0], [16.2, 22.7, 3.7, 3.15, 718, 0, 148, 126, 2, 0], [16.45, 21.15, 2.2, 1.65, 868, 0, 88, 66, 1, 0], [20.6, 26, 1.6, 2.05, 958, 0, 64, 82, 3, 0], [17, 27.4, 1.2, 1.3, 1024, 0, 48, 52, 3, 0]];
 /* 暗影遺跡的石柱和拱門（tools/build_ruins.py） */
 const RUIN_OBJ = [[7.25, 4.37, 1.4, 3.38, 0, 0, 126, 304], [17.3, 4.37, 1.5, 3.38, 128, 0, 135, 304], [6.3, 9.5, 1.65, 3.35, 265, 0, 149, 302], [18.15, 9.4, 1.5, 3.45, 416, 0, 135, 311], [6.8, 15.9, 1.35, 3.85, 553, 0, 122, 347]];
+/* 迷霧密林中間的樹（tools/build_deepwood.py） */
+const DEEP_OBJ = [[14.4, 16.7, 7.3, 7.5, 0, 0, 438, 450]];
+/* 地下街的石柱和拱門（tools/build_under.py） */
+const UNDER_OBJ = [[12.4, 5.05, 1.2, 3.45, 0, 0, 72, 207], [18.35, 5.05, 1.2, 3.45, 74, 0, 72, 207], [12.3, 8.6, 1.2, 2.8, 148, 0, 72, 168], [18.5, 8.6, 1.2, 2.8, 222, 0, 72, 168], [14.15, 28.25, 3.75, 3.3, 296, 0, 225, 198], [14.35, 21.05, 3.2, 2.8, 523, 0, 192, 168], [14.55, 12.85, 2.95, 2.9, 717, 0, 177, 174], [5.25, 30.25, 2.8, 2.4, 896, 0, 168, 144], [6.15, 21.15, 2.85, 2.7, 1066, 0, 171, 162], [23.95, 30.25, 2.85, 2.4, 1239, 0, 171, 144], [23.05, 21.15, 2.85, 2.7, 1412, 0, 171, 162]];
