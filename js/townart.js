@@ -1,5 +1,6 @@
 /* 風鈴鎮的手繪地圖（圖用 tools/build_town.py 產生）、大樹、路燈。房子還是原本的物件，疊在地圖上面。 */
 "use strict";
+for (const k of ['farm0', 'farm1', 'farm2', 'farm3', 'farm_obj']) PAINTED[k] = {};
 PAINTED.town = {}; PAINTED.town_trees = {}; PAINTED.town_lawn = {};
 def('o_tlamp', 70, 170, 1, c => {
   shadow(c, 35, 158, 22, 6); sh(c, rr(24, 146, 22, 14, 4), '#7d7f8c', { lw: 4 }); ln(c, [[35, 148], [35, 56]], INK, 11); ln(c, [[35, 148], [35, 56]], '#5d6074', 5); [70, 132].forEach(y => sh(c, rr(28, y, 14, 7, 3), '#8b8fa6', { lw: 3 }));
@@ -34,8 +35,11 @@ const townTint = (c, i, s) => {
   const g = q.createLinearGradient(0, h * .6, 0, h * .74), [r, a, b] = [1, 3, 5].map(n => parseInt(col.slice(n, n + 2), 16)); g.addColorStop(0, `rgba(${r},${a},${b},.8)`); g.addColorStop(1, `rgba(${r},${a},${b},0)`); q.globalCompositeOperation = 'color'; q.fillStyle = g; q.fillRect(0, 0, k.width, h); if (s === 0) { q.globalCompositeOperation = 'soft-light'; q.fillStyle = g; q.fillRect(0, 0, k.width, h); q.fillRect(0, 0, k.width, h); } q.globalCompositeOperation = 'destination-in'; q.drawImage(c, 0, 0);
   const x = c.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.drawImage(k, 0, 0); k.width = 1;
 };
-/* 走到大樹後面會被擋住：樹的樣子直接從地面剪下來，換季時顏色一定一樣 */
-const townTrees = W => {
-  const M = W.M, on = W.mapId === 'town', end = `_${M.es || ''}_${W.sea}`; W.textures.getTextureKeys().forEach(k => { if (k.startsWith('tt_') && !(on && k.endsWith(end))) W.textures.remove(k); }); if (!on) return; const g = W.textures.get('g_town' + W.sea).getSourceImage(), m = PAINTED.town_trees.img;
-  TOWN_TREE.forEach(([x, y, w, h, sx, sy, sw, sh_], i) => { const k = `tt_${i}_${M.es || ''}_${W.sea}`; if (!W.textures.exists(k)) { const c = canvas(Math.round(w * GP), Math.round(h * GP)), q = c.getContext('2d'); q.drawImage(m, sx, sy, sw, sh_, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.drawImage(g, x * GP, y * GP, w * GP, h * GP, 0, 0, c.width, c.height); townTint(c, i, W.sea); W.textures.addCanvas(k, c); } const o = W.add.image(x * T, (y + h) * T, k).setOrigin(0, 1).setDisplaySize(w * T, h * T).setDepth((y + h) * T - 6); W.trees.push(o); });
+/* 走到大樹、柵欄後面會被擋住：樣子直接從地面剪下來，換季時顏色一定一樣 */
+const cutouts = (W, tag, list, img, tint) => { const g = W.textures.get('g_' + W.mapId + W.sea).getSourceImage(); return list.map(([x, y, w, h, sx, sy, sw, sh_, dy = 0], i) => { const k = tag + i; if (!W.textures.exists(k)) { const c = canvas(Math.round(w * GP), Math.round(h * GP)), q = c.getContext('2d'); q.drawImage(img, sx, sy, sw, sh_, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.drawImage(g, x * GP, (y - dy) * GP, w * GP, h * GP, 0, 0, c.width, c.height); if (tint) tint(c, i, W.sea); W.textures.addCanvas(k, c); } return W.add.image(x * T, (y - dy + h) * T, k).setOrigin(0, 1).setDisplaySize(w * T, h * T).setDepth((y - dy + h) * T - 6); }); };
+const paintedBits = W => {
+  const M = W.M, tag = W.mapId === 'town' ? `tt_${M.es || ''}_${W.sea}_` : W.mapId === 'farm' ? `tt_f${M.lv}_${W.sea}_` : ''; W.textures.getTextureKeys().forEach(k => { if (k.startsWith('tt_') && !(tag && k.startsWith(tag))) W.textures.remove(k); });
+  if (W.mapId === 'town') W.trees.push(...cutouts(W, tag, TOWN_TREE, PAINTED.town_trees.img, townTint)); if (W.mapId === 'farm') cutouts(W, tag, FARM_OBJ.filter(o => M.lv >= o[8]).map(o => [...o.slice(0, 8), o[9] ? (3 - M.lv) * FD_ROW : 0]), PAINTED.farm_obj.img);
 };
+/* 農場的花架、柵欄、長椅（tools/build_farm.py）：x, y, 寬, 高, 遮罩位置四個, 第幾級開始有, 會不會跟著擴建往下移 */
+const FARM_OBJ = [[2.9, 10.4, 5.2, 0.95, 0, 0, 208, 38, 0, 0], [9.9, 10.4, 1.2, 0.95, 210, 0, 48, 38, 0, 0], [1.9, 27.75, 10.15, 0.95, 260, 0, 406, 38, 0, 1], [13.4, 16.2, 1.2, 1.35, 668, 0, 48, 54, 0, 0], [16.2, 22.7, 3.7, 3.15, 718, 0, 148, 126, 2, 0], [16.45, 21.15, 2.2, 1.65, 868, 0, 88, 66, 1, 0], [20.6, 26, 1.6, 2.05, 958, 0, 64, 82, 3, 0], [17, 27.4, 1.2, 1.3, 1024, 0, 48, 52, 3, 0]];

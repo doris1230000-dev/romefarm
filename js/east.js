@@ -125,7 +125,7 @@ const EAST = (() => {
 
   /* ---------- 畫面 ---------- */
   function dress(W) {
-    townTrees(W); if (W.mapId !== 'spa') return; W.add.image(0, W.M.h * T, 'g_spa' + W.sea).setOrigin(0).setDisplaySize(W.M.w * T, W.M.h * T).setFlipY(true).setDepth(-1001);
+    paintedBits(W); if (W.mapId !== 'spa') return; W.add.image(0, W.M.h * T, 'g_spa' + W.sea).setOrigin(0).setDisplaySize(W.M.w * T, W.M.h * T).setFlipY(true).setDepth(-1001);
     /* 沒有出門的魔物也來泡湯 */
     S.pets.filter((p, i) => i !== S.go && p.job !== 'farm').slice(0, 3).forEach((p, i) => { const [x, y] = [[9.2, 13.4], [16.8, 14.4], [12.2, 12]][i], D = MOBS[p.k], s = W.add.sprite(x * T, y * T, 'm_' + p.k, 0).setOrigin(.5, .96).setScale(D.s * .9).setDepth(y * T).setFlipX(i === 1); s.setCrop(0, 0, s.frame.realWidth, s.frame.realHeight * .7); W.tweens.add({ targets: s, y: s.y + 4, duration: 1500 + i * 260, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }); });
   }
