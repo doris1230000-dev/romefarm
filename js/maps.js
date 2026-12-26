@@ -46,7 +46,7 @@ const farmMap = lv => {
   const n = lv * FD_ROW, w = 24, h = 22 + n, g = mkGrid(w, h); fill(g, 'd', [3, 7, 21, 2], [12, 0, 2, 9], [2, 11, 10, 8 + n], [8, 8, 2, 4], [13, 9, 2, 5], [13, 14, 9, 6]); fill(g, 'w', [POND.x, POND.y, POND.w, POND.h]);
   const wall = (x, y) => (y < 2 && (x < 11 || x > 14)) || x < 1 || (x > 22 && (y < 6 || y > 9)) || y > 20 + n;
   return {
-    lv, prep: farmFit, name: '農場', w, h, g, bg: '#5d8a45', start: { x: 6, y: 7.4 }, wall, back: [], paint: (c, s) => { const i = PAINTED['farm' + lv].img; if (s === 1) c.drawImage(i, 0, 0, w * GP, h * GP); else SEAS.paint(c, i, s, w * GP, h * GP); },
+    lv, prep: farmFit, name: '農場', w, h, g, bg: '#5d8a45', start: { x: 6, y: 7.4 }, wall, back: [], q: 1.5, paint(c, s) { farmPaint(c, s, this); },
     solid: [[3, 2.2, 4, 4.1], [16, 2.2, 4, 4.1], [15.2, 9.7, 5.6, 4], [8.1, 5.7, 1.3, .7], [10.1, 5.8, 1.3, .6], [POND.x, POND.y, POND.w, POND.h], [14.6, 6, .5, .3], [12.2, 11.7, .6, .3], ...(lv > 0 ? [[16.8, 22.2, 1.6, .4]] : []), ...(lv > 1 ? [[16.4, 25.4, 3.2, .4]] : []), ...(lv > 2 ? [[20.7, 27.4, 1, .4], [17.1, 28.1, 1, .4]] : []), [13.5, 17, 1, .4]],
     props: [['o_board', 12.5, 12.1], ['b_house', 5, 6.5], ['b_barn', 18, 6.5], ['b_shop', 18, 13.9], ['o_stove', 8.75, 6.5], ['o_box', 10.75, 6.5], ['o_sign', 14.85, 6.4]],
     acts: [
