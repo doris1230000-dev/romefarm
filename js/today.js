@@ -46,9 +46,9 @@ const TODAY = (() => {
     const w = news(); W.star = null; if (!w || W.cine || W.sv) return;
     if (w.t === 'visit') { if (W.mapId === 'farm' && at(w.v) && !W.npcs.some(o => o.v === w.v)) { const p = { x: 14.5 * T, y: 15.4 * T }, q = W.bad(p.x, p.y) ? W.kidSpot(p, 2.5) || p : p; W.npc(w.v, [q.x / T, q.y / T]); } return; }
     if (w.m !== W.mapId || w.s) return;
-    if (w.x == null) { const st = W.M.start, l = W.mobs.filter(m => !m.D.boss && !m.D.tale && !W.bad(m.hx, m.hy) && Math.hypot(m.hx / T - st.x, m.hy / T - st.y) > 8 && !W.M.acts.some(a => Math.hypot(a.x - m.hx / T, a.y - m.hy / T) < 3)); if (!l.length) return; const m = pickOne(l); let q = [m.hx, m.hy];
+    if (w.x == null || W.bad(w.x * T, w.y * T)) { const st = W.M.start, l = W.mobs.filter(m => !m.D.boss && !m.D.tale && !W.bad(m.hx, m.hy) && Math.hypot(m.hx / T - st.x, m.hy / T - st.y) > 8 && !W.M.acts.some(a => Math.hypot(a.x - m.hx / T, a.y - m.hy / T) < 3)); if (!l.length) return; const m = pickOne(l); let q = [m.hx, m.hy];
       /* 要撿的東西離魔物遠一點，才不會被擋住點不到 */
-      if (w.t !== 'rare') { const n = (x, y) => Math.min(...W.mobs.map(o => Math.hypot(o.hx - x, o.hy - y))); let b = n(...q); for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, r = rnd(1, 4) * T, x = m.hx + Math.cos(a) * r, y = m.hy + Math.sin(a) * r; if ([[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]].some(([e, f]) => W.bad(x + e, y + f)) || !W.los(m.hx, m.hy, x, y)) continue; const d = n(x, y); if (d > b) { b = d; q = [x, y]; } } }
+      if (w.t !== 'rare') { const n = (x, y) => Math.min(...W.mobs.map(o => Math.hypot(o.hx - x, o.hy - y))); let b = n(...q); for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, r = rnd(1, 4) * T, x = m.hx + Math.cos(a) * r, y = m.hy + Math.sin(a) * r; if ([[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]].some(([e, f]) => W.bad(x + e, y + f)) || !W.los(m.hx, m.hy, x, y) || W.M.acts.some(c => Math.abs(c.x * T - x) < 2 * T && c.y * T - y > -T && c.y * T - y < 4 * T)) continue; const d = n(x, y); if (d > b) { b = d; q = [x, y]; } } }
       w.x = +(q[0] / T).toFixed(1); w.y = +(q[1] / T).toFixed(1); }
     const x = w.x, y = w.y; W.star = [x, y];
     if (w.t === 'rare') { const b = W.mkMob(w.k, x * T, y * T, { hp: 3, dmg: 1.25, s: 1.35, coin: 8, exp: 5, pre: '亮晶晶的', set: { gold: 1 } }); W.mobs.push(b); W.gold = b; return; }
