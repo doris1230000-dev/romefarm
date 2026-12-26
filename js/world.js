@@ -3,7 +3,7 @@
 let WORLD = null, GAME = null;
 const FONT = '"LXGW WenKai TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
 const HV = { hero: .74, npc: .74 };
-const BIG = { yeti: 1, golem: 1, lampjelly: 1 };   // 攻擊動作有四格的大頭目
+const BIG = { yeti: 1, golem: 1, lampjelly: 1, bellcrab: 1 };   // 攻擊動作有四格的大頭目
 class World extends Phaser.Scene {
   constructor() { super('world'); }
   init(d) { this.mapId = d.map || 'farm'; this.fromMap = d.from; }
@@ -340,6 +340,8 @@ class World extends Phaser.Scene {
     else if (A === 'king') { m.sw = (m.sw || 0) + 1; m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .4, { len: 6 * T, w: 48, v: 640, dur: .6 }); else if (m.turn % 3 === 0) w('circle', .95, { x: m.x, y: m.y, r: 2.5 * T, stomp: 1 }); else { m.n = low ? 3 : 2; w('line', .8, { len: 6 * T, w: 48, v: 600, dur: .62 }); } }
     else if (A === 'mist' && d < 3 * T) w('circle', .9, { x: m.x, y: m.y, r: 2 * T, soft: 1, mist: 1 });
     else if (A === 'mush') { const t = m.turn = (m.turn || 0) + 1; if (t % 3 === 0) w('ring', .8, { n: low ? 14 : 10 }); else if (t % 3 === 1) w('circle', .95, { x: this.p.x, y: this.p.y, r: 1.6 * T }); else w('circle', 1, { x: m.x, y: m.y, r: 2.7 * T, soft: 1, stomp: 1 }); }
+    /* 背鈴蟹：橫著衝兩次（沒力氣時三次）、用大鉗子砸、被鈴聲嚇到時震出一圈聲波 */
+    else if (A === 'crab') { const t = m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .42, { len: 5 * T, w: 48, v: 640, dur: .5 }); else if (t % 4 === 0) { SFX.toll(1); w('ring', .95, { n: low ? 16 : 12 }); } else if (t % 4 === 2) w('circle', .9, { x: this.p.x, y: this.p.y, r: 1.7 * T }); else { m.n = low ? 3 : 2; w('line', .75, { len: 5 * T, w: 48, v: 600, dur: .54 }); } }
     /* 提燈水母：一圈光點、追著人的光、掃過來的觸手，快沒力氣時光點變多、光會連落兩次 */
     else if (A === 'jelly') { const t = m.turn = (m.turn || 0) + 1; if (m.n > 1 || t % 3 === 1) { m.n = low ? m.n > 1 ? 1 : 2 : 1; w('circle', m.n > 1 || low ? .8 : 1, { x: this.p.x, y: this.p.y, r: 1.6 * T, soft: 1 }); } else if (t % 3 === 2) w('ring', .8, { n: low ? 14 : 10 }); else w('line', .75, { len: 5 * T, w: 46, v: 520, dur: .62 }); }
     else if (A === 'dawn') { const t = m.turn = (m.turn || 0) + 1; if (m.n > 1) w('line', .38, { len: 4.6 * T, w: 34, v: 700, dur: .4 }); else if (t % 3 === 0) w('ring', .8, { n: 8 }); else { m.n = low ? 3 : 2; w('line', .65, { len: 4.6 * T, w: 34, v: 660, dur: .42 }); } }

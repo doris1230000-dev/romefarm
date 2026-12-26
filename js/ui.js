@@ -72,7 +72,7 @@ const UI = (() => {
   /* 劇情演出的對話框：左邊主角、右邊對方 */
   function cine(t) { show(`<button class="skip" data-a="cskip">跳過</button><div class="pt l" hidden><img alt=""></div><div class="pt r" hidden><img alt=""></div><div class="nm" hidden></div><p class="ln"></p><i class="nx"></i><div class="ch"></div>`, { cls: 'say cine mute', lock: 1 }); opened = performance.now(); bar(t); const q = s => box.querySelector(s); return { box, l: q('.pt.l'), r: q('.pt.r'), nm: q('.nm'), ln: q('.ln'), ch: q('.ch') }; }
   /* 葛爺爺的信 */
-  function letter(i) { SFX.page(); show(`<div class="letter"><h3>${LETTERS[i][0]}</h3><p>${LETTERS[i][1]}</p><i>葛</i><button class="b g" data-a="close">收好</button></div>`, { cls: 'dlg' }); } acts.letter = i => letter(+i);
+  function letter(i) { SFX.page(); show(`<div class="letter"><h3>${LETTERS[i][0]}</h3><p>${LETTERS[i][1]}</p><i>${LETTERS[i][3] || '葛'}</i><button class="b g" data-a="close">收好</button></div>`, { cls: 'dlg' }); } acts.letter = i => letter(+i);
   acts.cskip = () => STORY.skip(); acts.cpick = i => STORY.choose(i); acts.re = id => STORY.replay(id);
   acts.say = i => { const c = ch[+i]; if (c) c.fn(); };
   let gv = null;

@@ -152,3 +152,4 @@ textarea{width:100%;margin-top:10px;font:16px/1.4 ui-monospace,monospace;border:
 
 /* 鐵匠鋪的新裝備標籤 */
 .li em.new{font-style:normal;font-size:12px;line-height:1;color:#fff;background:var(--red,#c8503f);border-radius:4px;padding:3px 6px;margin-left:8px;vertical-align:2px}
+.endcard .letter{max-width:330px;text-align:left;margin:0 6px}.endcard .letter p{font-size:18px;line-height:32px;margin:0;max-width:none;color:#4a2f1d}.endcard .letter i{margin:0;opacity:1;font-size:18px}
