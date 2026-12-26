@@ -57,7 +57,7 @@ const WILDS = {
     nodes: [['stump', 18.4, 50.4], ['herb', 26.6, 52.4], ['mush', 5, 45.4], ['rock', 13.6, 43.8], ['wild', 10, 49.8], ['stump', 31.4, 43], ['herb', 40, 48.6], ['mush', 16.2, 39.6], ['wild', 27.6, 35], ['rock', 28, 41.8], ['herb', 3, 34.6], ['mush', 10.8, 33.8], ['stump', 41, 28.4], ['wild', 33.8, 34.8], ['mush', 21.6, 21.2], ['herb', 15, 21.6], ['rock', 32.8, 25.6], ['wild', 26, 19.4], ['herb', 11.8, 13.4], ['mush', 4, 20.4], ['stump', 41, 20.4], ['rock', 36, 13.2], ['mush', 15.2, 13.4], ['herb', 29.6, 5.6], ['wild', 24.6, 13.8], ['stump', 17, 5.6]],
   };
   /* 低語森林北邊的路 */
-  const F = MAPS.forest; F.exits.push({ x: 12, y: -1, w: 3, h: 1.8, to: 'deepwood' }); F.from.deepwood = { x: 13.5, y: 2, f: 0 };
+  const F = MAPS.forest; F.exits.push({ x: 11, y: -1, w: 3.4, h: 1.8, to: 'deepwood' }); F.from.deepwood = { x: 12.8, y: 2, f: 0 };
 })();
 
 /* ---------- 遺跡地下街：暗影遺跡最深處，打敗暗影狼王以後才能進去 ---------- */
