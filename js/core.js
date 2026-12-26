@@ -155,5 +155,6 @@ function nextDay(faint) {
   // 日曆：節日、生日
   const f = festOf(S.day), b = bornOn(S.day), tm = bornOn(S.day + 1), nf = festOf(S.day + 1); if (f) R.notes.unshift(`今天是${f.name}：${f.x}。${f.go}，有${FAIRS[f.id].n}`); b.forEach(k => R.notes.unshift(`今天是${whoName(k)}的生日${VIL[k] ? '，記得送禮物' : '，今晚餐廳收入多 20%'}`)); if (tm.length) R.notes.push(`明天是${tm.map(whoName).join('和')}的生日`); if (nf) R.notes.push(`明天是${nf.name}`);
   if (myDay(S.day)) { const gs = { liv: 'it_berry', leon: 'it_red', vera: 'it_blue', ceres: 'dish_tea', dune: 'it_ore', popo: 'it_snack', barton: 'it_milk', dolly: 'it_doll', xilo: 'it_homemap', ewan: 'dish_orange' }, l = Object.keys(gs).filter(v => S.met[v] && hearts(v) >= 2); l.forEach(v => give(gs[v], 2)); R.notes.unshift(`今天是你的生日，生日快樂${S.name ? '，' + S.name : ''}！` + (l.length ? `門口放著${l.map(whoName).join('、')}送的禮物` : '')); }
+  TODAY.night(R);
   S.hp = faint ? Math.round(S.mhp * .5) : S.mhp; S.rp = faint ? Math.round(S.mrp * .5) : S.mrp; save(); return R;
 }

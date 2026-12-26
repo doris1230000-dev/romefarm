@@ -28,7 +28,7 @@ const WILDS = {
   },
   tough(W, m) { const D = m.D = vary(m.k, TOUGH); m.hp = D.hp; m.spr.setScale(D.s); m.sh.setScale(D.r / 26); },
   /* 打倒或收服以後，過一陣子、離得夠遠時再出現一隻 */
-  gone(W, m) { if (W.M.maze || !W.back || m.D.boss || m.D.tale || m.add) return; W.back.push({ k: m.k, x: m.hx, y: m.hy, t: rnd(45, 75) }); },
+  gone(W, m) { if (W.M.maze || !W.back || m.D.boss || m.D.tale || m.D.gold || m.add) return; W.back.push({ k: m.k, x: m.hx, y: m.hy, t: rnd(45, 75) }); },
   tick(W) {
     const M = W.M, p = W.p; if (W.back && W.back.length) W.back = W.back.filter(q => { q.t -= .2; if (q.t > 0 || Math.hypot(p.x - q.x, p.y - q.y) < 10 * T) return true; W.mobs.push(W.mkMob(q.k, q.x, q.y)); return false; });
     /* 大地圖的樹很多，看不到的先不畫，手機比較不會頓 */
@@ -37,7 +37,7 @@ const WILDS = {
   /* 大地圖的寶箱，每天可以開一次 */
   box(id, x, y, L) { return { x, y, r: 1.4, hit: [x - .7, y - 1, 1.4, 1.4], fn: () => { S.bx = S.bx || {}; if (S.bx[id] === S.day) return UI.toast('空空的，明天再來看看', 1); S.bx[id] = S.day; WILDS.loot(L, x, y); const o = WORLD.deco[id]; if (o) o.setTexture(WORLD.tex('o_chest2')); save(); } }; },
   boxes: (m, l) => () => l.map(([x, y], i) => [m + i, (S.bx || {})[m + i] === S.day ? 'o_chest2' : 'o_chest', x, y, {}]),
-  loot(L, x, y) { SFX.chest(); SFX.win(); const g = pickOne(L); for (const k in g) WORLD.drop(k, x * T, y * T + 20, g[k]); UI.toast(`打開寶箱，得到${giftText(g)}`, 1); },
+  loot(L, x, y) { count('chest'); SFX.chest(); SFX.win(); const g = pickOne(L); for (const k in g) WORLD.drop(k, x * T, y * T + 20, g[k]); UI.toast(`打開寶箱，得到${giftText(g)}`, 1); },
   /* 在房間裡平均撒魔物：[房間編號, 種類…] */
   put(rooms, l, seed) { const R = rng(seed), out = []; l.forEach(([i, ...ks]) => { const [x, y, w, h] = rooms[i]; ks.forEach(k => { for (let t = 0; t < 30; t++) { const a = x + 1.2 + R() * (w - 2.4), b = y + 1.6 + R() * (h - 2.6); if (out.some(q => Math.hypot(q[1] - a, q[2] - b) < (t < 20 ? 2 : 1.2))) continue; out.push([k, +a.toFixed(1), +b.toFixed(1)]); break; } }); }); return out; },
 };
@@ -108,7 +108,7 @@ const MZ = (() => {
       acts: [{ x: E[0], y: E[1] + .2, r: 1.2, hit: [E[0] - 1, E[1] - 1, 2, 1.7], fn: down }, { x: S0[0], y: S0[1] - .6, r: 1.3, hit: [S0[0] - 1, S0[1] - 2.7, 2, 2.1], fn: leave }, ...box.map(([x, y], i) => ({ x, y: y + .2, r: 1.4, hit: [x - .7, y - 1, 1.4, 1.4], fn: () => open(i, x, y) }))] };
   }
   const open = (i, x, y) => { const z = st(); if (z.c.includes(i)) return UI.toast('已經打開過了'); z.c.push(i); const o = WORLD.deco['bx' + i]; if (o) o.setTexture(WORLD.tex('o_chest2')); WILDS.loot(LOOT[th(z.f)], x, y); save(); };
-  function down() { const z = st(); if (WORLD.mobs.some(m => m.D.boss)) return UI.toast('先打倒守衛，樓梯才會打開', 1); UI.say('往下的樓梯', 'o_down', `下面是第 ${z.f + 1} 層。${guard(z.f + 1) ? '傳來很重的腳步聲……' : ''}（建議攻擊 ${hard(z.f + 1)}，你現在 ${power().toFixed(1)}）`, [{ t: '往下走', main: 1, fn: () => { UI.close(); enter(z.f + 1); } }, { t: '再看看', fn: UI.close }], `第 ${z.f} 層`); }
+  function down() { const z = st(); if (WORLD.mobs.some(m => m.D.boss)) return UI.toast('先打倒守衛，樓梯才會打開', 1); UI.say('往下的樓梯', 'o_down', `下面是第 ${z.f + 1} 層。${guard(z.f + 1) ? '傳來很重的腳步聲……' : ''}（建議攻擊 ${hard(z.f + 1)}，你現在 ${power().toFixed(1)}）`, [{ t: '往下走', main: 1, fn: () => { UI.close(); count('mzd'); enter(z.f + 1); } }, { t: '再看看', fn: UI.close }], `第 ${z.f} 層`); }
   function leave() { UI.say('往上的樓梯', 'o_up', '要回到地面嗎？下次可以從到過的地方再開始。', [{ t: '回到地面', main: 1, fn: () => { UI.close(); WORLD.go('meadow', 'maze'); } }, { t: '繼續走', fn: UI.close }], `第 ${st().f} 層`); }
   function enter(f) { const z = st(); z.f = f; z.b = Math.max(z.b, f); z.c = []; z.r = rint(1, 99999); for (const k in S.gone) if (/^maze/.test(k)) delete S.gone[k]; delete S.fog.maze; prep(); WORLD.go('maze', 'maze'); }
   /* 每 5 層一個起點 */
