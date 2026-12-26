@@ -204,7 +204,7 @@ painted('arena', {
   exits: [{ x: 9.5, y: 38.3, w: 7, h: 2, to: 'meadow' }], from: { meadow: { x: 13, y: 37.4, f: 1 } }, mobs: [], nodes: [],
 });
 MAPS.arena.dungeon = 0;
-{ const P = MAPS.arena.paint, W = 26 * GP, H = 39 * GP; MAPS.arena.paint = (c, s) => { const im = PAINTED[MAPS.arena.at > 1 ? 'arena' + MAPS.arena.at : 'arena'].img, o = PAINTED.arena.img; c.drawImage(im, 0, 0, W, H); if (s < 2) return; PAINTED.arena.img = im; const t = canvas(W, H); P(t.getContext('2d'), s); PAINTED.arena.img = o; c.globalAlpha = s === 2 ? .3 : .72; c.drawImage(t, 0, 0); c.globalAlpha = 1; t.width = 1; c.globalCompositeOperation = 'soft-light'; c.fillStyle = s === 2 ? 'rgba(255,150,70,.42)' : 'rgba(225,238,255,.4)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }; }
+{ const P = MAPS.arena.paint; MAPS.arena.paint = function (c, s) { const im = PAINTED[this.at > 1 ? 'arena' + this.at : 'arena'].img, o = PAINTED.arena.img; PAINTED.arena.img = im; softly(c, this, s, im, P, [0, 0, .3, .72], 1); PAINTED.arena.img = o; }; }
 
 /* ---------- 故事 ---------- */
 SIDE.push(

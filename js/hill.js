@@ -19,8 +19,7 @@ painted('hill', {
 });
 MAPS.hill.dungeon = 0;
 { /* 春夏用原圖的顏色；秋冬把季節色淡淡疊上去，保留水彩的感覺 */
-  const P = MAPS.hill.paint, W = 26 * GP, H = 39 * GP;
-  MAPS.hill.paint = (c, s) => { c.drawImage(PAINTED.hill.img, 0, 0, W, H); if (s < 2) return; const t = canvas(W, H); P(t.getContext('2d'), s); c.globalAlpha = s === 2 ? .3 : .72; c.drawImage(t, 0, 0); c.globalAlpha = 1; t.width = 1; c.globalCompositeOperation = 'soft-light'; c.fillStyle = s === 2 ? 'rgba(255,150,70,.42)' : 'rgba(225,238,255,.4)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; };
+  const P = MAPS.hill.paint; MAPS.hill.paint = function (c, s) { softly(c, this, s, PAINTED.hill.img, P, [0, 0, .3, .72], 1); };
 }
 
 /* 第一次走上來 */

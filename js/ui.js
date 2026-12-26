@@ -427,5 +427,5 @@ function boot() {
 (async () => {
   const bar = $('#loadf'), msg = $('#loadm');
   try { await Promise.all([buildArt(v => { bar.style.width = v * 100 + '%'; }), document.fonts ? Promise.race([Promise.all([document.fonts.load('700 20px "LXGW WenKai TC"', '風鈴鎮農場')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0]); } catch (e) { msg.textContent = '圖片沒有載入完整，請檢查網路後重新整理。'; return; }
-  $('#bagi').src = iconURL('ui_bag'); let h = null; try { const c = window.claude && window.claude.hot; h = c && c.data && c.data.save; } catch (e) {} UI.title(readSave() || (validSave(h) ? Object.assign(newSave(), h) : null));
+  loadMaps(); $('#bagi').src = iconURL('ui_bag'); let h = null; try { const c = window.claude && window.claude.hot; h = c && c.data && c.data.save; } catch (e) {} UI.title(readSave() || (validSave(h) ? Object.assign(newSave(), h) : null));
 })();

@@ -23,7 +23,7 @@ const SEAS = (() => {
   /* 手繪地圖換季：草地、樹木、其他（水、路、花）分開處理；夏天是原圖 */
   const PAINT = [{ g: [[74, 132, 66], [184, 226, 122]], t: [[52, 104, 66], [150, 206, 112]], m: null }, null, { g: [[116, 98, 48], [222, 194, 108]], t: [[96, 40, 26], [226, 128, 52]], m: null }, { g: [[142, 164, 190], [246, 250, 254]], t: [[64, 92, 112], [206, 222, 236]], m: [[238, 244, 250], .3] }];
   function paint(c, img, s, w, h) {
-    c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, w, h); const P = PAINT[s]; if (!P) return; const d = c.getImageData(0, 0, w, h), p = d.data;
+    c.imageSmoothingQuality = 'high'; if (img !== c.canvas) c.drawImage(img, 0, 0, w, h); const P = PAINT[s]; if (!P) return; const d = c.getImageData(0, 0, w, h), p = d.data;
     for (let i = 0; i < p.length; i += 4) {
       const r = p[i], g = p[i + 1], b = p[i + 2]; const l = r * .3 + g * .59 + b * .11; if (g > r * 1.03 && (g > b * 1.04 && !(b > r * 1.25) || g > b && l < 95)) { const t = clamp((l - 24) / 158, 0, 1), a = clamp((l - 88) / 34, 0, 1), A = P.t, B = P.g; for (let k = 0; k < 3; k++) { const u = A[0][k] + (A[1][k] - A[0][k]) * t, v = B[0][k] + (B[1][k] - B[0][k]) * t; p[i + k] = u + (v - u) * a; } }
       else if (P.m) for (let k = 0; k < 3; k++) p[i + k] += (P.m[0][k] - p[i + k]) * P.m[1];

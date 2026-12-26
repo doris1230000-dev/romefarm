@@ -37,7 +37,7 @@ out = {}; b = grid(W, H, lambda x, y: inside(x, y, FLOOR)); out['cabin'] = dict(
 # ---------- 燈塔頂樓 ----------
 W, H = 15, 25; Q = 2; PW, PH = W * 64 * Q, H * 64 * Q; t = Image.new('RGBA', (PW, PH)); d = ImageDraw.Draw(t); HZ = 330
 for y in range(HZ): k = y / HZ; d.line([(0, y), (PW, y)], fill=(int(120 + 90 * k), int(176 + 50 * k), int(226 + 14 * k), 255))
-sea = Image.open(A + 'maps/isle.webp').convert('RGBA').crop((0, 0, 470, 290)); y = HZ; n = 0
+sea = Image.open(A + 'maps/isle.webp').convert('RGBA').resize((1664, 2496)).crop((0, 0, 470, 290)); y = HZ; n = 0
 while y < PH:                                          # 越遠波紋越細
     h = int(60 + (y - HZ) * .42); s = sea.resize((int(h * 470 / 290 * 1.6), h), Image.LANCZOS); s = s if n % 2 else s.transpose(Image.FLIP_TOP_BOTTOM)
     for i in range(PW // s.width + 2): t.paste(s if (i + n) % 2 else s.transpose(Image.FLIP_LEFT_RIGHT), (i * s.width - n * 137 % s.width, y))
@@ -59,7 +59,7 @@ for r_, c in ((14, LINE), (0, (236, 230, 216, 255))): d.rectangle([cx - rx - r_,
 for i in range(60): k = i / 59; a = int(70 * abs(k - .42) ** 1.4 * 2); d.rectangle([cx - rx + 2 * rx * i / 60, cy, cx - rx + 2 * rx * (i + 1) / 60, PH], fill=(236 - a, 230 - a, 216 - int(a * .7), 255))
 d.ellipse(el(cx, cy + 40, rx + 34, ry + 34), fill=LINE); d.ellipse(el(cx, cy + 36, rx + 22, ry + 24), fill=(150, 146, 138, 255)); d.ellipse(el(cx, cy, rx + 34, ry + 34), fill=LINE); d.ellipse(el(cx, cy, rx + 22, ry + 22), fill=(214, 208, 194, 255))
 for i in range(44): a = i / 44 * 6.283; d.line([(cx + math.cos(a) * (rx - 30), cy + math.sin(a) * (ry - 30)), (cx + math.cos(a) * (rx + 22), cy + math.sin(a) * (ry + 22))], fill=(150, 142, 128, 255), width=5)
-deck = Image.open(A + 'maps/ferry.webp').convert('RGBA').crop((370, 980, 1330, 1720)).resize((2 * rx, 2 * ry), Image.LANCZOS); m = Image.new('L', deck.size); ImageDraw.Draw(m).ellipse([44, 44, 2 * rx - 44, 2 * ry - 44], fill=255); d.ellipse(el(cx, cy, rx - 36, ry - 36), fill=LINE); t.paste(deck, (cx - rx, cy - ry), m)
+deck = Image.open(A + 'maps/ferry.webp').convert('RGBA').resize((1664, 2496)).crop((370, 980, 1330, 1720)).resize((2 * rx, 2 * ry), Image.LANCZOS); m = Image.new('L', deck.size); ImageDraw.Draw(m).ellipse([44, 44, 2 * rx - 44, 2 * ry - 44], fill=255); d.ellipse(el(cx, cy, rx - 36, ry - 36), fill=LINE); t.paste(deck, (cx - rx, cy - ry), m)
 sh = Image.new('RGBA', t.size); ImageDraw.Draw(sh).ellipse(el(cx, 1240, 330, 180), fill=(30, 18, 10, 120)); g_ = Image.new('RGBA', t.size); ImageDraw.Draw(g_).ellipse(el(cx, 1230, 620, 420), fill=(255, 226, 140, 90)); t.alpha_composite(g_.filter(ImageFilter.GaussianBlur(110))); t.alpha_composite(sh.filter(ImageFilter.GaussianBlur(16))); d = ImageDraw.Draw(t)
 # 欄杆：後半圈先畫，前半圈最後畫
 def rail(a0, a1, n):

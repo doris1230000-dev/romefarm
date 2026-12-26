@@ -3,7 +3,12 @@
 for (const k of ['farm', 'farm_obj']) PAINTED[k] = {};
 PAINTED.town = {}; PAINTED.town_trees = {}; PAINTED.town_lawn = {};
 /* 手繪地圖用比較高的解析度畫（M.q 倍），線條才不會糊。f(x, G)：G 是每格幾像素 */
-const inked = (c, M, s, f) => { const G = GP * M.q, W = Math.round(M.w * G), H = Math.round(M.h * G), t = canvas(W, H), x = t.getContext('2d', { willReadFrequently: s !== 1 }); x.imageSmoothingQuality = 'high'; f(x, G, W, H); if (s !== 1) SEAS.paint(x, t, s, W, H); c.drawImage(t, 0, 0, M.w * GP, M.h * GP); t.width = 1; };
+const inked = (c, M, s, f) => { const G = GP * M.q, W = Math.round(M.w * G), H = Math.round(M.h * G); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingQuality = 'high'; f(c, G, W, H); if (s !== 1) SEAS.paint(c, c.canvas, s, W, H); c.restore(); };
+/* 原圖的顏色保留，把季節色淡淡疊上去（A：每一季疊多少，soft：再加一層暖色或冷色） */
+const softly = (c, M, s, img, base, A, soft) => inked(c, M, 1, (x, G, W, H) => {
+  x.drawImage(img, 0, 0, W, H); if (!A[s]) return; const t = canvas(W, H), q = t.getContext('2d'); q.scale(M.q, M.q); base.call(M, q, s); x.globalAlpha = A[s]; x.drawImage(t, 0, 0); x.globalAlpha = 1; t.width = 1;
+  if (soft) { x.globalCompositeOperation = 'soft-light'; x.fillStyle = s === 2 ? 'rgba(255,150,70,.42)' : 'rgba(225,238,255,.4)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; }
+});
 def('o_tlamp', 70, 170, 1, c => {
   shadow(c, 35, 158, 22, 6); sh(c, rr(24, 146, 22, 14, 4), '#7d7f8c', { lw: 4 }); ln(c, [[35, 148], [35, 56]], INK, 11); ln(c, [[35, 148], [35, 56]], '#5d6074', 5); [70, 132].forEach(y => sh(c, rr(28, y, 14, 7, 3), '#8b8fa6', { lw: 3 }));
   c.save(); c.shadowColor = '#ffe08a'; c.shadowBlur = 16; sh(c, p => { p.moveTo(20, 26); p.lineTo(50, 26); p.lineTo(45, 56); p.lineTo(25, 56); p.closePath(); }, '#ffe7a0', { lw: 4, hi: ['#fffbe0', el(35, 40, 6, 9)] }); c.restore(); sh(c, p => { p.moveTo(14, 27); p.lineTo(35, 10); p.lineTo(56, 27); p.closePath(); }, '#5d6074', { lw: 4 }); sh(c, el(35, 9, 4, 4), '#d9b04a', { lw: 3 });

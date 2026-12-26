@@ -23,7 +23,7 @@ const wash = (M, col, mode = 'multiply') => c => { c.globalCompositeOperation = 
 const TRUNK = { 樹: .2, 苔岩: .8, 倒木: .84, 木箱: .8, 貨堆: .9, 蜂箱: .8, 立石: .8, 花推車: .8, 提籃: .6 };
 function painted(k, M) {
   const P = PAINTED[k], H = P.blk, foot = M.props.filter(q => WILD_ART[q[0].slice(2)]).flatMap(([n, x, y, z]) => { const t = Object.keys(TRUNK).find(t => n.startsWith('p_' + t)), w = t && WILD_ART[n.slice(2)][4] / T * TRUNK[t]; return !t || z < 0 ? [] : [[x - w / 2, y - .42, w, .36]]; });
-  return MAPS[k] = { ...M, w: P.w, h: P.h, g: P.g.map(r => [...r]), half: H, wall: (x, y) => ((P.g[y] || '')[x] || '#') === '#', solid: [...foot, ...(M.solid || [])], back: [], dungeon: 1, col: { b: '#dd93b4' }, paint: (c, s) => { SEAS.paint(c, P.img, s, P.w * GP, P.h * GP); SEAS.scatter(c, P.g.map(r => [...r]), s); } };
+  return MAPS[k] = { ...M, w: P.w, h: P.h, g: P.g.map(r => [...r]), half: H, wall: (x, y) => ((P.g[y] || '')[x] || '#') === '#', solid: [...foot, ...(M.solid || [])], back: [], dungeon: 1, col: { b: '#dd93b4' }, q: 1.5, paint(c, s) { inked(c, MAPS[k], s, (x, G, W, H) => x.drawImage(P.img, 0, 0, W, H)); SEAS.scatter(c, P.g.map(r => [...r]), s); } };
 }
 /* 會跟著故事改變的地圖：每次進來時，把固定的東西和「現在該有的」合在一起
    gate：被石頭擋住的地方 [x, y, 走近時的說明]

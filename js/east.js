@@ -164,7 +164,7 @@ painted('spa', {
   glow: [[2.6, 10.8, 0xffd890], [5.9, 34.6, 0xffd890], [20, 34.6, 0xffd890]], exits: [{ x: 9, y: 38.3, w: 8, h: 2, to: 'town' }], from: { town: { x: 13, y: 37.2, f: 1 } }, mobs: [], nodes: [],
 });
 MAPS.spa.dungeon = 0;
-{ const P = MAPS.spa.paint, W = 26 * GP, H = 39 * GP; MAPS.spa.paint = (c, s) => { c.drawImage(PAINTED.spa.img, 0, 0, W, H); if (s < 3) return; const t = canvas(W, H); P(t.getContext('2d'), s); c.globalAlpha = .6; c.drawImage(t, 0, 0); c.globalAlpha = 1; t.width = 1; }; }
+{ const P = MAPS.spa.paint; MAPS.spa.paint = function (c, s) { softly(c, this, s, PAINTED.spa.img, P, [0, 0, 0, .6]); }; }
 
 /* ---------- 故事 ---------- */
 SIDE.push(
