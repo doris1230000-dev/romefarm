@@ -9,7 +9,7 @@ const DATE_PL = {
   forest: { n: '低語森林的入口', map: 'forest', hero: [12.6, 41.8], cast: [14.8, 41.2], way: '從農場往北走，一進去就到', see: 1, o: '陽光從樹葉中間漏下來，在地上碎成一片一片。' },
   lake: { n: '湖畔', map: 'lake', hero: [12.6, 18.8], cast: [15, 18.4], way: '從微風草原往東走', see: 1, o: '湖面把整片天空都裝了進去。' },
   flower: { n: '花蜜花田', map: 'flower', hero: [10.6, 19.8], cast: [13.2, 19.6], way: '從微風草原往北走', see: 1, o: '風一吹，整片花田像在呼吸。' },
-  snowy: { n: '山頂的驛站', map: 'snowy', hero: [15.4, 7.9], cast: [12.9, 6.8], way: '霜白山道的最上面', see: 1, need: () => !!S.sc.p14b, o: '山頂的雪很安靜，連說話都會不小心變小聲。' },
+  snowy: { n: '山頂的驛站', map: 'snowy', hero: [12, 5.9], cast: [9.5, 4.8], way: '霜白山道的最上面', see: 1, need: () => !!S.sc.p14b, o: '山頂的雪很安靜，連說話都會不小心變小聲。' },
   hill: { n: '月見丘', map: 'hill', hero: [14.4, 15.4], cast: [15.9, 14.6], way: '從風鈴鎮廣場往南走', need: () => !!S.sc.m7, o: '紫藤的花瓣輕輕落下來，月亮風鈴偶爾叮的一聲。' },
 };
 const DATE_BEST = { leon: 'forest', liv: 'flower', vera: 'town', ceres: 'lake', dune: 'shop', xilo: 'lake', ewan: 'town' };
