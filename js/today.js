@@ -44,7 +44,7 @@ const TODAY = (() => {
   /* 進地圖時把東西放出來；位置挑原本就有魔物走動的地方，一定走得到 */
   function spawn(W) {
     const w = news(); W.star = null; if (!w || W.cine || W.sv) return;
-    if (w.t === 'visit') { if (W.mapId === 'farm' && at(w.v) && !W.npcs.some(o => o.v === w.v)) { const p = { x: 14.5 * T, y: 15.4 * T }, q = W.bad(p.x, p.y) ? W.kidSpot(p, 2.5) || p : p; W.npc(w.v, [q.x / T, q.y / T]); } return; }
+    if (w.t === 'visit') return;   // 來玩的人由 call.js 帶進農場
     if (w.m !== W.mapId || w.s) return;
     if (w.x == null || W.bad(w.x * T, w.y * T)) { const st = W.M.start, l = W.mobs.filter(m => !m.D.boss && !m.D.tale && !W.bad(m.hx, m.hy) && Math.hypot(m.hx / T - st.x, m.hy / T - st.y) > 8 && !W.M.acts.some(a => Math.hypot(a.x - m.hx / T, a.y - m.hy / T) < 3)); if (!l.length) return; const m = pickOne(l); let q = [m.hx, m.hy];
       /* 要撿的東西離魔物遠一點，才不會被擋住點不到 */
@@ -96,7 +96,7 @@ const TODAY = (() => {
     if (S.sd !== S.day) { const s = SIDE.find(x => !S.sc[x.id] && MAPS[x.on] && (!x.if || x.if())); if (s) add('ui_bag', `${MAPS[s.on].name}好像有什麼動靜，過去看看`); }
     S.rq.filter(reqReady).forEach(r => add('face_' + r.v, `「${r.t}」準備好了，交給${nm(r.v)}`)); if (ORD.n()) add('dish_soup', `有 ${ORD.n()} 張特別訂單可以交`);
     const P = Object.values(S.plots), rp = P.filter(p => p.c && !p.x && p.g >= CROPS[p.c].days).length, dry = P.filter(p => p.c && !p.x && !p.w && p.g < CROPS[p.c].days).length; if (rp) add('it_strawberry', `田裡有 ${rp} 格可以收成`); if (dry) add('ui_can', `田裡有 ${dry} 格還沒澆水`);
-    EAST.todo(add); ROAM.todo(add); if (S.ar && S.ar.lv && cupDay(S.day) && ARENA.cups().some(ARENA.open1)) add('u_cup1', '今天是競技場的盃賽日，到微風草原北邊報名'); if (S.pets.some(p => bagN(p))) add('it_egg', '魔物小屋有東西可以收'); if (S.rq.length < 2 && Object.keys(VIL).some(v => S.met[v] && reqOf(v))) add('ui_bag', '鎮上的告示板有新的委託'); if (S.opened !== S.day) add('dish_soup', S.min < OPEN_AT ? `${Math.floor(OPEN_AT / 60)}:00 以後可以開餐廳` : '餐廳可以開店了');
+    CALL.todo(add); EAST.todo(add); ROAM.todo(add); if (S.ar && S.ar.lv && cupDay(S.day) && ARENA.cups().some(ARENA.open1)) add('u_cup1', '今天是競技場的盃賽日，到微風草原北邊報名'); if (S.pets.some(p => bagN(p))) add('it_egg', '魔物小屋有東西可以收'); if (S.rq.length < 2 && Object.keys(VIL).some(v => S.met[v] && reqOf(v))) add('ui_bag', '鎮上的告示板有新的委託'); if (S.opened !== S.day) add('dish_soup', S.min < OPEN_AT ? `${Math.floor(OPEN_AT / 60)}:00 以後可以開餐廳` : '餐廳可以開店了');
     return L;
   }
   /* 慢慢來的目標 */
