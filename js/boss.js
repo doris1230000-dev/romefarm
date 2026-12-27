@@ -13,10 +13,10 @@ const DEN = (k, x, y, to, t) => ({ x, y: y + .5, r: 1.5, hit: [x - 1.4, y - 2.4,
   MAPS.icehall = { name: '冰冠洞窟', ...M, floor: 'snowy', sea: 3, bg: '#22344f', start: { x: 8, y: 16.6 }, dungeon: 1, dark: .1, hard: 24, way: '霜白山道的山崖下面，結冰的水池旁邊，走進山壁上的洞口', glowC: 0x9fe0ff, glowOn: .9, glow: [[3.4, 5], [12.6, 5], [3.4, 11.4], [12.6, 11.4]], after: wash(M, '#cfe2ff'),
     props: [['p_石頭', 3, 13.4], ['p_石頭2', 13.2, 13.3]], acts: [], exits: [{ x: 5, y: 18.1, w: 6, h: 2, to: 'snowy' }], from: { snowy: { x: 8, y: 16.6, f: 1 } }, mobs: [['yeti', 8, 6.4]], nodes: [['rock', 2.9, 4.6], ['rock', 13.1, 4.6], ['rock', 12.9, 12]] };
   const F = caveMap(16, 19, [[2, 3, 12, 11]], [[6, 13, 4, 6]], [[2, 3, 2, 2], [12, 3, 2, 2]]);
-  MAPS.corehall = { name: '熔核爐心', ...F, floor: 'mine', bg: '#231417', start: { x: 8, y: 16.6 }, dungeon: 1, dark: .12, lava: 1, hard: 28, way: '熔岩坑道最北邊，走進岩壁上的洞口', tile: lavaTile, glowC: 0xff9a4a, glowOn: .9, glow: [[3, 4], [13, 4], [8, 4]], col: { w: '#f07a2c' },
+  MAPS.corehall = { name: '熔核爐心', ...F, floor: 'mine', bg: '#231417', start: { x: 8, y: 16.6 }, dungeon: 1, dark: .12, lava: 1, hard: 28, way: '熔岩坑道右上角的岩漿池後面，走進岩壁上的洞口', tile: lavaTile, glowC: 0xff9a4a, glowOn: .9, glow: [[3, 4], [13, 4], [8, 4]], col: { w: '#f07a2c' },
     props: [['p_石頭2', 3, 13.4], ['p_石頭', 13.1, 13.3]], acts: [], exits: [{ x: 5, y: 18.1, w: 6, h: 2, to: 'mine' }], from: { mine: { x: 8, y: 16.6, f: 1 } }, mobs: [['golem', 8, 6.8]], nodes: [['rock', 2.9, 6.4], ['rock', 13.1, 6.4], ['rock', 3, 11.6]] };
   const s = MAPS.snowy, m = MAPS.mine; s.props.push(['o_den_ice', 12.6, 12.5]); s.solid = [...s.solid, [11.6, 11.1, 2, 1.2]]; s.acts.push(DEN('yeti', 12.6, 12.3, 'icehall', '洞裡傳來很重的呼吸聲……')); s.from.icehall = { x: 12.6, y: 13.3, f: 0 };
-  m.props.push(['o_den_fire', 17.8, 4.5]); m.solid = [...m.solid, [16.8, 3, 2, 1.2]]; m.acts.push(DEN('golem', 17.8, 4.3, 'corehall', '地面在震動，前面好熱……')); m.from.corehall = { x: 17.8, y: 5.4, f: 0 };
+  m.props.push(['o_den_fire', 18.4, 5.1]); m.solid = [...m.solid, [17.4, 3.7, 2, 1.2]]; m.acts.push(DEN('golem', 18.4, 4.9, 'corehall', '地面在震動，前面好熱……')); m.from.corehall = { x: 18.4, y: 5.8, f: 0 };
 }
 AREAS.splice(AREAS.indexOf('ruins') + 1, 0, 'icehall', 'corehall');
 const BOSS = {
