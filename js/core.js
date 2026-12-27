@@ -27,8 +27,11 @@ function readCode(t) { try { const j = JSON.parse(decodeURIComponent(escape(atob
 const has = k => S.inv[k] || 0;
 function give(k, n = 1) { if (k === 'coin') S.coin += n; else S.inv[k] = has(k) + n; UI.hud(); UI.hot(); }
 function take(k, n = 1) { S.inv[k] = has(k) - n; if (S.inv[k] <= 0) delete S.inv[k]; UI.hot(); }
-const canMake = r => Object.keys(r.need).every(k => has(k) >= r.need[k] || (r.or && r.or.some(o => has(o) >= r.need[k])));
-const payFor = r => Object.keys(r.need).forEach(k => { const u = has(k) >= r.need[k] ? k : (r.or || []).find(o => has(o) >= r.need[k]); take(u, r.need[k]); });
+/* 食材代替：沒有雞蛋時鴨蛋也可以（餐廳也會自動用）；黃金蛋和高品質鮮奶要自己放進鍋子，會多做 2 份 */
+const ALT = { sub: { it_duckegg: 'it_egg' }, rich: { it_goldegg: 'it_egg', it_honeymilk: 'it_milk' }, more: (use, r) => Object.keys(ALT.rich).some(k => use[k] && r.need[ALT.rich[k]] && !use[ALT.rich[k]]) ? 2 : 0 };
+const useOf = r => { const o = {}; for (const k in r.need) { const a = has(k) >= r.need[k] ? null : Object.keys(ALT.sub).find(q => ALT.sub[q] === k && !r.need[q] && has(q) >= r.need[k]); o[a || k] = r.need[k]; } return o; };
+const canMake = r => Object.entries(useOf(r)).every(([k, n]) => has(k) >= n || (r.or && r.or.some(o => has(o) >= n)));
+const payFor = r => Object.entries(useOf(r)).forEach(([k, n]) => { const u = has(k) >= n ? k : (r.or || []).find(o => has(o) >= n); take(u, n); });
 const itemName = k => k === 'coin' ? '金幣' : (ITEMS[k] || GEAR[k]).name;
 const giftText = g => Object.keys(g).map(k => itemName(k) + '×' + g[k]).join('、');
 

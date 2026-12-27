@@ -37,7 +37,7 @@ const WILDS = {
   /* 大地圖的寶箱，每天可以開一次 */
   box(id, x, y, L) { return { x, y, r: 1.4, hit: [x - .7, y - 1, 1.4, 1.4], fn: () => { S.bx = S.bx || {}; if (S.bx[id] === S.day) return UI.toast('空空的，明天再來看看', 1); S.bx[id] = S.day; WILDS.loot(L, x, y); const o = WORLD.deco[id]; if (o) o.setTexture(WORLD.tex('o_chest2')); save(); } }; },
   boxes: (m, l) => () => l.map(([x, y], i) => [m + i, (S.bx || {})[m + i] === S.day ? 'o_chest2' : 'o_chest', x, y, {}]),
-  loot(L, x, y) { count('chest'); SFX.chest(); SFX.win(); const g = pickOne(L); for (const k in g) WORLD.drop(k, x * T, y * T + 20, g[k]); UI.toast(`打開寶箱，得到${giftText(g)}`, 1); },
+  loot(L, x, y) { count('chest'); SFX.chest(); SFX.win(); const g = pickOne(L); for (const k in g) WORLD.drop(k, x * T, y * T + 20, g[k]); UI.toast(`打開寶箱，得到${giftText(g)}`, 1); TMAP.find(WORLD, x * T, y * T + 20, .2); },
   /* 在房間裡平均撒魔物：[房間編號, 種類…] */
   put(rooms, l, seed) { const R = rng(seed), out = []; l.forEach(([i, ...ks]) => { const [x, y, w, h] = rooms[i]; ks.forEach(k => { for (let t = 0; t < 30; t++) { const a = x + 1.2 + R() * (w - 2.4), b = y + 1.6 + R() * (h - 2.6); if (out.some(q => Math.hypot(q[1] - a, q[2] - b) < (t < 20 ? 2 : 1.2))) continue; out.push([k, +a.toFixed(1), +b.toFixed(1)]); break; } }); }); return out; },
 };

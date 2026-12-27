@@ -65,6 +65,11 @@ const COOK = {
   /* 放進鍋子的食材 → 會做出什麼。順序無關；可以給陣列（可重複、可用代號）或 { 物品: 數量 }
      1. 種類剛好等於某道料理的必要食材　2. 必要食材都有，多出來的都在 opt 裡　3. 都不是 → fallback */
   match(pot) {
+    const m = this.match0(pot); if (!m || m.r) return m; const c = {}, back = {}; let sub = 0; const src = Array.isArray(pot) ? pot.reduce((o, k) => { k = FOOD[k] || k; o[k] = (o[k] || 0) + 1; return o; }, {}) : pot;
+    for (const k0 in src) { const k = FOOD[k0] || k0, b = ALT.sub[k] || ALT.rich[k]; if (!(src[k0] > 0)) continue; if (b && !src[b] && !back[b]) { c[b] = src[k0]; back[b] = k; sub = 1; } else c[k] = (c[k] || 0) + src[k0]; }
+    if (!sub) return m; const q = this.match0(c); if (!q || !q.r) return m; const use = {}; for (const k in q.use) use[back[k] || k] = q.use[k]; q.use = use; return q;
+  },
+  match0(pot) {
     const c = {}, add = (k, n) => { k = FOOD[k] || k; if (n > 0) c[k] = (c[k] || 0) + n; }; if (Array.isArray(pot)) pot.forEach(k => add(k, 1)); else for (const k in pot) add(k, pot[k]);
     const ks = Object.keys(c); if (!ks.length) return null; let best = null;
     RECIPES.forEach(r => {
