@@ -10,6 +10,7 @@ const PMOVE = {
   wolf: { n: '霜牙連擊', t: 'combo', hit: 4, m: .85, el: 'ice', slow: 1.4, dash: 1, c: 0xcfeaff, x: 'boom', d: '在魔物身邊來回撲咬' }, boar: { n: '獠牙突進', t: 'burst', m: 2.1, r: 1.6, kb: 380, stun: .7, c: 0xd9a066, x: 'stun', d: '用獠牙把魔物頂飛' },
   lava: { n: '熔岩噴發', t: 'shots', fx: 'fx_fire', hit: 3, m: 1.35, el: 'fire', c: 0xff8a5c, x: 'boom', d: '朝魔物噴出火球' }, snow: { n: '暴風雪', t: 'rain', fx: 'fx_ice', hit: 5, m: 1.1, el: 'ice', slow: 2, c: 0xd8f0ff, x: 'stun', d: '冰塊跟著風雪砸下來' },
   iron: { n: '鐵甲踐踏', t: 'burst', m: 2.1, r: 2, stun: 1, kb: 120, c: 0xc9d2dc, x: 'guard', d: '重重踏下去，震暈周圍的魔物' }, deer: { n: '森林鈴聲', t: 'burst', m: 1.3, r: 2.4, c: 0xa8f0a0, heal: 1, x: 'guard', d: '鈴聲打傷魔物，也幫你補 HP' },
+  otter: { n: '泡泡連發', t: 'shots', fx: 'fx_bub', hit: 4, m: 1, el: 'ice', slow: 2, c: 0xbfeaff, x: 'heal', d: '吐出一串泡泡，打中會變慢' }, gull: { n: '限時專送', t: 'combo', hit: 4, m: .9, dash: 1, c: 0xffffff, x: 'boom', d: '來回俯衝，一下比一下快' }, turtle: { n: '龜殼旋風', t: 'burst', m: 1.7, r: 1.9, kb: 260, c: 0xc8a4f0, guard: 1, x: 'stun', d: '縮進殼裡轉圈，你也會少受 40% 的傷害 4 秒' },
   beetle: { n: '硬殼守護', t: 'burst', m: 1.5, r: 1.7, kb: 200, c: 0xd08a5a, guard: 1, x: 'stun', d: '張開硬殼撞擊，你也會少受 40% 的傷害 4 秒' }, ferret: { n: '冰晶連射', t: 'shots', fx: 'fx_ice', hit: 4, m: .95, el: 'ice', slow: 1.6, c: 0xbfe8ff, x: 'stun', d: '連續射出冰晶' },
 };
 const PETM = (() => {

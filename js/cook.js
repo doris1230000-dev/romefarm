@@ -1,7 +1,7 @@
 /* 料理系統：料理資料表、食材比對、料理圖鑑。要加新料理，在 DISHES 加一列、放一張 assets/art/<id>.png 就好 */
 "use strict";
 /* 食材代號 → 遊戲裡的物品 id */
-const FOOD = { mushroom: 'it_mushroom', herb: 'it_herb', sweet_potato: 'it_potato', blueberry: 'it_berry', slime_gel: 'it_gel', wheat: 'it_wheat', cucumber: 'it_cucumber', tomato: 'it_tomato', egg: 'it_egg', milk: 'it_milk', strawberry: 'it_strawberry', corn: 'it_corn', pumpkin: 'it_pumpkin', radish: 'it_radish', apple: 'it_apple', peach: 'it_peach', cherry: 'it_cherry', orange: 'it_orange', honey: 'it_honey', duck_egg: 'it_duckegg', gold_egg: 'it_goldegg', honey_milk: 'it_honeymilk', dew: 'it_dew', truffle: 'it_truffle', glow_cap: 'it_cap', amber_honey: 'it_amber', root: 'it_root', wildberry: 'it_wildberry', frost_berry: 'it_iceberry', spring_water: 'it_spring', frost_moss: 'it_moss' };
+const FOOD = { mushroom: 'it_mushroom', herb: 'it_herb', sweet_potato: 'it_potato', blueberry: 'it_berry', slime_gel: 'it_gel', wheat: 'it_wheat', cucumber: 'it_cucumber', tomato: 'it_tomato', egg: 'it_egg', milk: 'it_milk', strawberry: 'it_strawberry', corn: 'it_corn', pumpkin: 'it_pumpkin', radish: 'it_radish', apple: 'it_apple', peach: 'it_peach', cherry: 'it_cherry', orange: 'it_orange', honey: 'it_honey', duck_egg: 'it_duckegg', gold_egg: 'it_goldegg', honey_milk: 'it_honeymilk', dew: 'it_dew', truffle: 'it_truffle', glow_cap: 'it_cap', amber_honey: 'it_amber', root: 'it_root', wildberry: 'it_wildberry', frost_berry: 'it_iceberry', spring_water: 'it_spring', frost_moss: 'it_moss', kelp: 'it_kelp', sea_salt: 'it_salt' };
 /* need 必要食材（各 1 份）、opt 可以多加的（成功率提高）、lv 難度、price 餐廳售價、hp／rp／full 恢復 HP／RP／飽食度、buff 效果（見 BUFFS）、bt 秒數。圖示是 assets/art/<id>.png */
 const DISHES = [
   { id: 'dish_bakedpotato', name: '烤地瓜', need: ['sweet_potato'], opt: [], lv: 0, price: 45, hp: 30, rp: 25, full: 30 },
@@ -47,6 +47,10 @@ const DISHES = [
   { id: 'dish_smoothie', name: '蜜桃冰沙', need: ['peach', 'milk', 'spring_water'], opt: ['honey', 'honey_milk', 'frost_berry'], lv: 2, price: 172, hp: 50, rp: 100, full: 20, buff: 'spd', bt: 150 },
   { id: 'dish_fruittea', name: '鮮果茶', need: ['orange', 'apple', 'honey'], opt: ['cherry', 'peach', 'herb', 'spring_water'], lv: 2, price: 158, hp: 48, rp: 90, full: 10, buff: 'regen', bt: 150 },
   { id: 'dish_glowstew', name: '夜光菇燉湯', need: ['glow_cap', 'radish', 'herb'], opt: ['mushroom', 'root', 'truffle'], lv: 4, price: 340, hp: 150, rp: 110, full: 65, buff: 'all', bt: 150 },
+  { id: 'dish_eggtart', name: '黃金蛋塔', need: ['gold_egg', 'wheat', 'milk'], opt: ['honey', 'amber_honey', 'honey_milk'], lv: 3, price: 380, hp: 125, rp: 125, full: 50, buff: 'all', bt: 150 },
+  { id: 'dish_pannacotta', name: '莓果鮮奶酪', need: ['honey_milk', 'wildberry'], opt: ['strawberry', 'blueberry', 'frost_berry', 'honey'], lv: 2, price: 270, hp: 75, rp: 130, full: 25, buff: 'regen', bt: 150 },
+  { id: 'dish_rootveg', name: '烤根菜拼盤', need: ['root', 'sweet_potato', 'radish'], opt: ['sea_salt', 'herb', 'pumpkin'], lv: 2, price: 190, hp: 115, rp: 65, full: 70, buff: 'def', bt: 150 },
+  { id: 'dish_kelprice', name: '海帶飯糰', need: ['kelp', 'wheat', 'sea_salt'], opt: ['mushroom', 'cucumber'], lv: 1, price: 150, hp: 90, rp: 55, full: 65, buff: 'atk', bt: 120 },
   { id: 'dish_icebowl', name: '冰果雪花冰', need: ['frost_berry', 'milk', 'spring_water'], opt: ['blueberry', 'strawberry', 'honey', 'honey_milk'], lv: 4, price: 320, hp: 80, rp: 150, full: 25, buff: 'all', bt: 150 },
 ];
 /* 失敗的東西：能吃但沒什麼用，不會出現在餐廳菜單 */
@@ -65,9 +69,14 @@ const COOK = {
   /* 放進鍋子的食材 → 會做出什麼。順序無關；可以給陣列（可重複、可用代號）或 { 物品: 數量 }
      1. 種類剛好等於某道料理的必要食材　2. 必要食材都有，多出來的都在 opt 裡　3. 都不是 → fallback */
   match(pot) {
-    const m = this.match0(pot); if (!m || m.r) return m; const c = {}, back = {}; let sub = 0; const src = Array.isArray(pot) ? pot.reduce((o, k) => { k = FOOD[k] || k; o[k] = (o[k] || 0) + 1; return o; }, {}) : pot;
-    for (const k0 in src) { const k = FOOD[k0] || k0, b = ALT.sub[k] || ALT.rich[k]; if (!(src[k0] > 0)) continue; if (b && !src[b] && !back[b]) { c[b] = src[k0]; back[b] = k; sub = 1; } else c[k] = (c[k] || 0) + src[k0]; }
-    if (!sub) return m; const q = this.match0(c); if (!q || !q.r) return m; const use = {}; for (const k in q.use) use[back[k] || k] = q.use[k]; q.use = use; return q;
+    const m = this.match0(pot); if (!m || m.r) return m; const src = {}; if (Array.isArray(pot)) pot.forEach(k => { k = FOOD[k] || k; src[k] = (src[k] || 0) + 1; }); else for (const k in pot) if (pot[k] > 0) src[FOOD[k] || k] = pot[k];
+    /* 鴨蛋、黃金蛋、高品質鮮奶當成雞蛋、牛奶，各種換法都試試看 */
+    const to = k => ALT.sub[k] || ALT.rich[k], L = Object.keys(src).filter(k => to(k) && !src[to(k)]); let best = null;
+    for (let b = 1; b < 1 << L.length; b++) {
+      const c = { ...src }, back = {}; let ok = 1; L.forEach((k, i) => { if (!(b >> i & 1)) return; const t = to(k); if (back[t]) ok = 0; back[t] = k; c[t] = c[k]; delete c[k]; }); const q = ok && this.match0(c); if (!q || !q.r || best && best.kinds >= q.kinds) continue;
+      const use = {}; for (const k in q.use) use[back[k] || k] = q.use[k]; q.use = use; best = q;
+    }
+    return best || m;
   },
   match0(pot) {
     const c = {}, add = (k, n) => { k = FOOD[k] || k; if (n > 0) c[k] = (c[k] || 0) + n; }; if (Array.isArray(pot)) pot.forEach(k => add(k, 1)); else for (const k in pot) add(k, pot[k]);

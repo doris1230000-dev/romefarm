@@ -28,9 +28,9 @@ const WILDS = {
   },
   tough(W, m) { const D = m.D = vary(m.k, TOUGH); m.hp = D.hp; m.spr.setScale(D.s); m.sh.setScale(D.r / 26); },
   /* 打倒或收服以後，過一陣子、離得夠遠時再出現一隻 */
-  gone(W, m) { if (W.M.maze || !W.back || m.D.boss || m.D.tale || m.D.gold || m.add) return; W.back.push({ k: m.k, x: m.hx, y: m.hy, t: rnd(45, 75) }); },
+  gone(W, m) { if (W.M.maze || !W.back || m.D.boss || m.D.tale || m.D.gold || m.add) return; W.back.push({ v: m.vr, k: m.k, x: m.hx, y: m.hy, t: rnd(45, 75) }); },
   tick(W) {
-    const M = W.M, p = W.p; if (W.back && W.back.length) W.back = W.back.filter(q => { q.t -= .2; if (q.t > 0 || Math.hypot(p.x - q.x, p.y - q.y) < 10 * T) return true; W.mobs.push(W.mkMob(q.k, q.x, q.y)); return false; });
+    const M = W.M, p = W.p; if (W.back && W.back.length) W.back = W.back.filter(q => { q.t -= .2; if (q.t > 0 || Math.hypot(p.x - q.x, p.y - q.y) < 10 * T) return true; W.mobs.push(W.mkMob(q.k, q.x, q.y, q.v)); return false; });
     /* 大地圖的樹很多，看不到的先不畫，手機比較不會頓 */
     if (M.big) { const v = W.cameras.main.worldView, a = v.x - 330, b = v.right + 330, c = v.y - 330, d = v.bottom + 460; W.trees.forEach(o => { const s = o.x > a && o.x < b && o.y > c && o.y < d; if (o.visible !== s) o.setVisible(s); }); }
   },

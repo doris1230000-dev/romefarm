@@ -152,12 +152,14 @@ const ROAM = (() => {
 
 /* ---------- 拿材料換東西：比較少用到的材料，找對的人就有用 ---------- */
 const SWAP = {
+  popo: [['it_scallop', 4, { it_homemap: 1, coin: 60 }], ['it_pearl', 1, { it_bless: 1, coin: 60 }], ['it_gullf', 3, { it_win: 2 }]],
+  ceres: [['it_kelp', 3, { it_red: 3 }], ['it_coral', 2, { it_grd: 2 }], ['it_seastar', 3, { it_blue: 4 }]],
   barton: [['it_wildberry', 3, { it_snack: 2 }], ['it_root', 1, { it_mfeed: 3 }], ['it_moss', 3, { it_hay: 10 }], ['it_bristle', 6, { it_milk: 2 }]],
   dolly: [['it_fluff', 1, { it_doll: 2 }], ['it_fur', 4, { it_doll: 1 }], ['it_feather', 2, { it_doll: 1, coin: 60 }]],
   vera: [['it_goldegg', 2, { it_bless: 1 }], ['it_starfur', 2, { it_crystal: 1 }], ['it_icedust', 5, { it_blue: 3 }], ['it_spore', 5, { it_red: 3 }]],
   ewan: [['it_fluff', 2, { x_arm: 1 }, { it_wood: 10 }], ['it_fluff', 4, { x_sofa: 1 }, { it_wood: 20 }], ['it_fluff', 7, { x_bed: 1 }, { it_wood: 30 }]],
 };
-const SWAP_T = { barton: ['拿材料換飼料', '牧場用得到。拿來，我換給你。'], dolly: ['拿絨毛換布偶', '……軟軟的。可以塞進布偶裡面。'], vera: ['拿材料換東西', '放在你那裡會睡著。放在我這裡，會醒過來。'], ewan: ['用絨毛訂做家具', '有這麼好的絨毛，我可以做出最舒服的椅子。'] };
+const SWAP_T = { popo: ['拿海邊的東西換', '海邊的東西！客人最喜歡了！來來來，我跟你換！'], ceres: ['拿海邊的東西換藥', '這些都可以做成藥。給我的話，我做好就還你喔。'], barton: ['拿材料換飼料', '牧場用得到。拿來，我換給你。'], dolly: ['拿絨毛換布偶', '……軟軟的。可以塞進布偶裡面。'], vera: ['拿材料換東西', '放在你那裡會睡著。放在我這裡，會醒過來。'], ewan: ['用絨毛訂做家具', '有這麼好的絨毛，我可以做出最舒服的椅子。'] };
 const swapUI = (v, keep) => {
   const { show, head, li, btn, sm } = UI._x, nm = g => Object.keys(g).map(k => (FURN[k] ? FURN[k].n : itemName(k)) + ' ×' + g[k]).join('、'), all = r => ({ [r[0]]: r[1], ...(r[3] || {}) });
   show(head(SWAP_T[v][0]) + `<p>${SWAP_T[v][1]}</p><div class="list">${SWAP[v].map((r, i) => li(FURN[Object.keys(r[2])[0]] ? 'u_' + Object.keys(r[2])[0] : Object.keys(r[2])[0], '', nm(r[2]), sm('要 ' + Object.keys(all(r)).map(k => `${ITEMS[k].name} ×${all(r)[k]}（有 ${has(k)}）`).join('、')), btn('換', `swap:${v}:${i}`, 'g', !Object.keys(all(r)).every(k => has(k) >= all(r)[k])))).join('')}</div>${v === 'ewan' ? '<p class="mut">做好的家具會送到家裡的倉庫，在家裡按「佈置」擺出來。</p>' : ''}<div class="row">${btn('下次再換', 'swapx:' + v)}</div>`, { keep });

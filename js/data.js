@@ -57,7 +57,9 @@ const ITEMS = {
   it_moss: { name: '霜苔草', cat: '素材', sell: 20, hp: 12, from: '鈴霧苔鹿' }, it_fur: { name: '細毛皮', cat: '素材', sell: 28, from: '鈴霧苔鹿' }, it_spring: { name: '清泉水', cat: '素材', sell: 16, rp: 25, from: '鈴霧苔鹿' }, it_bellbit: { name: '銅鈴碎片', cat: '素材', sell: 120, from: '鈴霧苔鹿，很少見' }, it_talis: { name: '鈴路護符胚', cat: '素材', sell: 180, from: '鈴霧苔鹿，很少見' },
   it_rust: { name: '生鏽鐵片', cat: '素材', sell: 14, from: '鏽鐵甲蟲，鐵匠鋪可以拆成鐵礦石' }, it_rivet: { name: '舊鉚釘', cat: '素材', sell: 12, from: '鏽鐵甲蟲，鐵匠鋪可以拆成鐵礦石' }, it_shell: { name: '硬甲殼', cat: '素材', sell: 38, from: '鏽鐵甲蟲' }, it_gear: { name: '齒輪零件', cat: '素材', sell: 130, from: '鏽鐵甲蟲，很少見' }, it_slag: { name: '耐熱礦渣', cat: '素材', sell: 140, from: '鏽鐵甲蟲，很少見' },
   it_snowfur: { name: '雪白毛皮', cat: '素材', sell: 34, from: '冰晶雪鼬' }, it_icedust: { name: '冰晶粉', cat: '素材', sell: 24, from: '冰晶雪鼬' }, it_wildberry: { name: '野果', cat: '素材', sell: 18, hp: 10, rp: 12, from: '冰晶雪鼬' }, it_plume: { name: '寒霜尾羽', cat: '素材', sell: 160, from: '冰晶雪鼬，很少見' }, it_iceberry: { name: '發光冰果', cat: '素材', sell: 150, hp: 60, rp: 90, from: '冰晶雪鼬，很少見' },
-  it_tmap: { name: '藏寶圖', cat: '道具', sell: 0, map: 1, from: '打倒魔物或開寶箱，偶爾會撿到' },
+  it_scallop: { name: '粉扇貝', cat: '素材', sell: 26, from: '泡泡海獺' }, it_pearl: { name: '珍珠', cat: '素材', sell: 190, from: '泡泡海獺和珊瑚小海龜，很少見' }, it_kelp: { name: '海帶', cat: '素材', sell: 18, from: '泡泡海獺' }, it_salt: { name: '海鹽', cat: '素材', sell: 22, from: '信差海鷗' },
+  it_gullf: { name: '海鷗羽毛', cat: '素材', sell: 30, from: '信差海鷗' }, it_bottle: { name: '漂流瓶', cat: '道具', sell: 60, open: 'bottle', from: '信差海鷗，好感 4 以上也會帶回來' }, it_coral: { name: '珊瑚枝', cat: '素材', sell: 45, from: '珊瑚小海龜' }, it_seastar: { name: '小海星', cat: '素材', sell: 38, from: '珊瑚小海龜' },
+  it_tmap: { name: '藏寶圖', cat: '道具', sell: 0, open: 'tmap', from: '打倒魔物或開寶箱，偶爾會撿到' },
   it_homemap: { name: '回家地圖', cat: '道具', sell: 25, home: 1, from: '在外面用，馬上回到農場的家門口，用一次少一張' },
   it_snack: { name: '寵物零食', cat: '道具', sell: 12, from: '捕捉魔物用' },
   it_hay: { name: '牧草飼料', cat: '道具', sell: 3, feed: 1, from: '餵魔物，好感 +1' }, it_feed: { name: '優質飼料', cat: '道具', sell: 22, feed: 2, from: '餵魔物，好感 +2' }, it_mfeed: { name: '魔物飼料', cat: '道具', sell: 18, feed: 1, more: 1, from: '餵魔物，好感 +1，隔天產物變多' }, it_ring: { name: '訂婚戒指', cat: '道具', sell: 0 },
@@ -186,6 +188,10 @@ const MOBS = {
   deer: { name: '鈴霧苔鹿', hp: 82, dmg: 11, spd: 92, see: 5.5, ai: 'mist', weak: 'fire', s: .86, cols: 4, die: 4, r: 32, coin: [12, 20], drop: [['it_moss', .7], ['it_fur', .5], ['it_spring', .45], ['it_bellbit', .06], ['it_talis', .03]], tame: .2, exp: 7, out: 'it_moss', out2: 'it_fur', rare: ['it_bellbit', 'it_talis'], pet: 'bell' },
   beetle: { name: '鏽鐵甲蟲', hp: 96, dmg: 17, spd: 56, see: 5, ai: 'charge', weak: 'ice', arm: .4, s: .7, cols: 4, die: 4, r: 32, coin: [12, 20], drop: [['it_rust', .8], ['it_rivet', .6], ['it_shell', .4], ['it_gear', .05], ['it_slag', .05]], tame: .2, exp: 8, out: 'it_rust', out2: 'it_rivet', rare: ['it_gear', 'it_slag'], pet: 'dig' },
   ferret: { name: '冰晶雪鼬', hp: 48, dmg: 13, spd: 146, see: 6, ai: 'pounce', weak: 'fire', s: .64, cols: 4, die: 4, r: 24, coin: [9, 16], drop: [['it_icedust', .7], ['it_snowfur', .5], ['it_wildberry', .5], ['it_plume', .04], ['it_iceberry', .05]], tame: .24, exp: 6, out: 'it_icedust', out2: 'it_snowfur', rare: ['it_plume', 'it_iceberry'], pet: 'slow' },
+  /* 海邊的，見 js/sea.js */
+  otter: { name: '泡泡海獺', hp: 72, dmg: 12, spd: 84, see: 5, ai: 'spit', shot: 'fx_bub', calm: 1, s: .56, cols: 4, die: 3, f8: 1, r: 24, coin: [12, 20], drop: [['it_scallop', .7], ['it_kelp', .5], ['it_pearl', .05]], tame: .26, exp: 7, out: 'it_scallop', out2: 'it_kelp', rare: 'it_pearl', pet: 'splash' },
+  gull: { name: '信差海鷗', hp: 60, dmg: 13, spd: 128, see: 5.5, ai: 'pounce', calm: 1, s: .48, cols: 4, die: 3, f8: 1, fly: 18, r: 24, coin: [12, 20], drop: [['it_gullf', .7], ['it_salt', .5], ['it_bottle', .1]], tame: .24, exp: 7, out: 'it_gullf', out2: 'it_salt', rare: 'it_bottle', pet: 'wind' },
+  turtle: { name: '珊瑚小海龜', hp: 130, dmg: 15, spd: 46, see: 4.5, ai: 'charge', calm: 1, arm: .3, s: .6, cols: 4, die: 3, f8: 1, r: 30, coin: [14, 24], drop: [['it_coral', .6], ['it_seastar', .5], ['it_pearl', .06]], tame: .24, exp: 8, out: 'it_coral', out2: 'it_seastar', rare: 'it_pearl', pet: 'shell' },
   king: { name: '野豬王', hp: 560, dmg: 18, spd: 86, see: 7, ai: 'king', s: .82, cols: 4, die: 3, r: 52, coin: [300, 300], drop: [['it_bless', 1], ['it_tusk', 1], ['it_tusk', 1]], boss: 1, exp: 30 },
   shade: { name: '暗影狼王', hp: 1500, dmg: 25, spd: 130, see: 7, ai: 'shade', s: .95, cols: 4, die: 4, r: 48, coin: [600, 600], drop: [['it_bless', 1], ['it_bless', 1], ['it_wolfclaw', 1], ['it_wolfclaw', .5]], boss: 1, exp: 60 },
   yeti: { name: '霜冠雪怪', gear: ['gear_frostbow', 'gear_froststaff'], hp: 2400, dmg: 27, spd: 78, see: 8, ai: 'yeti', adds: 0, weak: 'fire', s: 1.02, cols: 4, die: 4, r: 54, coin: [900, 900], drop: [['it_icecore', 1], ['it_bless', 1], ['it_bless', 1], ['it_snowfur', 1], ['it_claw', .5], ['it_plume', .5]], boss: 1, exp: 80 },
@@ -206,6 +212,7 @@ const SCRAP = [['it_rust', 3, 'it_ore', 2], ['it_rivet', 4, 'it_ore', 2], ['it_s
 const PETS = {
   crow: { go: '連續啄擊，你的跑速加快 12%', farm: '清晨啼叫，作物有機會多長一天' }, splash: { go: '潑水讓敵人變慢，水邊和雨天動作快一倍' }, guard: { go: '替你擋住擊飛，傷害減少 20%', farm: '剪一次毛要 3 天才長回來' },
   sting: { go: '從遠處射針，有機會麻痺敵人', farm: '傳花粉，作物有機會多收 1 個' }, bell: { go: '撞退敵人，受傷時搖鈴幫你補 HP' }, spore: { go: '照亮暗處，撒孢子讓附近的敵人睡著' }, star: { go: '召喚幻影迷惑敵人，掉寶率提高 35%' },
+  wind: { go: '乘著海風飛，你的跑速加快 12%' }, shell: { go: '用龜殼幫你擋，傷害減少 20%' },
   slow: { go: '黏住敵人，讓牠變慢' }, fang: { go: '三成機率打出會心一擊' }, dig: { go: '走在野外時會挖出松露、地下塊根、蘑菇或礦石' },
 };
 const GOODS = [...Object.keys(CROPS).filter(k => !CROPS[k].fl).map(k => ['seed_' + k]), ...Object.keys(TREES).map(k => ['tree_' + k, TREES[k].price]), ['it_homemap', 80], ['it_snack', 30], ['it_hay', 8], ['it_feed', 45], ['it_mfeed', 40], ['it_egg', 15], ['it_milk', 50], ['it_red', 45], ['it_blue', 45]];
