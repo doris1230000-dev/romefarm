@@ -35,6 +35,10 @@ const FURN = {
   s_cask: { n: '橡木酒桶', t: 'deco', cost: 260, s: .95, w: 1, h: 1, c: 4 }, s_wine: { n: '酒瓶木桶', t: 'deco', cost: 300, s: 1.05, w: 1, h: 1, c: 5 }, s_bread: { n: '麵包籃', t: 'deco', cost: 160, s: 1.05, w: 1, h: 1, c: 3 }, s_cake: { n: '海風蛋糕櫃', t: 'deco', cost: 1100, s: 1, w: 1, h: 2, c: 12 },
   s_prep: { n: '海風備料桌', t: 'deco', cost: 520, s: .88, w: 2, h: 1, c: 6 }, s_side: { n: '碗盤小餐台', t: 'deco', cost: 480, s: 1.1, w: 1, h: 2, c: 6 }, s_mat: { n: '藍條紋小地毯', t: 'rug', cost: 180, s: .97, w: 1, h: 2, c: 3 }, s_rug: { n: '藍條紋大地毯', t: 'rug', cost: 420, s: 1.07, w: 2, h: 3, c: 6 },
   s_port: { n: '黃銅舷窗', t: 'wall', home: 1, side: 0, cost: 360, s: 1.05, c: 6 }, s_net: { n: '漁網掛飾', t: 'wall', home: 1, side: 0, cost: 240, s: .9, c: 5 }, s_pans: { n: '紅銅鍋架', t: 'wall', home: 1, side: 1, cost: 260, s: 1, c: 5 }, s_uten: { n: '罐子層架', t: 'wall', home: 1, side: 0, cost: 280, s: 1, c: 5 },
+  /* 森林系列（圖在 furn4） */
+  g_table: { n: '森林花瓶桌', t: 'seat', g: 'table', cost: 460, s: 1, w: 2, h: 2, c: 5 }, g_candle: { n: '森林燭光桌', t: 'seat', g: 'table', cost: 540, s: 1, w: 2, h: 2, c: 6 }, g_dine: { n: '森林餐盤桌', t: 'seat', g: 'table', cost: 500, s: 1, w: 2, h: 2, c: 5 },
+  g_chair: { n: '綠葉木椅', t: 'seat', g: 'chair', cost: 150, s: .93, w: 1, h: 1, c: 1, bk: 'g_chair_back' }, g_log: { n: '樹幹花台', t: 'deco', cost: 360, s: 1, w: 2, h: 1, c: 6 }, g_bench: { n: '樹枝長椅', t: 'deco', cost: 380, s: 1.05, w: 1, h: 2, c: 5 },
+  g_desk: { n: '藤蔓接待台', t: 'deco', cost: 360, s: .88, w: 1, h: 1, c: 5 }, g_fern: { n: '蕨類盆栽', t: 'deco', cost: 120, s: 1, w: 1, h: 1, c: 3 }, g_mat: { n: '苔色地毯', t: 'rug', cost: 180, s: .95, w: 1, h: 2, c: 3 }, g_glass: { n: '樹葉彩繪窗', t: 'wall', home: 1, side: 0, cost: 420, s: 1.05, c: 7 },
   /* 家裡用的（home），t：hf 家具、hk 廚房、hd 擺飾、wall 掛牆上（side 原圖是哪一面牆）；act 點了會做什麼 */
   h_bed: { n: '木床', t: 'hf', home: 1, cost: 500, s: 1.1, w: 2, h: 3, c: 10, act: 'sleep', r: 2 }, h_sofa: { n: '雙人沙發', t: 'hf', home: 1, cost: 320, s: .95, w: 1, h: 2, c: 7, act: 'rest', r: 1.6 }, h_dine: { n: '餐桌椅', t: 'hf', home: 1, cost: 280, s: 1.1, w: 2, h: 2, c: 6 },
   h_arm: { n: '單人沙發', t: 'hf', home: 1, cost: 200, s: .9, w: 1, h: 1, c: 5, act: 'rest', r: 1.4 }, h_tea: { n: '茶几', t: 'hf', home: 1, cost: 140, s: 1, w: 1, h: 2, c: 4 }, h_desk: { n: '書桌', t: 'hf', home: 1, cost: 260, s: .88, w: 1, h: 2, c: 6 }, e_chair: { n: '會晃的椅子', t: 'hf', home: 1, gift: 1, cost: 0, s: .95, w: 1, h: 1, c: 15, act: 'rest', r: 1.4 }, h_chair: { n: '木椅', t: 'hf', home: 1, cost: 60, s: .95, w: 1, h: 1, c: 1 },
@@ -60,7 +64,7 @@ const FURN = {
 const sumC = L => { const n = {}; return (L || []).reduce((a, f) => { n[f.k] = (n[f.k] || 0) + 1; return a + (n[f.k] <= 3 ? FURN[f.k].c : 0); }, 0); };   // 同一種最多算三件
 /* 家的牆壁和地板：買了就一直有，隨時可以換。t：wa 牆、fl 地板、rm 整間餐廳 */
 const SKIN = {
-  r0: { n: '木造餐廳', t: 'rm', c: 0 }, rl: { n: '貴族餐廳', t: 'rm', cost: 15000, c: 20, f: ['room2', 'counter2', 'island2', 'hatch2'], z: '2', at: [521, 183, 362, 185, 446, 235] }, rs: { n: '海風餐廳', t: 'rm', cost: 12000, c: 18, f: ['room3', 'counter3', 'island3', 'hatch3'], z: '3', at: [521, 183, 364, 183, 439, 240] },
+  r0: { n: '木造餐廳', t: 'rm', c: 0 }, rl: { n: '貴族餐廳', t: 'rm', cost: 15000, c: 20, f: ['room2', 'counter2', 'island2', 'hatch2'], z: '2', at: [521, 183, 362, 185, 446, 235] }, rs: { n: '海風餐廳', t: 'rm', cost: 12000, c: 18, f: ['room3', 'counter3', 'island3', 'hatch3'], z: '3', at: [521, 183, 364, 183, 439, 240] }, rf: { n: '森林餐廳', t: 'rm', cost: 12000, c: 18, f: ['room4', 'counter4', 'island4', 'hatch4'], z: '4', at: [521, 183, 364, 183, 439, 240] },
   w0: { n: '灰泥木板牆', t: 'wa', c: 0 }, wa: { n: '金紋壁紙牆', t: 'wa', cost: 6000, c: 25, f: ['home_a', 'hq1', 'hq2', 'hq3'] }, wb: { n: '白底鑲金牆', t: 'wa', cost: 9000, c: 35, f: ['home_b', 'hq1', 'hq2', 'hq3'] },
   f0: { n: '原木地板', t: 'fl', c: 0 }, fw: { n: '人字拼木地板', t: 'fl', cost: 4500, c: 20, f: ['floor_w'] }, fm: { n: '大理石地磚', t: 'fl', cost: 7500, c: 30, f: ['floor_m'] },
 };

@@ -85,7 +85,7 @@ q = (xx > 362) & (xx < 374) & (yy > 336.5) & (yy < 344); o8[q & (yy > bs)] = np.
 for a, b in LN: cv2.line(o8, *[tuple(int(round(v * 16)) for v in p) for p in (a, b)], (84, 56, 40), 1, cv2.LINE_AA, 4)
 # 櫃台出入口的檯面清空（托盤和夾子拿走）
 ctop = mask([(556, 251), (690, 319), (690, 338), (556, 285.5)]) & (yy < 286.5 + (xx - 560) * .505) & (yy > 254.5 + (xx - 560) * .505); it = dl(mask([(566, 281), (586, 270), (613, 285), (613, 289), (596, 297), (591, 297)], [(607, 296), (614, 291), (625, 299), (615, 306), (607, 304)]), 5); out[:] = o8
-it = dl(it, 7) & (xx < 624); ac = np.rint(yy - (xx - 560) * .505 - 250); cl = ctop & ~it & (xx < 622); pf = np.array([np.median(out[cl & (np.abs(ac - q) < 3)], 0) if (cl & (np.abs(ac - q) < 3)).sum() > 8 else (nan := np.full(3, np.nan)) for q in range(40)]); gd = ~np.isnan(pf[:, 0]); pf = np.stack([np.interp(range(40), np.nonzero(gd)[0], pf[gd, c]) for c in range(3)], -1); pf = cv2.GaussianBlur(pf.astype(np.float32), (1, 9), 2)
+it = dl(it, 7) & (xx < 624); ac = np.rint(yy - (xx - 560) * .505 - 250); cl = ctop & ~it & (xx < 622); pf = np.array([np.median(out[cl & (np.abs(ac - q) < 3)], 0) if (cl & (np.abs(ac - q) < 3)).sum() > 8 else (nan := np.full(3, np.nan)) for q in range(40)]); gd = ~np.isnan(pf[:, 0]); pf = np.stack([np.interp(range(40), np.nonzero(gd)[0], pf[gd, c]) for c in range(3)], -1); pf[6:29] = np.median(pf[5:11], 0); pf = cv2.GaussianBlur(pf.astype(np.float32), (1, 9), 2)
 m = it & ctop; out[m] = pf[np.clip(ac[m], 0, 39).astype(int)] + rng.normal(0, 1.5, (m.sum(), 1))
 o8 = np.clip(out, 0, 255).astype('uint8')
 # 兩個酒桶：用家具圖那張完整的
