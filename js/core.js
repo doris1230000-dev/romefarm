@@ -97,7 +97,8 @@ function petTake(p) { const b = p.bag || {}; for (const k in b) if (b[k]) { give
 const goPet = () => { const p = S.pets[S.go]; return p && p.job === 'go' ? MOBS[p.k].pet : ''; };
 /* 白天、沒下雨時，做農耕的魔物在田裡；其他時間都在小屋 */
 const petOut = p => p.job === 'farm' && p.f >= HELP[0][0] && S.min >= 6 * 60 && S.min < 18 * 60 && S.wx === 'sun';
-const PETMAX = 12, HELP = [[1, '澆水'], [3, '收成'], [5, '播種'], [7, '翻土除草']], helpOf = p => HELP.filter(h => p.f >= h[0]).map(h => h[1]), helpN = p => 4 + p.f * 2;
+/* 魔物小屋：S.bn 是擴建次數，最多住幾隻、花多少錢 */
+const BARN_N = [12, 18, 24, 30], BARN_COST = [3000, 9000, 20000], petMax = () => BARN_N[(S && S.bn) || 0], HELP = [[1, '澆水'], [3, '收成'], [5, '播種'], [7, '翻土除草']], helpOf = p => HELP.filter(h => p.f >= h[0]).map(h => h[1]), helpN = p => 4 + p.f * 2;
 /* 田裡的活，照順序找：[要幾顆心, 名稱, 這一格能不能做, 做]。做完回傳收到的東西 */
 const seedBack = q => 'seed_' + q.was, PET_DO = [
   [3, '收成', id => { const q = S.plots[id]; return q && q.c && !q.x && q.g >= CROPS[q.c].days; }, id => reap(id)[0]],

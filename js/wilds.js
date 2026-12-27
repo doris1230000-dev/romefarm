@@ -152,32 +152,42 @@ MAPS.snowy.paint = c => inked(c, MAPS.snowy, 1, (x, G, W, H) => x.drawImage(PAIN
   });
 })();
 
-/* ---------- 魔物小屋（室內）：魔物在屋裡自由走動，最多 12 隻 ---------- */
+/* ---------- 魔物小屋（室內）：魔物在屋裡自由走動，花錢擴建會變大（見 core.js 的 BARN_N） ---------- */
+const BARN_SZ = [[9, 13.2], [13, 13.2], [13, 18.2], [17, 18.2]];   // 裡面的寬和深（格）
 /* 進門時各自站的位置，之後就到處走 */
-const STALL = Array.from({ length: PETMAX }, (_, i) => [2.4 + (i % 3) * 3.1, 6 + Math.floor(i / 3) * 2.25]);
-(() => {
-  const w = 11, h = 16.2, H = Math.ceil(h), g = mkGrid(w, H, 'd'), wall = (x, y) => y < 3 || x < 1 || x > 9 || (y > 14 && (x < 4 || x > 6));
+const stall = i => { const [a, b] = BARN_SZ[(S && S.bn) || 0], cols = Math.round((a - .6) / 2.8), rows = Math.ceil(petMax() / cols); return [2.4 + (i % cols) * ((a - 2.8) / (cols - 1)), 6 + (Math.floor(i / cols) % rows) * Math.min(2.25, (b - 5.4) / Math.max(1, rows - 1))]; };
+const barnMap = lv => {
+  const [iw, id] = BARN_SZ[lv], w = iw + 2, h = id + 3, H = Math.ceil(h), R1 = iw + 1, cx = w / 2, g = mkGrid(w, H, 'd'), wall = (x, y) => y < 3 || x < 1 || x > iw || (y > id + .8 && (x < Math.floor(cx) - 1 || x > Math.floor(cx) + 1));
   const paint = c => {
-    const P = GP, R = rng(5), b = ART['p_木板']; c.fillStyle = '#2b1c14'; c.fillRect(0, 0, w * P, H * P);
-    for (let y = 3; y < H; y++) for (let x = 1; x < 10; x++) if (!wall(x, y)) FLOOR.barn ? c.drawImage(FLOOR.barn, (x - 1) * P, (y - 3) * P, P, P, x * P, y * P, P, P) : c.drawImage(b, 7, 4, 54, 58, x * P, y * P, P, P); c.fillStyle = `rgba(92,52,22,${FLOOR.barn ? .06 : .2})`; c.fillRect(P, 3 * P, 9 * P, 13 * P);
-    /* 後牆：直條木板、橫樑、兩扇窗 */
-    for (let i = 0; i < 27; i++) { const x = P + i * P / 3; c.fillStyle = ['#8a5a34', '#7d5030', '#946239'][i % 3]; c.fillRect(x, .5 * P, P / 3, 2.5 * P); c.fillStyle = 'rgba(40,20,8,.45)'; c.fillRect(x, .5 * P, 2.5, 2.5 * P); }
+    const P = GP, b = ART['p_木板']; c.fillStyle = '#2b1c14'; c.fillRect(0, 0, w * P, H * P);
+    /* 地面的圖是 9×12 格，不夠大的地方左右、上下翻過來接 */
+    for (let y = 3; y < H; y++) for (let x = 1; x <= iw; x++) { if (wall(x, y)) continue; const F = FLOOR.barn; if (!F) { c.drawImage(b, 7, 4, 54, 58, x * P, y * P, P, P); continue; } let u = x - 1, v = y - 3, fx = 0, fy = 0; const fw = Math.floor(F.width / P), fh = Math.floor(F.height / P); if (Math.floor(u / fw) % 2) { fx = 1; u = fw - 1 - u % fw; } else u %= fw; if (Math.floor(v / fh) % 2) { fy = 1; v = fh - 1 - v % fh; } else v %= fh; c.save(); c.translate((x + fx) * P, (y + fy) * P); c.scale(fx ? -1 : 1, fy ? -1 : 1); c.drawImage(F, u * P, v * P, P, P, 0, 0, P, P); c.restore(); }
+    c.fillStyle = `rgba(92,52,22,${FLOOR.barn ? .06 : .2})`; c.fillRect(P, 3 * P, iw * P, Math.floor(id) * P);
+    /* 後牆：直條木板、橫樑、窗 */
+    for (let i = 0; i < iw * 3; i++) { const x = P + i * P / 3; c.fillStyle = ['#8a5a34', '#7d5030', '#946239'][i % 3]; c.fillRect(x, .5 * P, P / 3, 2.5 * P); c.fillStyle = 'rgba(40,20,8,.45)'; c.fillRect(x, .5 * P, 2.5, 2.5 * P); }
     const beam = (x, y, a, d) => { c.fillStyle = '#5a3820'; c.fillRect(x, y, a, d); c.fillStyle = 'rgba(255,214,150,.22)'; c.fillRect(x, y, a, 4); c.fillStyle = 'rgba(20,8,2,.4)'; c.fillRect(x, y + d - 4, a, 4); };
-    beam(P, .4 * P, 9 * P, 20); beam(P, 2.82 * P, 9 * P, 16); [1, 3.95, 6.8, 9.75].forEach(x => beam(x * P, .4 * P, 17, 2.6 * P));
-    [[2.05, 1], [7.7, 1]].forEach(([x, y]) => { beam(x * P, y * P, 1.3 * P, 1.2 * P); const q = c.createLinearGradient(0, y * P, 0, (y + 1.2) * P); q.addColorStop(0, '#bfe4f5'); q.addColorStop(1, '#fbeebc'); c.fillStyle = q; c.fillRect(x * P + 10, y * P + 10, 1.3 * P - 20, 1.2 * P - 20); c.fillStyle = '#5a3820'; c.fillRect((x + .62) * P, y * P + 8, 5, 1.2 * P - 16); c.fillRect(x * P + 8, (y + .57) * P, 1.3 * P - 16, 5); });
-    [0, 1].forEach(i => { c.fillStyle = '#4a2d19'; c.fillRect(i ? 10 * P : P - 14, .4 * P, 14, 14.6 * P); }); c.fillStyle = 'rgba(30,14,4,.28)'; c.fillRect(P, 3.05 * P, 9 * P, 14);
+    beam(P, .4 * P, iw * P, 20); beam(P, 2.82 * P, iw * P, 16); [1, 3.95, 6.8, 9.75, 13.75, 17.75].forEach(x => x < R1 && beam(x * P, .4 * P, 17, 2.6 * P));
+    [2.05, 7.7, 11.2, 15.2].filter(x => x + 1.4 < R1).forEach(x => { const y = 1; beam(x * P, y * P, 1.3 * P, 1.2 * P); const q = c.createLinearGradient(0, y * P, 0, (y + 1.2) * P); q.addColorStop(0, '#bfe4f5'); q.addColorStop(1, '#fbeebc'); c.fillStyle = q; c.fillRect(x * P + 10, y * P + 10, 1.3 * P - 20, 1.2 * P - 20); c.fillStyle = '#5a3820'; c.fillRect((x + .62) * P, y * P + 8, 5, 1.2 * P - 16); c.fillRect(x * P + 8, (y + .57) * P, 1.3 * P - 16, 5); });
+    [0, 1].forEach(i => { c.fillStyle = '#4a2d19'; c.fillRect(i ? R1 * P : P - 14, .4 * P, 14, (id + 1.4) * P); }); c.fillStyle = 'rgba(30,14,4,.28)'; c.fillRect(P, 3.05 * P, iw * P, 14);
   };
-  MAPS.barn = {
-    name: '魔物小屋', w, h: H, up: -34, g, bg: '#1f140e', indoor: 1, wall, paint, solid: [[1, 2.9, 1.8, .7], [3, 2.9, 1.3, .7], [4.7, 2.9, 2.6, .7], [7.9, 2.9, 2, .7]], start: { x: 5.5, y: 14.9 }, glow: [], back: [],
-    props: [['u_barrel', 1.75, 3.75], ['o_board', 3.6, 3.72], ['o_box', 8.5, 3.72], ['u_crate_apple', 9.5, 3.8]],
+  const more = [['u_barrel', 10.7, 3.75], ['u_barrel', 12.7, 3.75], ['u_crate_apple', 14.8, 3.8], ['u_barrel', 16.8, 3.75]].filter(q => q[1] + .8 < R1);
+  return {
+    lv, prep: barnFit, name: '魔物小屋', w, h, up: -34, g, bg: '#1f140e', indoor: 1, wall, paint, solid: [[1, 2.9, 1.8, .7], [3, 2.9, 1.3, .7], [4.7, 2.9, 2.6, .7], [7.9, 2.9, 2, .7], ...more.map(q => [q[1] - .7, 2.9, 1.4, .7])], start: { x: cx, y: id + 1.7 }, glow: [], back: [],
+    props: [['o_plan', 1.8, 3.75], ['o_board', 3.6, 3.72], ['o_box', 8.5, 3.72], ['u_crate_apple', 9.5, 3.8], ...more],
     acts: [
+      { x: 1.8, y: 3.9, r: 1.3, hit: [1, 2.2, 1.7, 1.7], name: '小屋擴建', ty: 4.25, snd: 'page', fn: () => UI.barnUp() },
       { x: 3.6, y: 3.9, r: 1.3, hit: [2.8, 2.2, 1.6, 1.7], name: '魔物圖鑑', ty: 4.25, snd: 'page', fn: () => UI.dex() },
       { x: 5.95, y: 4, r: 1.3, hit: [4.7, 2.4, 2.5, 1.7], name: '飼料槽', ty: 4.25, snd: 'chest', fn: () => UI.trough() },
       { x: 8.5, y: 3.9, r: 1.3, hit: [7.6, 2.4, 2.3, 1.6], name: '產物箱', ty: 4.25, snd: 'chest', fn: () => WORLD.takeAll() },
     ],
-    exits: [{ x: 3.8, y: 15.3, w: 3.4, h: 2, to: 'farm' }], from: { farm: { x: 5.5, y: 14.9, f: 1 } },
+    exits: [{ x: cx - 1.7, y: id + 2.1, w: 3.4, h: 2, to: 'farm' }], from: { farm: { x: cx, y: id + 1.7, f: 1 } },
   };
-})();
+};
+/* 進小屋前，照存檔的擴建次數換成對的大小 */
+function barnFit(M) { const lv = (S && S.bn) || 0; if (M.lv !== lv) Object.assign(M, barnMap(lv), { fresh: 1 }); }
+MAPS.barn = barnMap(0);
+/* 擴建的木架：上面夾著一張藍圖 */
+def('o_plan', 110, 130, 1, c => { ln(c, [[22, 122], [48, 40]], '#6b4226', 9); ln(c, [[88, 122], [62, 40]], '#6b4226', 9); sh(c, p => { p.rect(10, 14, 90, 70); }, '#4f86b8', { lw: 5 }); ln(c, [[26, 68], [26, 42], [55, 26], [84, 42], [84, 68], [26, 68]], '#e8f3ff', 4); ln(c, [[48, 68], [48, 52], [62, 52], [62, 68]], '#e8f3ff', 3); sh(c, p => { p.rect(46, 6, 18, 12); }, '#e0a93a', { lw: 4 }); });
 
 /* 圖鑑和入口說明用：每張野外地圖有哪些魔物 */
 const AREAS = ['meadow', 'lake', 'flower', 'forest', 'cave', 'snowy', 'mine', 'ruins'], livesIn = m => [...new Set(MAPS[m].mobs.map(q => q[0]).filter(k => !MOBS[k].tale))];
