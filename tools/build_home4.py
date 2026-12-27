@@ -38,11 +38,11 @@ LEAF = mask([(105, 470), (242, 470), (242, 545), (176, 566), (170, 606), (105, 6
 g_ = (org[..., 1] >= org[..., 0] - 3) & (org[..., 1] - org[..., 2] > 34) & LEAF; g_ = cv2.morphologyEx(g_.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3))); lu = org @ np.array([.3, .59, .11]); k = (g_ > 0) | ((cv2.dilate(g_, np.ones((9, 9))) > 0) & (lu < 105) & LEAF); k = cv2.morphologyEx(k.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3))); a = blur(k, .8)[..., None]; out = o * (1 - a) + org * a
 def ln_(o, pts, w=3.4):
     q = Image.new('L', (W * 2, H * 2)); ImageDraw.Draw(q).line([(x * 2, y * 2) for x, y in pts], fill=255, width=round(w * 2), joint='curve'); q = np.asarray(q.resize((W, H), Image.LANCZOS)).astype(float)[..., None] / 255; return o * (1 - q) + np.array([66, 44, 32.]) * q
-g = mask([(1190, 459), (1222, 475), (1222, 499), (1190, 482)]); ys, xs = np.nonzero(g); out[ys, xs] = org[ys + 18, xs + 34]; g = mask([(1168, 466), (1190, 466), (1190, 495), (1172, 489)]); ys, xs = np.nonzero(g); out[ys, xs] = org[ys - 32, xs - 3]; out = ln_(out, [(1152, 466), (1158, 479), (1172, 488.5), (1190, 494.5), (1190, 452)])      # 燭台擋住的窗台和窗簾
+g = mask([(1190, 459), (1222, 475), (1222, 499), (1190, 482)]); ys, xs = np.nonzero(g); out[ys, xs] = org[ys + 18, xs + 34]; g = mask([(1168, 466), (1190, 466), (1190, 495), (1172, 489)]); ys, xs = np.nonzero(g); out[ys, xs] = org[464, xs] * (1 - (ys - 466) / 220)[:, None]; out = ln_(out, [(1152, 466), (1158, 479), (1172, 488.5), (1190, 494.5), (1190, 452)], 2.6)      # 燭台擋住的窗台和窗簾
 def edge(x0, x1, c0, c1):                                            # 前緣木框：隔間柱子擋住的地方從旁邊平移
     n = c1 - c0
     for x in range(x0, x1): t = (x - x0) % (2 * n); s = c0 + (t if t < n else 2 * n - 1 - t); b = OY + 2 * N * TB - abs(OX - x) * .5; q = OY + 2 * N * TB - abs(OX - s) * .5; a = np.arange(-14, 26); out[np.clip((b + a).round().astype(int), 0, H - 1), x] = org[np.clip((q + a).round().astype(int), 0, H - 1), s]
-edge(1408, 1504, 1508, 1605)
+edge(1408, 1504, 1508, 1605); out = ln_(out, [(1410, 1139), (1411, 1178)], 3)
 fl = (fu > -.02) & (fv > -.02) & (fu < N + .09) & (fv < N + .09) & (yy >= np.floor(base)); mn, mx = np.minimum(fu, fv), np.maximum(fu, fv); lw = lambda d, w: np.clip((w - d) / .9 + .5, 0, 1)
 def finish(c):
     ao = np.exp(-mn.clip(0) / .55) * .2 + np.exp(-(N - mx).clip(0) / .3) * .08; c = c * (1 - ao)[..., None]; gl = np.exp(-(((fu - 4.3) / 2.6) ** 2 + ((fv - 4.2) / 3.) ** 2)) + .55 * np.exp(-(((fu - 6.5) / 3.) ** 2 + ((fv - 8.5) / 2.8) ** 2)); c = c * (1 + .06 * gl)[..., None]
@@ -108,6 +108,6 @@ for k, p in Q.items():
     m = Image.new('L', (W * 2, H * 2)); d = ImageDraw.Draw(m); d.polygon([(a * 2, b * 2) for a, b in p], fill=255)
     if k == 'z_flag': d.polygon([(a * 2, b * 2) for a, b in [(1795, 636), (1813, 624.5), (1831, 653)]], fill=0)
     if k == 'z_urn': [d.polygon([(a * 2, b * 2) for a, b in q], fill=0) for q in ([(1150, 862), (1155, 859), (1155, 874), (1150, 876), (1148, 869)], [(1190, 860), (1194, 864), (1193, 874), (1189, 872)])]
-    m = blur(np.asarray(m.resize((W, H), Image.LANCZOS)), .7); i = Image.fromarray(np.dstack([src, np.clip(m, 0, 255).astype(np.uint8)])); b = i.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox(); i = i.crop(b); o.paste(i, (x, 0)); D[k] = [x, 0, i.width, i.height]; x += i.width + 3
+    m = np.asarray(m.resize((W, H), Image.LANCZOS)).astype(np.float32); s_ = np.clip((blur(m, 1.5) - 118) * 2.4 + 60, 0, 255); m = np.where((yy < 657) & (k == 'z_flag'), blur(m, .6), s_); i = Image.fromarray(np.dstack([src, np.clip(m, 0, 255).astype(np.uint8)])); b = i.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox(); i = i.crop(b); o.paste(i, (x, 0)); D[k] = [x, 0, i.width, i.height]; x += i.width + 3
 o.crop((0, 0, x, 130)).save(os.path.join(R, 'assets/pack/homefurn4.webp'), quality=94, method=6)
 f = os.path.join(R, 'js/homefurn.js'); t = [l for l in open(f, encoding='utf8').read().rstrip().split('\n') if not l.startswith('PACK.home4')]; open(f, 'w', encoding='utf8').write('\n'.join(t + ['PACK.home4 = ' + json.dumps(D) + ';']) + '\n'); print(D)
