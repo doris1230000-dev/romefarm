@@ -83,7 +83,6 @@ def wains(x0, x1, c0, c1):
     for q in range(0, 47): m = cl & (np.abs(t - q) < .6); pr[q] = np.median(F[m], 0) if m.sum() > 4 else None
     ks = [q for q in pr if pr[q] is not None]; A_ = np.stack([np.interp(np.clip(t, 0, 46), ks, [pr[q][c] for q in ks]) for c in range(3)], -1); lines = (t > 8) & (t < 38); d = np.abs((xx - x0 + 3) % 10.2 - 5.1); k = np.clip(1.1 - d, 0, 1) * lines * .75; A_ = A_ * (1 - k[..., None]) + np.array([88, 58, 40]) * k[..., None]
     m = (xx >= x0) & (xx < x1) & (t >= 0) & (t < 45.6); out[m] = A_[m]
-sky = dl(mask([(150, 378), (190, 378), (192, 400), (150, 400)], [(1156, 378), (1194, 378), (1194, 400), (1156, 400)]), 13) & (bs - yy > 44) & (xx > 149) & (xx < 1194); out[:] = np.where(sky[..., None], cv2.inpaint(np.clip(out, 0, 255).astype('uint8'), sky.astype('uint8'), 5, cv2.INPAINT_TELEA), out)
 for m, p in ((sky & (xx < 668), [(178, 364), (190, 360), (190, 370), (180, 375)]), (sky & (xx > 668), [(1150, 372), (1160, 376), (1160, 384), (1150, 380)])): out[m] = out[m] * .25 + np.median(F[mask(p)], 0) * .75
 wains(149, 258, 205, 236); wains(276, 364, 205, 250); wains(380, 472, 205, 250); wains(1084, 1190, 1092, 1140)
 q = (xx >= 364) & (xx < 380) & (yy > 279) & (yy < 338); ys, xs = np.nonzero(q); out[ys, xs] = F[np.clip(ys + 53, 0, H - 1), xs - 106]

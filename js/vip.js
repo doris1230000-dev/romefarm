@@ -18,9 +18,9 @@ const VIPS = {
 const VMOOD = (() => {
   const cnt = l => S.room.filter(f => l.includes(f.k)).length, set = (n, x, base, l) => ({ n, base, t: q => `擺 ${q} 件${x}`, v: () => cnt(l) });
   return {
-    green: set('綠意', '盆栽、花台或花箱', 3, ['planter', 'flowerbox', 'veggie', 'plant', 'plant2', 'plant3', 'l_planter', 'l_leaf', 'l_orchid', 'l_palm', 's_planter', 's_desk', 'g_log', 'g_fern', 'g_desk']),
-    light: set('溫暖的燈光', '燈柱或點蠟燭的桌子', 2, ['table_lamp', 'lamp', 'banner', 'l_candle', 's_candle', 'g_candle']),
-    wood: set('木頭和酒桶的味道', '木桶、酒架、吧台或餐櫃', 2, ['barrel', 'cask', 'winerack', 'winebar', 'shelf', 'hutch', 'l_bar', 's_cask', 's_wine', 's_fence', 's_bench', 'g_bench']),
+    green: set('綠意', '盆栽、花台或花箱', 3, ['planter', 'flowerbox', 'veggie', 'plant', 'plant2', 'plant3', 'l_planter', 'l_leaf', 'l_orchid', 'l_palm', 's_planter', 's_desk', 'g_log', 'g_fern', 'g_desk', 'm_planter', 'm_palm', 'm_desk']),
+    light: set('溫暖的燈光', '燈柱、星燈花台或點蠟燭的桌子', 2, ['table_lamp', 'lamp', 'banner', 'l_candle', 's_candle', 'g_candle', 'm_candle', 'm_map', 'm_dine', 'm_planter']),
+    wood: set('木頭和酒桶的味道', '木桶、酒架、吧台或餐櫃', 2, ['barrel', 'cask', 'winerack', 'winebar', 'shelf', 'hutch', 'l_bar', 's_cask', 's_wine', 's_fence', 's_bench', 'g_bench', 'm_bench', 'm_shelf']),
     sweet: set('麵包店的香味', '麵包桌、蛋糕櫃、果醬架或烤窯', 2, ['bread', 'cakes', 'jars', 'oven', 'l_cake', 'l_oven', 's_cake', 's_bread']),
     grand: { n: '貴族氣派', base: 3, t: q => `換上「貴族餐廳」裝潢，或擺 ${q} 件高級家具`, v: () => skinOn('rm') === 'rl' ? 9 : S.room.filter(f => FURN[f.k].lux).length },
     charm: { n: '漂亮的店', base: 14, up: 4, t: q => `餐廳氣氛 ${q} 以上`, v: () => charm() },
